@@ -1,0 +1,92 @@
+# Plan
+
+Each iteration is one branch and one PR. The owner merges. Status values: planned, in progress, done.
+
+| # | Iteration | Status |
+| --- | --- | --- |
+| 0 | Plan and context files | done |
+| 1 | Project skeleton, tooling, CI | in progress |
+| 2 | Agent core with a fake model | planned |
+| 3 | Tools: match skills, experience, profile | planned |
+| 4 | OpenAI client, page reader, settings | planned |
+| 5 | Popup with live reasoning chain, end to end | planned |
+| 6 | Tracker and enhancements | planned |
+| 7 | Apply assist (fills forms, never submits) | planned |
+| 8 | Polish, docs, demo, release zip | planned |
+
+## 0. Plan and context files
+
+Goal: agree on scope before code. AGENTS.md, CLAUDE.md, architecture, ADRs, testing notes, assignment checklist.
+Done when: the owner has read the docs and said go.
+
+## 1. Project skeleton, tooling, CI
+
+Goal: an empty extension that loads, with the test and lint commands working on Windows.
+Includes: `manifest.json` (MV3), `package.json`, eslint config, `node --test` setup, Playwright setup, GitHub Actions running unit and e2e tests, static invariant tests (no `innerHTML`, no stray network calls, permission allow list).
+Done when: the extension loads unpacked and CI is green on a PR.
+
+## 2. Agent core with a fake model
+
+Goal: the loop works and is fully tested without any browser or network.
+Includes: `loop.js`, `registry.js` (schema validation, never throws), message types, step cap, scripted fake model for tests.
+Tests: multi step run, unknown tool, bad arguments, tool error recovery, step limit, history grows on every call.
+Done when: a scripted run with 3 tool calls passes and the test asserts the full history sent on each call.
+
+## 3. Tools
+
+Goal: the pure tools, tested on their own.
+Includes: `match_skills` with an alias table (js and javascript, node and nodejs), `calculate_experience` with overlap merging, `get_my_profile`, `save_application`. The tracker reads storage directly, so there is no list tool.
+Tests: aliases, case, empty input, overlapping roles, ongoing role ("present"), error messages, descriptor test (every tool has name, description, schema, helpful errors).
+Done when: all tool tests pass.
+
+## 4. OpenAI client, page reader, settings
+
+Goal: the real ports.
+Includes: OpenAI chat client with timeout and one retry on 429, optional host permission flow, page reader using `activeTab` and `scripting` that extracts main text with a generic fallback, settings page for key, resume and skills.
+Mockup first: settings screen.
+Done when: a manual run against a real job page returns page text, and the client passes tests against a local fake server.
+
+## 5. Popup and end to end
+
+Goal: the full demo path.
+Includes: popup that shows each step live (model message, tool call, tool result), final rating card, cancel button, state restored if the popup is reopened.
+Mockup first: popup and rating card.
+Tests: Playwright with OpenAI mocked, including a planted injection on a fixture job page.
+Done when: one click on a fixture page produces a rating with at least 4 model calls shown.
+
+## 6. Tracker and enhancements
+
+Goal: make it useful past the demo.
+Includes: tracker list sorted by score, status field, gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.
+Mockup first: tracker.
+Done when: two reviewed jobs appear in the tracker and sort correctly.
+
+## 7. Apply assist
+
+Goal: after a review, the agent prepares the application and the user presses Submit.
+Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. The popup asks for approval before the tool runs (see ADR 0005). A tailored cover note is drafted by the model and shown before it is filled in.
+Scope: tested on a fixture form only. Real sites come after the assignment, one at a time, after reading each site's terms. LinkedIn is the riskiest and comes last, if at all.
+Mockup first: approval prompt and fill report.
+Tests: tool never triggers a submit control (static and e2e), approval denied means nothing is filled, unknown fields are reported not guessed.
+Done when: on the fixture form the agent reviews, asks approval, fills, and the form is still unsubmitted.
+
+## 8. Polish, docs, demo, release
+
+Goal: ready to submit.
+Includes: accessibility pass, dark mode, README with screenshots and honest limits, demo video script followed, `npm run build` producing a zip, final review of docs for tone.
+Done when: the checklist in `assignment-checklist.md` is all ticked.
+
+## Later, not in this assignment
+
+PDF resume upload (needs pdf.js, so an ADR), other providers, Firefox and Edge builds, Gmail specific extraction, export of the tracker.
+
+Product ideas to test after the assignment, in this order:
+1. Give it to a few people who are job hunting for two weeks and see if they open it daily.
+2. Triage mode: score a whole search results page and rank it.
+3. India specific details such as notice period, CTC and location.
+4. Charging: a hosted option with credits needs a backend that holds the key, login, usage limits and a privacy policy. The OpenAI client sits behind a port, so the loop and tools do not change. Needs its own ADR before any work.
+
+## Open questions
+
+- Model default. Proposal: `gpt-4o-mini` for cost, setting lets the owner change it.
+- Popup or side panel. Proposal: popup, since the worker owns the run.

@@ -1,0 +1,105 @@
+# AGENTS.md
+
+Context for any AI coding agent or person working on Parakh. Read this first. `CLAUDE.md` points here.
+
+## What Parakh is
+
+A Chrome extension (Manifest V3) that rates how well a job posting matches your resume. You open a job page on LinkedIn, Naukri, Monster, a Gmail job email or any other site, click the extension, and an agent reviews the page against your saved profile.
+
+It is also a course assignment: a simple agentic AI plugin. The assignment rules are in `docs/assignment-checklist.md`. Every design choice should keep those rules easy to show in a demo.
+
+"Parakh" (परख) means to test or assess. The name is a working name and may change.
+
+## The agent in one paragraph
+
+A loop calls the OpenAI chat API with tool definitions. When the model asks for a tool, the extension runs it, appends the result to the message history, and calls the model again with the full history. It stops when the model returns a final answer or hits the step cap. Every step is shown in the popup: model message, tool call, tool result. Details in `docs/architecture.md`.
+
+## Tools
+
+| Tool | Does | Why code, not the model |
+| --- | --- | --- |
+| `get_job_page` | Reads the visible text of the current tab | The model cannot see the page |
+| `get_my_profile` | Returns the saved resume text and skills | The model cannot see local storage |
+| `match_skills` | Exact skill overlap and missing skills with a score | Counting and normalising must be exact |
+| `calculate_experience` | Total years from role date ranges, overlaps merged | Models are poor at date math |
+| `save_application` | Stores job, score and status locally | The model cannot write storage |
+| `fill_application_form` | Fills known fields on the current page and stops. Never submits. Needs user approval first (iteration 7) | The model cannot touch the page, and submitting is the user's decision |
+
+Each tool has a name, a described JSON schema, and an error message that says what went wrong and what to try next.
+
+## Commands
+
+These exist once iteration 1 lands. Until then this section is the target.
+
+```
+npm test            unit tests (node --test)
+npm run test:e2e    Playwright end to end tests
+npm run lint        eslint
+npm run build       copy src to dist (the zip for upload arrives in iteration 8, Node only)
+```
+
+## Layout
+
+```
+src/
+  agent/        pure core: loop, tool registry, schema validation, prompts
+  tools/        one file per tool, each a pure function plus a descriptor
+  ports/        thin adapters: openai client, storage, page reader, clock
+  background/   service worker wiring only
+  popup/        UI: DOM built with text nodes, no innerHTML
+tests/
+  unit/         mirrors src/
+  e2e/          Playwright, OpenAI mocked at the network layer
+docs/           architecture, decisions (ADRs), testing, plan
+```
+
+## Rules
+
+### Design
+
+- SOLID, DRY (extract on the third repetition or when a rule must stay in sync), YAGNI (build only what the current iteration needs).
+- Pure core, thin shell. Logic that can be pure goes in its own module with a unit test. Browser glue stays thin.
+- Dependency injection over globals. The agent loop receives `llm`, `tools`, `clock` and `onStep`. This is what makes it testable with a fake model.
+- Small, named, single purpose functions. When a file grows, extract a module.
+- Plain ES modules. No bundler, no runtime dependencies. A new dependency needs a written reason in an ADR. Dev dependencies (Playwright, eslint) are fine.
+
+### Security
+
+- Job page text is untrusted. It can contain instructions aimed at the model. The system prompt says so, page text is passed as quoted data, and the score comes from `match_skills` code, never from the model's opinion alone.
+- Tools are least privilege. No tool sends data anywhere. The only network call in the whole extension is the one to the OpenAI API.
+- A person approves every submission (ADR 0005). `fill_application_form` never clicks submit, next, send or apply, and needs approval before it runs.
+- Permissions: `activeTab`, `scripting`, `storage`. The OpenAI host is an optional host permission requested when the user turns the agent on.
+- Never parse page or user content as HTML. Build DOM with text nodes. Strict CSP.
+- Never log the API key, resume text or page text. The key is only read inside the service worker.
+- Validate the sender of every runtime message and allow list the actions.
+- No analytics or telemetry.
+- Be honest in the docs: `chrome.storage.local` is not encrypted. The README says so.
+
+### Reliability
+
+- The service worker is stateless. Persist run state, register listeners at top level, serialise mutations.
+- The loop has a hard step cap and a per call timeout. A failed tool becomes a tool result with an error the model can react to, not a crash.
+
+### Quality
+
+- Tests with every change. Unit tests for logic, end to end for anything a person does in the browser. Run the full suite before commit.
+- Static tests enforce invariants: no `innerHTML`, no network calls outside `ports/openai.js`, no new permissions without an ADR.
+- Cross platform scripts. The author develops on Windows, so no bash, python or zip in npm scripts. Use Node APIs.
+- Accessibility is part of done: named controls, visible focus, native dialogs, reduced motion, dark mode.
+
+### Process
+
+- Never commit or push to `main`. Work on a branch and open a PR. Only the owner merges, with CI green.
+- Show a mockup and wait for a go-ahead before building UI changes.
+- Commit messages: imperative summary plus a short why. Keep unrelated changes out.
+- Update docs in the same PR as the change. `docs/plan.md` tracks iteration status.
+
+### Writing
+
+- Docs and comments read like a person explaining to a colleague. No em or en dashes, no marketing filler.
+- UI copy in sentence case with plain verbs.
+- Nothing should look obviously AI generated.
+
+## Out of scope for now
+
+PDF upload, other LLM providers, Firefox and Edge builds, accounts, sync. See `docs/plan.md` for when each might come.
