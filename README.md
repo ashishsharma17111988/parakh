@@ -2,7 +2,7 @@
 
 A Chrome extension that checks how well a job posting matches your resume. Open a job page, click the extension, and an agent reads the page, reads your saved profile, compares skills, works out your years of experience and gives a rating with the reasons.
 
-Status: planning. No code yet. See `docs/plan.md`.
+Status: early development, iteration 1 of 8. See `docs/plan.md`.
 
 ## How it works
 
