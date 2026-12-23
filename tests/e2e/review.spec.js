@@ -155,6 +155,68 @@ test("the paste box appears when the page cannot be read, and its text is review
   await popup.close();
 });
 
+test("a reviewed job is saved once, listed by score, and can be updated and removed", async () => {
+  // Earlier tests rated jobs too, and every rated job is listed. Their run is
+  // cleared as well, so "Review finished." can only come from this one.
+  await context.serviceWorkers()[0].evaluate(() => Promise.all([chrome.storage.local.remove("applications"), chrome.storage.session.remove("run")]));
+  const popup = await openPopup();
+  const job = await reviewJobPage(popup);
+  await expect(popup.getByText("Review finished.")).toBeVisible();
+
+  // Rating a job lists it as skipped, and saving it takes one click.
+  const tracker = await context.newPage();
+  await tracker.goto(extension.trackerUrl);
+  const row = tracker.getByRole("listitem");
+  const status = row.locator("p.tag");
+  await expect(status).toHaveText("Skipped");
+  await popup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(popup.getByRole("button", { name: "Saved" })).toBeDisabled();
+  await expect(status).toHaveText("Saved");
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(String(REVIEW_SCORE));
+  await expect(row).toContainText("Acme · saved");
+  await expect(row).toContainText("Partial match");
+  await expect(row).toContainText("Notice period not met");
+  await expect(row.getByRole("link", { name: "Senior Backend Engineer" })).toHaveAttribute("href", JOB_URL);
+
+  await expect(tracker.getByRole("button", { name: "Saved 1" })).toBeVisible();
+  await tracker.getByRole("button", { name: "Skipped 0" }).click();
+  await expect(row).toHaveCount(0);
+  await expect(tracker.getByText("No jobs with this status.")).toBeVisible();
+  await tracker.getByRole("button", { name: "All 1" }).click();
+  await expect(row).toHaveCount(1);
+  const stored = async () => JSON.stringify(await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.get("applications")));
+  expect(await stored()).not.toContain("Acme");
+
+  // Saving the same job again keeps one row.
+  await popup.reload();
+  await popup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(popup.getByRole("button", { name: "Saved" })).toBeVisible();
+  await tracker.reload();
+  await expect(row).toHaveCount(1);
+  await expect(status).toHaveText("Saved");
+  if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/tracker.png` });
+
+  await popup.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(popup.getByRole("button", { name: "Skipped" })).toBeDisabled();
+  await expect(status).toHaveText("Skipped");
+  await row.getByRole("button", { name: "Save: Senior Backend Engineer" }).click();
+  await expect(status).toHaveText("Saved");
+
+  // Apply opens the posting and marks the job applying, never applied.
+  const [posting] = await Promise.all([context.waitForEvent("page"), row.getByRole("button", { name: "Apply: Senior Backend Engineer" }).click()]);
+  await expect(posting).toHaveURL(JOB_URL);
+  await expect(status).toHaveText("Applying");
+  await posting.close();
+
+  tracker.once("dialog", (dialog) => dialog.accept());
+  await row.getByRole("button", { name: "Remove Senior Backend Engineer" }).click();
+  await expect(tracker.getByText("No jobs yet.")).toBeVisible();
+  await tracker.close();
+  await popup.close();
+  await job.close();
+});
+
 test("markup in the model's answer is shown as text", async () => {
   answerWith = () => say("<img src=x onerror=alert(1)> done");
   const popup = await openPasteBox();

@@ -12,7 +12,7 @@ popup (UI)  <-messages->  service worker  --fetch-->  OpenAI chat API
                                           +-- scripting.executeScript on the active tab
 ```
 
-The popup only shows state. It sends three messages about a review: start, cancel, and get the current one. The service worker owns the loop. After every step the worker writes the run record to session storage, and the popup redraws when that record changes. If the popup closes mid run, the worker keeps going, so reopening the popup shows the review still running or its rating.
+The popup only shows state. It sends four messages about a review: start, cancel, get the current one, and save it. The service worker owns the loop. After every step the worker writes the run record to session storage, and the popup redraws when that record changes. If the popup closes mid run, the worker keeps going, so reopening the popup shows the review still running or its rating.
 
 ## The agent loop
 
@@ -114,6 +114,10 @@ No content scripts that run in the background. No broad host permissions.
 - `src/ui/dom.js` is the shared way to build elements from text.
 - The popup reads the open page. Only when that fails does it show a box for pasting the job text, which then takes the place of the page.
 - ADR 0009 covers the model, the time limit per call and keeping the worker alive.
+
+## The tracker
+
+`src/tools/applications.js` is the one place that knows the shape of the saved list. The `save_application` tool, the popup's Apply, Save and Skip buttons and the tracker page all go through it. The buttons ask the worker (`save-job.js`), which takes the score and requirement results from its own record of the review, so no page can supply them. Job title and company come from `match_skills`, which keeps them only when the words are in the job text. Statuses are never picked from a list, and as little as possible is up to the person (chosen by the owner). Every review that ends with a score lists the job as skipped (`run-controller.js` calls `onFinished`), and the Apply, Save and Skip buttons move it. Apply opens the posting and marks it applying. The status itself is a label, not a field to edit. Nothing sets applied yet: only an application will, once apply assist exists (chosen by the owner, see `plan.md`). Parakh cannot see whether an application was sent. A review never overwrites a status the user chose, and a full list drops the oldest skipped job first. `src/tracker/` lists jobs highest score first, with totals and a filter by status, with the buttons for the other statuses and remove. It reads the encrypted storage directly.
 
 ## Tools built so far
 

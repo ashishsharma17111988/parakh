@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parakh tracker</title>
+    <link rel="stylesheet" href="tracker.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <span class="logo"><span class="mark" aria-hidden="true">प</span>Parakh</span>
+      <nav>
+        <a href="tracker.html" aria-current="page">Tracker</a>
+        <a href="../settings/settings.html">Settings</a>
+      </nav>
+    </header>
+    <main>
+      <h1>Your jobs</h1>
+      <div id="gate" hidden></div>
+      <div id="content" hidden>
+        <p class="sub">Ranked by how well they match your resume.</p>
+        <dl id="stats"></dl>
+        <div id="filters" role="group" aria-label="Show jobs by status"></div>
+        <p id="empty" class="sub" hidden></p>
+        <ul id="jobs"></ul>
+        <p class="foot">Stored encrypted on this computer.</p>
+      </div>
+    </main>
+    <script type="module" src="tracker.js"></script>
+  </body>
+</html>

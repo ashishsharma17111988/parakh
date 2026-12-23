@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { APPLICATIONS_KEY, MAX_APPLICATIONS, createSaveApplicationTool } from "../../../src/tools/save-application.js";
+import { APPLICATIONS_KEY, MAX_APPLICATIONS } from "../../../src/tools/applications.js";
+import { createSaveApplicationTool } from "../../../src/tools/save-application.js";
 import { createRunState } from "../../../src/agent/run-state.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 

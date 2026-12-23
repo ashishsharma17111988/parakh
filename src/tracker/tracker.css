@@ -1,0 +1,78 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7fb, #121318);
+  --card: light-dark(#ffffff, #1b1d24);
+  --fg: light-dark(#141824, #ececf1);
+  --muted: light-dark(#5d6679, #a0a5b4);
+  --line: light-dark(#e6e8ef, #2d303a);
+  --brand: light-dark(#4338ca, #a5b4fc);
+  --brand-soft: light-dark(#eef2ff, #272a45);
+  --good: light-dark(#067647, #75e0a7);
+  --fair: light-dark(#93590c, #fec84b);
+  --low: light-dark(#b42318, #fda29b);
+}
+
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; }
+a { color: var(--brand); }
+button, input, select { font: inherit; color: inherit; }
+
+.bar { display: flex; justify-content: space-between; align-items: center; padding: 0.9rem 2rem; background: var(--card); border-bottom: 1px solid var(--line); }
+.logo { display: flex; gap: 0.6rem; align-items: center; font-size: 1.1rem; font-weight: 700; }
+.mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: light-dark(#4338ca, #6366f1); color: #fff; }
+nav { display: flex; gap: 1.5rem; }
+nav a { color: var(--muted); font-weight: 500; text-decoration: none; }
+nav a[aria-current] { color: var(--brand); }
+
+main { max-width: 57rem; margin: 0 auto; padding: 1.75rem 1.25rem; }
+h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
+.sub { margin: 0.2rem 0 1.25rem; color: var(--muted); }
+.foot { color: var(--muted); font-size: 0.8rem; text-align: center; }
+
+#stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.9rem; margin: 0; }
+#stats div { display: flex; flex-direction: column-reverse; padding: 0.9rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+#stats dd { margin: 0; font-size: 1.6rem; font-weight: 700; }
+#stats dt { color: var(--muted); font-size: 0.8rem; }
+
+#filters { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 1.4rem 0 0.8rem; }
+#filters button { padding: 0.35rem 0.8rem; border: 0; border-radius: 999px; background: none; color: var(--muted); font-weight: 500; cursor: pointer; }
+#filters button[aria-pressed="true"] { background: var(--brand-soft); color: var(--brand); }
+
+#jobs { margin: 0; padding: 0; list-style: none; }
+#jobs li { display: grid; grid-template-columns: 56px 1fr auto auto; gap: 1rem; align-items: center; margin-bottom: 0.65rem; padding: 1rem 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 1px 2px rgb(16 24 40 / 5%); }
+#jobs p { margin: 0; overflow-wrap: anywhere; }
+
+.ring { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; }
+.ring span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--card); font-size: 1rem; font-weight: 700; }
+.title { font-size: 1.05rem; font-weight: 600; }
+.title a { color: inherit; text-decoration: none; }
+.title a:hover { text-decoration: underline; }
+.meta { color: var(--muted); font-size: 0.9rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.4rem; }
+.tag { padding: 0.05rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, currentcolor 10%, transparent); font-size: 0.75rem; font-weight: 600; }
+.good { color: var(--good); }
+.fair { color: var(--fair); }
+.low { color: var(--low); }
+
+.side { display: grid; justify-items: end; gap: 0.5rem; }
+.side .tag { width: max-content; }
+.brand { color: var(--brand); }
+.quiet { color: var(--muted); }
+.moves { display: flex; gap: 0.4rem; }
+.moves button { padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.remove { padding: 0.2rem 0.5rem; border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; }
+
+/* The unlock form that the gate shows. */
+#gate { max-width: 22rem; margin-top: 1rem; }
+#gate label { display: block; }
+#gate input { width: 100%; margin: 0.3rem 0 0.6rem; padding: 0.45rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+#gate button { padding: 0.4rem 0.9rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); cursor: pointer; }
+#gate button.link { padding: 0; border: 0; background: none; color: var(--brand); text-decoration: underline; }
+
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+@media (max-width: 34rem) {
+  #jobs li { grid-template-columns: 56px 1fr auto; }
+  #jobs .side { grid-column: 2 / -1; grid-row: 2; justify-items: start; }
+}

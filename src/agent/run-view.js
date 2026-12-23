@@ -38,8 +38,8 @@ const summaryOf = (name, result) => (result.ok ? (SUMMARIES[name]?.(result.data)
 // What the rating card shows comes from tool results only, never from the
 // model's text (ADR 0004). A later call replaces an earlier one.
 const CARD_FIELDS = {
-  get_job_page: (data) => ({ job: { title: clip(data.title, 200) } }),
-  match_skills: ({ score, matched, missing, unverified }) => ({ match: { score, matched, missing, unverified } }),
+  get_job_page: (data) => ({ job: { title: clip(data.title, 200), url: data.url } }),
+  match_skills: ({ score, posting, matched, missing, unverified }) => ({ posting, match: { score, matched, missing, unverified } }),
   check_dealbreakers: ({ results }) => ({ requirements: results }),
 };
 

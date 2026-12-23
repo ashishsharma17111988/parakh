@@ -14,7 +14,7 @@ const clock = { now: () => new Date("2026-06-01T00:00:00Z") };
 
 function setup(overrides = {}) {
   const store = memoryStorage(overrides.saved ? { run: overrides.saved } : {});
-  const seen = { keepAlive: 0, pages: [] };
+  const seen = { keepAlive: 0, pages: [], finished: [] };
   const deps = {
     store,
     checkReady: async () => ({ ok: true }),
@@ -29,6 +29,7 @@ function setup(overrides = {}) {
       seen.keepAlive++;
       return () => seen.keepAlive--;
     },
+    onFinished: async (run) => void seen.finished.push(run.status),
     ...overrides,
   };
   return { runs: createRunController(deps), store, seen };
@@ -63,6 +64,7 @@ test("a full review through the real loop and tools shows the score from code", 
   assert.deepEqual(run.card.requirements.map((item) => item.status), ["pass", "fail"]);
   assert.equal(run.steps.filter((step) => step.kind === "model").length, 6);
   assert.equal(seen.keepAlive, 0, "the worker is let go once the review ends");
+  assert.deepEqual(seen.finished, ["done"]);
 });
 
 test("only one review runs at a time, even on a double click", async () => {
@@ -123,6 +125,7 @@ test("cancel stops at once, aborts the work and ignores late events", async () =
   assert.equal(store.data.run.status, "cancelled");
   assert.deepEqual(store.data.run.steps, []);
   assert.equal(seen.keepAlive, 0);
+  assert.deepEqual(seen.finished, [], "a cancelled review is not listed");
   assert.equal((await runs.cancel()).ok, false);
 });
 

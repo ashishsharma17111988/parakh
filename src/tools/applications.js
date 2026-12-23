@@ -1,0 +1,65 @@
+// The tracker list: the one place that knows the shape of a saved job. The
+// save_application tool, the popup's save button and the tracker page use it,
+// so they cannot drift apart. Storage is injected and encrypts this key.
+
+export const APPLICATIONS_KEY = "applications";
+export const MAX_APPLICATIONS = 500;
+export const STATUSES = ["saved", "applying", "applied", "skipped"];
+
+// Only web addresses are kept, so a saved link is always safe to click.
+export function cleanUrl(raw) {
+  try {
+    const url = new URL(raw);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    url.hash = "";
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+const asList = (value) => (Array.isArray(value) ? value : []);
+export const sortByScore = (list) => [...list].sort((a, b) => b.score - a.score || b.savedAt.localeCompare(a.savedAt));
+
+export async function listApplications(storage) {
+  return sortByScore(asList(await storage.get(APPLICATIONS_KEY)));
+}
+
+// A job the user picked is saved. One that was only rated counts as skipped.
+function statusAfter(earlier, picked) {
+  if (!picked) return earlier ?? "skipped";
+  return earlier === undefined || earlier === "skipped" ? "saved" : earlier;
+}
+
+// A full list drops the oldest skipped job first, so picked jobs are kept.
+function trim(list) {
+  if (list.length <= MAX_APPLICATIONS) return list;
+  const oldest = list.findLastIndex((entry) => entry.status === "skipped");
+  return list.toSpliced(oldest === -1 ? list.length - 1 : oldest, 1);
+}
+
+// Writing the same job again (same address, or same id) updates it. Anything
+// left undefined keeps its earlier value, and so does a status the user chose.
+export async function saveApplication(storage, { id, savedAt, url, ...fields }, { picked = true } = {}) {
+  let saved = null;
+  let replaced = false;
+  await storage.update(APPLICATIONS_KEY, (current) => {
+    const list = asList(current);
+    const existing = list.find((entry) => (url ? entry.url === url : entry.id === id));
+    const given = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+    const status = statusAfter(existing?.status, picked);
+    replaced = existing !== undefined;
+    saved = { company: "", notes: "", notMet: [], ...existing, ...given, status, id: existing?.id ?? id, url: url ?? null, savedAt };
+    return trim([saved, ...list.filter((entry) => entry !== existing)]);
+  });
+  return { saved, replaced };
+}
+
+export async function setStatus(storage, id, status) {
+  if (!STATUSES.includes(status)) return;
+  await storage.update(APPLICATIONS_KEY, (current) => asList(current).map((entry) => (entry.id === id ? { ...entry, status } : entry)));
+}
+
+export async function removeApplication(storage, id) {
+  await storage.update(APPLICATIONS_KEY, (current) => asList(current).filter((entry) => entry.id !== id));
+}
