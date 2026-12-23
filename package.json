@@ -12,6 +12,7 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "build": "node scripts/build.mjs",
+    "debug:agent": "node scripts/debug-agent.mjs",
     "vendor:pdfjs": "node scripts/vendor-pdfjs.mjs"
   },
   "devDependencies": {

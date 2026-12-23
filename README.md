@@ -8,7 +8,7 @@ Status: in development, iteration 5 of 8. The review works end to end. The track
 
 The extension runs a loop. It asks the OpenAI model what to do, runs the tool the model picks, adds the result to the conversation and asks again. The popup shows the rating. Every step behind it is on the review trace page, linked at the bottom of settings. The match score is computed by code, not by the model.
 
-Details are in `docs/architecture.md`.
+Details are in `docs/architecture.md`. To watch the loop call by call or set breakpoints, see `docs/debugging.md`.
 
 ## What it will not do
 
