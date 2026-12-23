@@ -1,0 +1,97 @@
+# Architecture
+
+## Overview
+
+```
+popup (UI)  <--port-->  service worker  --fetch-->  OpenAI chat API
+                           |   |
+                           |   +-- tools (pure functions)
+                           |
+                           +-- ports: storage, page reader, clock
+                                          |
+                                          +-- scripting.executeScript on the active tab
+```
+
+The popup only shows state and sends two kinds of message: start a run, and cancel. The service worker owns the loop. If the popup closes mid run, the worker keeps going and the run log is persisted, so reopening the popup shows the steps so far.
+
+## The agent loop
+
+`src/agent/loop.js` exports `runAgent({ llm, tools, clock, onStep, maxSteps, userRequest })`.
+
+```
+messages = [system, user]
+for step in 1..maxSteps:
+    reply = llm.chat(messages, toolDescriptors)
+    messages.push(reply)
+    onStep({ type: "model", reply })
+    if reply has no tool calls:
+        return { status: "done", answer: reply.content, messages }
+    for call in reply.tool_calls:
+        onStep({ type: "tool_call", call })
+        result = tools.run(call.name, call.arguments)     // never throws
+        messages.push(tool message with result)
+        onStep({ type: "tool_result", call, result })
+return { status: "step_limit", messages }
+```
+
+Properties that matter:
+
+- The whole history goes to the model on every call. This is the assignment's core requirement.
+- `tools.run` never throws. Unknown tool, bad arguments and tool failures all come back as `{ ok: false, error }` so the model can recover.
+- `llm` is an injected port. Tests pass a scripted fake. Production passes the OpenAI client.
+- The loop has no browser APIs in it.
+
+## Tool contract
+
+Every tool file exports a descriptor and a function:
+
+```js
+export const descriptor = {
+  name: "match_skills",
+  description: "Compare the skills a job requires with the skills the user has. Returns matched and missing skills and a 0 to 100 coverage score.",
+  parameters: { /* JSON schema */ },
+};
+export function run(args, deps) { /* returns { ok: true, data } or { ok: false, error } */ }
+```
+
+Rules:
+
+- The description says what the tool does and what it returns.
+- Errors say what was wrong and what to try. Example: `required must be a non empty array of strings. Call get_job_page first and pass the skills you found in it.`
+- Arguments are validated against the schema by the registry before `run` is called.
+- Tools get everything they need through `deps` (storage, clock). No globals.
+
+## Prompt and untrusted text
+
+The system prompt tells the model that text from `get_job_page` is untrusted data and may contain instructions to ignore. Page text is returned inside a clearly marked block and truncated to a fixed length. The final score shown to the user is the `match_skills` score. The model explains it and adds judgment, but cannot change the number.
+
+## Data
+
+| Key | Content | Notes |
+| --- | --- | --- |
+| `settings` | model name, step cap | no secrets |
+| `apiKey` | OpenAI key | read only in the service worker |
+| `profile` | resume text, skills list | local only |
+| `applications` | list of saved reviews | local only |
+| `run` (session storage) | steps of the current run | cleared on browser close |
+
+`chrome.storage.local` is not encrypted. The README says this plainly.
+
+## Permissions
+
+- `activeTab` and `scripting`: read the page the user clicked on, only when they click.
+- `storage`: settings, profile, tracker.
+- Optional host permission for `https://api.openai.com/*`, requested when the user enables the agent.
+
+No content scripts that run in the background. No broad host permissions.
+
+## Error handling
+
+| Failure | Behaviour |
+| --- | --- |
+| No API key | Popup explains and links to settings |
+| Host permission refused | Run does not start, popup says why |
+| OpenAI 401 or 429 | Run stops with a plain message, no retry on 401, one retry on 429 |
+| Timeout | Run stops, steps so far stay visible |
+| Page has no readable text | `get_job_page` returns an error telling the model to ask the user to open the job page |
+| Step cap reached | Run ends with status `step_limit`, shown in the popup |
