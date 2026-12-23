@@ -12,7 +12,7 @@ export default [
     files: ["src/**/*.js"],
     languageOptions: {
       ...common,
-      globals: { chrome: "readonly", document: "readonly", window: "readonly", console: "readonly" },
+      globals: { chrome: "readonly", document: "readonly", window: "readonly", console: "readonly", URL: "readonly" },
     },
     rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" },
   },
@@ -20,7 +20,7 @@ export default [
     files: ["tests/**/*.js", "scripts/**/*.mjs", "*.config.js"],
     languageOptions: {
       ...common,
-      globals: { process: "readonly", console: "readonly", document: "readonly", URL: "readonly", structuredClone: "readonly" },
+      globals: { process: "readonly", console: "readonly", document: "readonly", URL: "readonly", structuredClone: "readonly", setTimeout: "readonly" },
     },
     rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" },
   },

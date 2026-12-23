@@ -26,6 +26,9 @@ function checkArray(value, schema, path, errors) {
   if (schema.minItems !== undefined && value.length < schema.minItems) {
     errors.push(`${path} must have at least ${schema.minItems} item(s)`);
   }
+  if (schema.maxItems !== undefined && value.length > schema.maxItems) {
+    errors.push(`${path} must have at most ${schema.maxItems} item(s)`);
+  }
   if (schema.items) {
     value.forEach((item, index) => check(item, schema.items, `${path}[${index}]`, errors));
   }
@@ -52,6 +55,13 @@ function check(value, schema, path, errors) {
   }
   if (typeof value === "string" && schema.minLength !== undefined && value.length < schema.minLength) {
     errors.push(`${path} must be at least ${schema.minLength} character(s)`);
+  }
+  if (typeof value === "string" && schema.maxLength !== undefined && value.length > schema.maxLength) {
+    errors.push(`${path} must be at most ${schema.maxLength} character(s)`);
+  }
+  if (typeof value === "number") {
+    if (schema.minimum !== undefined && value < schema.minimum) errors.push(`${path} must be at least ${schema.minimum}`);
+    if (schema.maximum !== undefined && value > schema.maximum) errors.push(`${path} must be at most ${schema.maximum}`);
   }
   if (Array.isArray(value)) checkArray(value, schema, path, errors);
   else if (typeOf(value) === "object") checkObject(value, schema, path, errors);

@@ -9,7 +9,7 @@ Who it is for, what other tools get wrong and the two phase plan are in `docs/pr
 | 0 | Plan and context files | done |
 | 1 | Project skeleton, tooling, CI | in review |
 | 2 | Agent core with a fake model | in review |
-| 3 | Tools: match skills, experience, profile | planned |
+| 3 | Tools: match skills, dealbreakers, experience, profile, save | in review |
 | 4 | OpenAI client, page reader, settings | planned |
 | 5 | Popup with live reasoning chain, end to end | planned |
 | 6 | Tracker and enhancements | planned |
