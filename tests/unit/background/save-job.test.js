@@ -10,8 +10,8 @@ const card = {
   match: { score: 40, matched: [{}], missing: [{}, {}] },
   requirements: [{ check: "experience", status: "pass" }, { check: "noticePeriod", status: "fail" }],
 };
-const save = (current, storage = memoryStorage()) =>
-  createSaveJob({ currentRun: async () => current, storage, clock: { now: () => new Date("2026-01-01T00:00:00Z") } })();
+const save = (current, storage = memoryStorage(), choice = "saved") =>
+  createSaveJob({ currentRun: async () => current, storage, clock: { now: () => new Date("2026-01-01T00:00:00Z") } })(choice);
 
 test("saves what the worker recorded, keeping only web addresses", async () => {
   const { data } = await save(run(card));
@@ -34,4 +34,19 @@ test("saving twice keeps one entry", async () => {
 
 test("refuses when there is no rating", async () => {
   for (const current of [null, run({})]) assert.equal((await save(current)).ok, false);
+});
+
+test("skip moves a saved job to skipped", async () => {
+  const storage = memoryStorage();
+  await save(run(card), storage);
+  const { data } = await save(run(card), storage, "skipped");
+  assert.equal(data.saved.status, "skipped");
+  assert.equal(storage.data.applications[0].status, "skipped");
+});
+
+test("apply marks the job applying, and an applied job stays applied", async () => {
+  const storage = memoryStorage();
+  assert.equal((await save(run(card), storage, "applying")).data.saved.status, "applying");
+  storage.data.applications[0].status = "applied";
+  assert.equal((await save(run(card), storage, "skipped")).data.saved.status, "applied");
 });

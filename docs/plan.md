@@ -69,7 +69,7 @@ Status: tracker in review. Resume suggestions are the next pull request, as draw
 Added: gap coaching. For each missing skill, the rating card suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched. The card does not show free model text (ADR 0004), so suggestions need their own tool whose fields code can check.
 
 Goal: make it useful past the demo.
-Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rated jobs start as Skipped), gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.
+Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rated jobs start as Skipped) changed with Apply, Save and Skip buttons, plus Applying until a submission is confirmed, gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.
 Mockup first: tracker.
 Done when: two reviewed jobs appear in the tracker and sort correctly.
 
@@ -78,6 +78,7 @@ Done when: two reviewed jobs appear in the tracker and sort correctly.
 Goal: after a review, the agent prepares the application and the user presses Submit.
 Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. The popup asks for approval before the tool runs (see ADR 0005). Sensitive fields (salary, visa and sponsorship, notice period, relocation, demographic questions) stay empty unless the user saved an answer for that exact question, and the fill report lists them as needing the user's answer. A tailored cover note is drafted by the model and shown before it is filled in.
 Scope: tested on a fixture form only. Real sites come after the assignment, one at a time, after reading each site's terms. LinkedIn is the riskiest and comes last, if at all.
+Marking applied (chosen by the owner): a job becomes Applied only when an application really goes out, never by hand. Until then Apply only opens the posting and shows the job as Applying. After filling, Parakh watches that tab for the user's submit and then marks the job. It will not always see it: a site may submit in steps or without a normal form, or move to another address, where `activeTab` access ends. When it cannot tell, the popup asks "Did you submit this application?" the next time it opens. Jobs applied to without Parakh stay as they were.
 Mockup first: approval prompt and fill report.
 Tests: tool never triggers a submit control (static and e2e), approval denied means nothing is filled, unknown fields are reported not guessed.
 Done when: on the fixture form the agent reviews, asks approval, fills, and the form is still unsubmitted.

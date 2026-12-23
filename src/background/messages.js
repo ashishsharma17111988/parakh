@@ -11,6 +11,8 @@ export const ACTIONS = Object.freeze({
   CANCEL_RUN: "cancel_run",
   GET_RUN: "get_run",
   SAVE_JOB: "save_job",
+  SKIP_JOB: "skip_job",
+  APPLY_JOB: "apply_job",
 });
 
 const allowedList = Object.values(ACTIONS).join(", ");
@@ -46,7 +48,11 @@ async function route(message, sender, selfId, { keyStore, captureLinkedIn, runs,
     case ACTIONS.GET_RUN:
       return { ok: true, data: { run: await runs.current() } };
     case ACTIONS.SAVE_JOB:
-      return saveJob();
+      return saveJob("saved");
+    case ACTIONS.SKIP_JOB:
+      return saveJob("skipped");
+    case ACTIONS.APPLY_JOB:
+      return saveJob("applying");
     default:
       return fail(`Unknown action "${String(message.action).slice(0, 40)}". Allowed actions: ${allowedList}.`);
   }

@@ -1,12 +1,12 @@
-// Puts a reviewed job in the tracker: as skipped when the review ends, and as
-// saved when the user presses the popup's button. Everything stored comes from
-// the worker's own record of the review, so a page or the popup cannot supply a
-// different score.
+// Puts a reviewed job in the tracker: as skipped when the review ends, then as
+// whatever the popup's Apply, Save or Skip button says. Everything stored comes
+// from the worker's own record of the review, so a page or the popup cannot
+// supply a different score.
 
-import { cleanUrl, saveApplication } from "../tools/applications.js";
+import { cleanUrl, saveApplication, setStatus } from "../tools/applications.js";
 
 // Resolves to null when the review produced no score.
-export async function trackRun({ storage, clock }, run, { picked }) {
+export async function trackRun({ storage, clock }, run) {
   const { job, posting, match, requirements = [] } = run?.card ?? {};
   if (!match) return null;
 
@@ -23,13 +23,19 @@ export async function trackRun({ storage, clock }, run, { picked }) {
       missing: match.missing.length,
       notMet: requirements.filter((item) => item.status === "fail").map((item) => item.check),
     },
-    { picked },
+    { picked: false },
   );
 }
 
 export function createSaveJob({ currentRun, storage, clock }) {
-  return async function saveJob() {
-    const data = await trackRun({ storage, clock }, await currentRun(), { picked: true });
-    return data ? { ok: true, data } : { ok: false, error: "There is no rated job to save. Review a job first." };
+  return async function saveJob(choice) {
+    const data = await trackRun({ storage, clock }, await currentRun());
+    if (!data) return { ok: false, error: "There is no rated job here. Review a job first." };
+    // An application that went out stays applied.
+    if (data.saved.status !== "applied") {
+      await setStatus(storage, data.saved.id, choice);
+      data.saved.status = choice;
+    }
+    return { ok: true, data };
   };
 }

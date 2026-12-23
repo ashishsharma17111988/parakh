@@ -55,7 +55,12 @@ h1 { margin: 0; font-size: 1.7rem; letter-spacing: -0.02em; }
 .fair { color: var(--fair); }
 .low { color: var(--low); }
 
-select { min-width: 9rem; padding: 0.4rem 0.6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-weight: 600; }
+.side { display: grid; justify-items: end; gap: 0.5rem; }
+.side .tag { width: max-content; }
+.brand { color: var(--brand); }
+.quiet { color: var(--muted); }
+.moves { display: flex; gap: 0.4rem; }
+.moves button { padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 .remove { padding: 0.2rem 0.5rem; border: 0; background: none; color: var(--muted); font-size: 1.25rem; cursor: pointer; }
 
 /* The unlock form that the gate shows. */
@@ -69,5 +74,5 @@ select { min-width: 9rem; padding: 0.4rem 0.6rem; border: 1px solid var(--line);
 
 @media (max-width: 34rem) {
   #jobs li { grid-template-columns: 56px 1fr auto; }
-  #jobs select { grid-column: 2 / -1; grid-row: 2; justify-self: start; }
+  #jobs .side { grid-column: 2 / -1; grid-row: 2; justify-items: start; }
 }

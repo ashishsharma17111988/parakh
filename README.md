@@ -24,7 +24,7 @@ Your resume, LinkedIn text, skills, saved reviews and OpenAI key stay on this co
 
 1. Open `chrome://extensions`, turn on Developer mode, choose Load unpacked and pick the `src` folder. It needs Chrome 116 or later.
 2. Open Parakh settings. Create a passphrase, save your OpenAI key, press Allow Parakh to contact OpenAI, and save your resume.
-3. Open a job page, click the Parakh icon and press Review this job. Every rated job appears in the tracker as Skipped. Save to tracker marks it Saved, and you can set Applied there. If the page cannot be read, Parakh asks you to paste the job text.
+3. Open a job page, click the Parakh icon and press Review this job. Every rated job appears in the tracker as Skipped. Press Apply, Save or Skip in the popup or the tracker. Apply opens the posting and shows the job as Applying. You still fill in and send the application yourself, and marking it Applied will come with the apply feature. If the page cannot be read, Parakh asks you to paste the job text.
 
 ## Development
 

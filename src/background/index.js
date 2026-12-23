@@ -46,7 +46,7 @@ const runs = createRunController({
   clock,
   newId,
   keepAlive,
-  onFinished: (run) => trackRun({ storage, clock }, run, { picked: false }),
+  onFinished: (run) => trackRun({ storage, clock }, run),
 });
 
 const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });

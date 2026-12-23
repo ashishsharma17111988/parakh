@@ -4,6 +4,7 @@
 
 import { RUN_KEY } from "../agent/run-view.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
+import { cleanUrl } from "../tools/applications.js";
 import { el } from "../ui/dom.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
@@ -22,19 +23,31 @@ function say(text) {
   $("status").textContent = text;
 }
 
-let shownId = null; // the run on screen, so a new one resets the save button
+let shownId = null; // the run on screen, so a new one resets the job buttons
 
-function showSave(run) {
-  const button = $("save-job");
-  button.hidden = run?.status === "running" || !run?.card.match;
+const jobButtons = () => [
+  { button: $("apply-job"), action: "apply_job", label: "Apply", done: "Applying", status: "applying" },
+  { button: $("save-job"), action: "save_job", label: "Save", done: "Saved", status: "saved" },
+  { button: $("skip-job"), action: "skip_job", label: "Skip", done: "Skipped", status: "skipped" },
+];
+
+// Shows which of the three the job ended up as.
+function markButtons(status) {
+  for (const choice of jobButtons()) {
+    choice.button.disabled = choice.status === status;
+    choice.button.textContent = choice.status === status ? choice.done : choice.label;
+  }
+}
+
+function showActions(run) {
+  $("job-actions").hidden = run?.status === "running" || !run?.card.match;
   if (run?.id === shownId) return;
   shownId = run?.id ?? null;
-  button.disabled = false;
-  button.textContent = "Save to tracker";
+  markButtons(null);
 }
 
 function draw(run) {
-  showSave(run);
+  showActions(run);
   const running = run?.status === "running";
   $("start-form").hidden = running;
   $("cancel").hidden = !running;
@@ -60,9 +73,14 @@ async function showGate() {
   return status === "unlocked";
 }
 
-async function onLinkedInProfile() {
+async function openTabUrl() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return parseLinkedInUrl(tab?.url ?? "") !== null;
+  return tab?.url ?? "";
+}
+
+// Apply goes to the posting, unless that is already the page in front.
+async function showPosting(url) {
+  if (url && url !== cleanUrl(await openTabUrl())) window.open(url, "_blank", "noopener,noreferrer");
 }
 
 // The box appears only after Parakh failed to read the open page.
@@ -80,14 +98,19 @@ $("start-form").addEventListener("submit", async (event) => {
 
 $("cancel").addEventListener("click", () => send({ action: "cancel_run" }));
 
-$("save-job").addEventListener("click", async () => {
-  const button = $("save-job");
-  button.disabled = true;
-  const reply = await send({ action: "save_job" });
-  button.disabled = reply.ok;
-  if (reply.ok) button.textContent = "Saved to tracker";
-  else say(reply.error);
-});
+for (const { button, action } of jobButtons()) {
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    const reply = await send({ action });
+    if (!reply.ok) {
+      button.disabled = false;
+      say(reply.error);
+      return;
+    }
+    markButtons(reply.data.saved.status);
+    if (action === "apply_job") await showPosting(reply.data.saved.url);
+  });
+}
 
 $("linkedin-save").addEventListener("click", async () => {
   say("Reading the page...");
@@ -104,7 +127,7 @@ chrome.storage.session.onChanged.addListener((changes) => {
 
 async function start() {
   if (!(await showGate())) return;
-  $("linkedin").hidden = !(await onLinkedInProfile());
+  $("linkedin").hidden = parseLinkedInUrl(await openTabUrl()) === null;
   const reply = await send({ action: "get_run" });
   if (!reply.ok) say(reply.error);
   else if (!updated) draw(reply.data.run);

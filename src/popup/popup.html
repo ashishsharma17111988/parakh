@@ -34,7 +34,11 @@
           <button id="cancel" type="button" hidden>Cancel</button>
         </div>
         <section id="card" aria-label="Rating" hidden></section>
-        <button id="save-job" type="button" hidden>Save to tracker</button>
+        <div id="job-actions" role="group" aria-label="What to do with this job" hidden>
+          <button id="apply-job" type="button">Apply</button>
+          <button id="save-job" type="button">Save</button>
+          <button id="skip-job" type="button">Skip</button>
+        </div>
       </div>
     </main>
     <script type="module" src="popup.js"></script>

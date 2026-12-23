@@ -167,10 +167,11 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   const tracker = await context.newPage();
   await tracker.goto(extension.trackerUrl);
   const row = tracker.getByRole("listitem");
-  await expect(row.getByRole("combobox")).toHaveValue("skipped");
-  await popup.getByRole("button", { name: "Save to tracker" }).click();
-  await expect(popup.getByRole("button", { name: "Saved to tracker" })).toBeDisabled();
-  await expect(row.getByRole("combobox")).toHaveValue("saved");
+  const status = row.locator("p.tag");
+  await expect(status).toHaveText("Skipped");
+  await popup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(popup.getByRole("button", { name: "Saved" })).toBeDisabled();
+  await expect(status).toHaveText("Saved");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(String(REVIEW_SCORE));
   await expect(row).toContainText("Acme · saved");
@@ -178,8 +179,7 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await expect(row).toContainText("Notice period not met");
   await expect(row.getByRole("link", { name: "Senior Backend Engineer" })).toHaveAttribute("href", JOB_URL);
 
-  await row.getByLabel("Status of Senior Backend Engineer").selectOption("applied");
-  await expect(tracker.getByRole("button", { name: "Applied 1" })).toBeVisible();
+  await expect(tracker.getByRole("button", { name: "Saved 1" })).toBeVisible();
   await tracker.getByRole("button", { name: "Skipped 0" }).click();
   await expect(row).toHaveCount(0);
   await expect(tracker.getByText("No jobs with this status.")).toBeVisible();
@@ -188,14 +188,26 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   const stored = async () => JSON.stringify(await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.get("applications")));
   expect(await stored()).not.toContain("Acme");
 
-  // Saving the same job again keeps one row and the chosen status.
+  // Saving the same job again keeps one row.
   await popup.reload();
-  await popup.getByRole("button", { name: "Save to tracker" }).click();
-  await expect(popup.getByRole("button", { name: "Saved to tracker" })).toBeVisible();
+  await popup.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(popup.getByRole("button", { name: "Saved" })).toBeVisible();
   await tracker.reload();
   await expect(row).toHaveCount(1);
-  await expect(row.getByRole("combobox")).toHaveValue("applied");
+  await expect(status).toHaveText("Saved");
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/tracker.png` });
+
+  await popup.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(popup.getByRole("button", { name: "Skipped" })).toBeDisabled();
+  await expect(status).toHaveText("Skipped");
+  await row.getByRole("button", { name: "Save: Senior Backend Engineer" }).click();
+  await expect(status).toHaveText("Saved");
+
+  // Apply opens the posting and marks the job applying, never applied.
+  const [posting] = await Promise.all([context.waitForEvent("page"), row.getByRole("button", { name: "Apply: Senior Backend Engineer" }).click()]);
+  await expect(posting).toHaveURL(JOB_URL);
+  await expect(status).toHaveText("Applying");
+  await posting.close();
 
   tracker.once("dialog", (dialog) => dialog.accept());
   await row.getByRole("button", { name: "Remove Senior Backend Engineer" }).click();
