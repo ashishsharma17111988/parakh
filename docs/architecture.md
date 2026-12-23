@@ -100,3 +100,11 @@ No content scripts that run in the background. No broad host permissions.
 | Timeout | Run stops, steps so far stay visible |
 | Page has no readable text | `get_job_page` returns an error telling the model to ask the user to open the job page |
 | Step cap reached | Run ends with status `step_limit`, shown in the popup |
+
+## Run state
+
+`src/agent/run-state.js` holds what the tools learn during one run: the page text, the years of experience and the last match. A new one is made per run, so nothing carries over. Tools read it to check the model. `match_skills` and `check_dealbreakers` verify every quoted line against the page text, `check_dealbreakers` uses the years that `calculate_experience` stored, and `save_application` saves the score from `match_skills` and never one the model supplies (ADR 0004).
+
+## Tools built so far
+
+`get_my_profile`, `match_skills`, `check_dealbreakers`, `calculate_experience` and `save_application` live in `src/tools/`, one file each, built by factories that receive only the dependencies they use. `get_job_page` and `fill_application_form` arrive in iterations 4 and 7. Shared helpers: `text.js` (normalising and quote checks), `skills.js` (alias table), `places.js` (city aliases), `profile.js` (the saved profile shape).

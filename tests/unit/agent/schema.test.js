@@ -52,3 +52,11 @@ test("NaN and Infinity are not numbers", () => {
   assert.equal(validate(Number.NaN, numeric).length, 1);
   assert.equal(validate(Number.POSITIVE_INFINITY, numeric).length, 1);
 });
+
+test("maxLength, maxItems, minimum and maximum are enforced", () => {
+  assert.match(validate("abcd", { type: "string", maxLength: 3 })[0], /at most 3 character/);
+  assert.match(validate([1, 2, 3], { type: "array", maxItems: 2 })[0], /at most 2 item/);
+  assert.match(validate(-1, { type: "number", minimum: 0 })[0], /at least 0/);
+  assert.match(validate(61, { type: "number", maximum: 60 })[0], /at most 60/);
+  assert.deepEqual(validate(60, { type: "number", minimum: 0, maximum: 60 }), []);
+});
