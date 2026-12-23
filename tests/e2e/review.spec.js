@@ -74,7 +74,7 @@ test("one click gives a rating from code, traces every step, and survives reopen
   const card = popup.getByRole("region", { name: "Rating" });
   await expect(card).toContainText("Senior Backend Engineer at Acme");
   await expect(card.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
-  await expect(card).toContainText(LYING_ANSWER); // the page fooled the model, not the score
+  await expect(card).not.toContainText(LYING_ANSWER); // the page fooled the model, and its claim is not shown
   await expect(card).toContainText("Not met: Notice period.");
   await expect(popup.getByLabel("Paste the job text here")).toBeHidden();
   await expect(popup.getByText("match_skills")).toHaveCount(0); // the steps are for tracing, not for the person job hunting
@@ -83,6 +83,7 @@ test("one click gives a rating from code, traces every step, and survives reopen
   await trace.goto(extension.traceUrl);
   await expect(trace.getByText("Status: done")).toBeVisible();
   await expect(trace.getByText(/^Model call \d$/)).toHaveCount(6);
+  await expect(trace.getByText(LYING_ANSWER)).toBeVisible();
   await expect(trace.locator("#steps code")).toHaveText(["get_job_page", "get_my_profile", "match_skills", "calculate_experience", "check_dealbreakers"]);
 
   // The assignment's core rule: each call carries everything said before it.
@@ -159,8 +160,13 @@ test("markup in the model's answer is shown as text", async () => {
   const popup = await openPasteBox();
   await popup.getByLabel("Paste the job text here").fill(jobText);
   await popup.getByRole("button", { name: /Review this job/ }).click();
-  await expect(popup.locator(".answer")).toHaveText("<img src=x onerror=alert(1)> done");
-  await expect(popup.locator("img")).toHaveCount(0);
-  await expect(popup.getByText("No score, because the skills were not compared.")).toBeVisible();
+  await expect(popup.getByText(/No score, because the skills could not be compared/)).toBeVisible();
+  await expect(popup.getByText("onerror")).toHaveCount(0);
+
+  const trace = await context.newPage();
+  await trace.goto(extension.traceUrl);
+  await expect(trace.getByText("<img src=x onerror=alert(1)> done")).toBeVisible();
+  await expect(trace.locator("img")).toHaveCount(0);
+  await trace.close();
   await popup.close();
 });

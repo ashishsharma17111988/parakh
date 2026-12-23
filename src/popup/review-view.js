@@ -38,9 +38,11 @@ function requirementList(requirements) {
   return [el("h3", "Hard requirements"), withChildren(el("ul"), ...items)];
 }
 
-export function renderCard(host, { status, card, answer }) {
+// The card shows only what tools worked out. The model's own wording stays in
+// the trace, because a page can talk it into claiming any score (ADR 0004).
+export function renderCard(host, { status, card }) {
   const { job, match, requirements } = card;
-  host.hidden = status === "running" || (!match && !answer);
+  host.hidden = status === "running" || (!match && status !== "done");
   if (host.hidden) return host.replaceChildren();
 
   const children = job ? [el("p", job.title, { class: "job" })] : [];
@@ -54,9 +56,8 @@ export function renderCard(host, { status, card, answer }) {
       quotes(match),
     );
   } else {
-    children.push(el("p", "No score, because the skills were not compared."));
+    children.push(el("p", "No score, because the skills could not be compared. Try the review again."));
   }
   if (requirements) children.push(...requirementList(requirements));
-  if (answer) children.push(el("h3", "Summary"), el("p", answer, { class: "answer" }));
   host.replaceChildren(...children);
 }

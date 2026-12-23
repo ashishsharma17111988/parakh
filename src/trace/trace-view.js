@@ -5,7 +5,7 @@ import { el, withChildren } from "../ui/dom.js";
 function modelStep({ step, sent, text, asked }) {
   const decision = asked.length > 0 ? `Asked for ${asked.join(", ")}` : "Wrote the answer";
   const item = withChildren(el("li"), el("p", `Model call ${step}`, { class: "what" }), el("p", `${decision}. ${sent} messages of history sent.`, { class: "note" }));
-  if (text && asked.length > 0) item.append(el("p", text));
+  if (text) item.append(el("p", text, { class: "said" }));
   return item;
 }
 

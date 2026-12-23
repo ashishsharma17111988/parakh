@@ -56,7 +56,8 @@ test("a full review through the real loop and tools shows the score from code", 
   await settle();
   const run = await runs.current();
   assert.equal(run.status, "done");
-  assert.equal(run.answer, LYING_ANSWER);
+  assert.equal(run.steps.at(-1).text, LYING_ANSWER, "the claim is kept for the trace");
+  assert.doesNotMatch(JSON.stringify(run.card), /100/);
   assert.equal(run.card.match.score, REVIEW_SCORE);
   assert.equal(run.card.match.unverified[0].skill, "Rust");
   assert.deepEqual(run.card.requirements.map((item) => item.status), ["pass", "fail"]);
@@ -147,7 +148,7 @@ test("a crash in the review ends it with a plain message", async () => {
 });
 
 test("a record left running by a stopped worker is reported as interrupted", async () => {
-  const saved = { id: "old", status: "running", steps: [], card: {}, answer: null, error: null };
+  const saved = { id: "old", status: "running", steps: [], card: {}, error: null };
   const { runs, store } = setup({ saved });
   const run = await runs.current();
   assert.equal(run.status, "error");

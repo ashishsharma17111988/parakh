@@ -68,7 +68,7 @@ Rules:
 
 ## Prompt and untrusted text
 
-The system prompt tells the model that text from `get_job_page` is untrusted data and may contain instructions to ignore. Page text is returned inside a clearly marked block and truncated to a fixed length. The final score shown to the user is the `match_skills` score. The model explains it and adds judgment, but cannot change the number.
+The system prompt tells the model that text from `get_job_page` is untrusted data and may contain instructions to ignore. Page text is returned inside a clearly marked block and truncated to a fixed length. The final score shown to the user is the `match_skills` score. The model cannot change the number, and its own wording is not shown next to it.
 
 ## Data
 
@@ -109,7 +109,7 @@ No content scripts that run in the background. No broad host permissions.
 ## The review, from click to card
 
 - `src/background/run-controller.js` owns the current review: one at a time, start, cancel, and the record in session storage. It checks that a key, the OpenAI permission and a profile exist (`ready-check.js`), then reads the page at once, so the review is about the page the user clicked on even if they switch tabs. `get_job_page` hands that text to the model.
-- `src/agent/run-view.js` turns loop events into the record the popup draws. Page, resume and LinkedIn text are replaced by their length. The score, skills and requirements in the card come from tool results. The model's text appears under its own heading and cannot change them (ADR 0004).
+- `src/agent/run-view.js` turns loop events into the record the popup draws. Page, resume and LinkedIn text are replaced by their length. The score, skills and requirements in the card come from tool results. The model's own text is left off the card and kept in the trace (ADR 0004).
 - The popup shows the rating only (`src/popup/review-view.js` draws the card, `popup.js` handles the buttons). The steps are for tracing, so they live on their own page, `src/trace/`, linked at the bottom of settings. It reads the same record and updates while a review runs.
 - `src/ui/dom.js` is the shared way to build elements from text.
 - The popup reads the open page. Only when that fails does it show a box for pasting the job text, which then takes the place of the page.

@@ -53,7 +53,6 @@ button.link { padding: 4px 0; border: 0; background: none; color: var(--accent);
 .chips li { padding: 1px 8px; border: 1px solid currentcolor; border-radius: 10px; font-size: 12px; }
 .good { color: var(--good); }
 .bad { color: var(--bad); }
-.answer { white-space: pre-wrap; overflow-wrap: anywhere; }
 details li { margin: 6px 0; }
 summary { cursor: pointer; }
 

@@ -64,7 +64,7 @@ Done when: one click on a fixture page produces a rating with at least 4 model c
 
 ## 6. Tracker and enhancements
 
-Added: gap coaching. For each missing skill, the answer suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched.
+Added: gap coaching. For each missing skill, the rating card suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched. The card does not show free model text (ADR 0004), so suggestions need their own tool whose fields code can check.
 
 Goal: make it useful past the demo.
 Includes: tracker list sorted by score, status field, gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.

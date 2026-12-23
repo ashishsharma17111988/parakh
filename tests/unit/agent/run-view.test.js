@@ -62,6 +62,6 @@ test("finishing marks a tool that was still running as stopped", () => {
 
 test("finishing keeps only the outcome, not the message history", () => {
   const run = finishRun(fresh(), { status: "done", answer: "ok", messages: [{ content: "SECRET" }] });
-  assert.equal(run.answer, "ok");
+  assert.equal(run.status, "done");
   assert.doesNotMatch(JSON.stringify(run), /SECRET/);
 });

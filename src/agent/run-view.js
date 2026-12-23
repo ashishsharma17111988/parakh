@@ -44,12 +44,12 @@ const CARD_FIELDS = {
 };
 
 export function newRun({ id, startedAt }) {
-  return { id, startedAt, status: "running", steps: [], card: {}, answer: null, error: null };
+  return { id, startedAt, status: "running", steps: [], card: {}, error: null };
 }
 
-export function finishRun(run, { status, answer = null, error = null }) {
+export function finishRun(run, { status, error = null }) {
   const steps = run.steps.map((step) => (step.status === "running" ? { ...step, status: "stopped", summary: "Stopped" } : step));
-  return { ...run, status, answer, error, steps };
+  return { ...run, status, error, steps };
 }
 
 export function applyEvent(run, event) {
