@@ -63,3 +63,4 @@ label { display: block; margin-top: 0.7rem; }
 
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.icon-key { vertical-align: middle; margin-right: 0.3rem; }

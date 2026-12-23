@@ -43,3 +43,11 @@ test("chrome is given the job pages on which to light the icon", async () => {
   await expect.poll(async () => (await rules()).length).toBe(1);
   expect((await rules())[0].conditions.length).toBeGreaterThan(5);
 });
+
+test("settings says what the two icon colours mean", async () => {
+  const page = await extension.context.newPage();
+  await page.goto(extension.settingsUrl);
+  await expect(page.getByRole("heading", { name: "What the toolbar icon means" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-note.png`, fullPage: true });
+  await page.close();
+});
