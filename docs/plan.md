@@ -43,7 +43,9 @@ Done when: all tool tests pass.
 
 ## 4. OpenAI client, page reader, settings
 
-Status: ports and `get_job_page` in review (4a). The settings screen and paste mode UI follow after the mockup is approved (4b).
+Status: ports and `get_job_page` in review (4a). Settings page, resume upload and LinkedIn capture in review (4b). Paste mode UI arrives with the popup in iteration 5.
+
+Added after the first mockup: resume upload for PDF, Word and text (ADR 0007), and LinkedIn profile text read from the open tab after a click (Parakh never fetches LinkedIn). Settings opens in its own tab. The popup shows a "Use this page as my LinkedIn profile" button only on a linkedin.com/in/ page.
 
 Goal: the real ports.
 Includes: OpenAI chat client with timeout and one retry on 429, optional host permission flow, page reader using `activeTab` and `scripting` that extracts main text with a generic fallback, paste mode (job text pasted in the popup is used instead of reading the page), settings page for key, resume, skills and preferences. The key screen uses the wording in `docs/product.md` and the key never reaches logs or error messages.
@@ -59,6 +61,8 @@ Tests: Playwright with OpenAI mocked, including a planted injection on a fixture
 Done when: one click on a fixture page produces a rating with at least 4 model calls shown.
 
 ## 6. Tracker and enhancements
+
+Added: gap coaching. For each missing skill, the answer suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched.
 
 Goal: make it useful past the demo.
 Includes: tracker list sorted by score, status field, gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.

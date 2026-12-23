@@ -6,7 +6,7 @@ import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const self = "abc123";
 const KEY = "sk-proj-abcdefghijklmnopqrstuvwxyz";
-const deps = () => ({ keyStore: createKeyStore(memoryStorage()) });
+const deps = () => ({ keyStore: createKeyStore(memoryStorage()), captureLinkedIn: async () => ({ ok: true, data: { characters: 5 } }) });
 
 test("ping from this extension answers pong", async () => {
   const reply = await handleMessage({ action: ACTIONS.PING }, { id: self }, self, deps());
@@ -28,7 +28,7 @@ test("an unknown action is rejected and the error lists the allowed ones", async
   const reply = await handleMessage({ action: "deleteEverything" }, { id: self }, self, deps());
   assert.equal(reply.ok, false);
   assert.match(reply.error, /Unknown action "deleteEverything"/);
-  assert.match(reply.error, /Allowed actions: ping, key_status, save_key, remove_key/);
+  assert.match(reply.error, /Allowed actions: ping, key_status, save_key, remove_key, capture_linkedin/);
 });
 
 test("a very long action name is cut in the error", async () => {
@@ -62,4 +62,9 @@ test("key actions from another extension are rejected", async () => {
   const reply = await handleMessage({ action: ACTIONS.SAVE_KEY, key: KEY }, { id: "other" }, self, d);
   assert.equal(reply.ok, false);
   assert.equal(await d.keyStore.isSaved(), false);
+});
+
+test("capture_linkedin runs the capture and returns its result", async () => {
+  const reply = await handleMessage({ action: ACTIONS.CAPTURE_LINKEDIN }, { id: self }, self, deps());
+  assert.deepEqual(reply, { ok: true, data: { characters: 5 } });
 });

@@ -24,3 +24,10 @@ test("long resumes are truncated and flagged", async () => {
   assert.equal(r.data.resumeText.length, MAX_RESUME_CHARS);
   assert.equal(r.data.resumeTruncated, true);
 });
+
+test("returns the LinkedIn text and works with LinkedIn text alone", async () => {
+  const profile = { linkedinText: "Asha Rao, Backend Engineer", skills: [] };
+  const r = await createGetMyProfileTool({ storage: memoryStorage({ profile }) }).run({});
+  assert.equal(r.ok, true);
+  assert.equal(r.data.linkedinText, "Asha Rao, Backend Engineer");
+});

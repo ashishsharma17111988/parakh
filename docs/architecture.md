@@ -114,3 +114,7 @@ No content scripts that run in the background. No broad host permissions.
 - `src/ports/openai.js` is the only code that calls the network. One call per model turn, a timeout per call, and one retry when OpenAI answers 429 (waiting for its `retry-after`, capped at 10 seconds). Errors are mapped from the status code to plain messages. The response body is never copied into an error because OpenAI can echo part of a key there.
 - `src/ports/page-reader.js` reads the active tab with `chrome.scripting.executeScript` and `src/ports/extract-page.js`, which prefers `main`, `article` or `[role=main]` and falls back to the body. It only works after the user opened Parakh on that tab (`activeTab`). Paste mode will swap this reader for one that returns the pasted text, so `get_job_page` does not change.
 - `src/background/key-store.js` is the only code that touches the `apiKey` storage entry (a static test enforces it). The settings page can only ask whether a key is saved, save one, or remove one, through messages. The key is never sent back to a page.
+
+## Profile inputs
+
+The saved profile holds resume text, LinkedIn text, skills and preferences. The settings page fills the resume from an uploaded PDF, Word or text file (`src/resume/`, all on this machine) or from pasted text. The LinkedIn text comes from the open profile tab: the user clicks the Parakh icon there and presses a button, and the worker reads the page like any other page (`src/background/capture-linkedin.js`). Matching searches resume and LinkedIn text together.

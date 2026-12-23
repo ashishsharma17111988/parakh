@@ -2,9 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { read, rel, root, walk } from "../helpers/files.js";
 
-const srcFiles = walk(join(root, "src"), (f) => /\.(js|html)$/.test(f));
+// Vendored third party code is checked separately below by hash.
+const srcFiles = walk(join(root, "src"), (f) => /\.(js|html)$/.test(f) && !rel(f).startsWith("src/vendor/"));
 const srcScripts = srcFiles.filter((f) => f.endsWith(".js"));
 const manifest = JSON.parse(read(join(root, "src", "manifest.json")));
 
@@ -37,9 +40,9 @@ test("the api key is only touched by the key store", () => {
   assert.deepEqual(hits, ["src/background/key-store.js"]);
 });
 
-test("the OpenAI address appears only in the OpenAI port", () => {
-  const hits = srcScripts.filter((f) => /api\.openai\.com/.test(read(f))).map(rel);
-  assert.deepEqual(hits, ["src/ports/openai.js"]);
+test("the OpenAI address appears only in the OpenAI port and the permission request", () => {
+  const hits = srcScripts.filter((f) => /https:\/\/api\.openai\.com/.test(read(f))).map(rel);
+  assert.deepEqual(hits, ["src/ports/openai.js", "src/ports/permissions.js"]);
 });
 
 test("permissions match the allow list (change them only with an ADR)", () => {
@@ -66,4 +69,19 @@ test("docs and source have no em or en dashes", () => {
   const dash = /[\u2013\u2014]/;
   const hits = [...new Set(files)].filter((f) => dash.test(read(f))).map(rel);
   assert.deepEqual(hits, []);
+});
+
+test("vendored pdf.js matches the recorded hashes and has an ADR", () => {
+  const dir = join(root, "src", "vendor", "pdfjs");
+  const record = JSON.parse(read(join(dir, "VENDORED.json")));
+  for (const [name, expected] of Object.entries(record.sha256)) {
+    const actual = createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+    assert.equal(actual, expected, `${name} changed. Run npm run vendor:pdfjs and update ADR 0007.`);
+  }
+  assert.ok(walk(join(root, "docs", "decisions"), (f) => /0007.*\.md$/.test(f)).length === 1, "ADR 0007 is missing");
+});
+
+test("only the PDF reader loads the vendored library", () => {
+  const hits = srcScripts.filter((f) => /vendor\//.test(read(f))).map(rel);
+  assert.deepEqual(hits, ["src/resume/pdf-text.js"]);
 });

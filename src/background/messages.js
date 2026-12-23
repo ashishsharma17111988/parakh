@@ -7,12 +7,13 @@ export const ACTIONS = Object.freeze({
   KEY_STATUS: "key_status",
   SAVE_KEY: "save_key",
   REMOVE_KEY: "remove_key",
+  CAPTURE_LINKEDIN: "capture_linkedin",
 });
 
 const allowedList = Object.values(ACTIONS).join(", ");
 const fail = (error) => ({ ok: false, error });
 
-export async function handleMessage(message, sender, selfId, { keyStore }) {
+export async function handleMessage(message, sender, selfId, { keyStore, captureLinkedIn }) {
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
@@ -26,6 +27,8 @@ export async function handleMessage(message, sender, selfId, { keyStore }) {
       return keyStore.save(message.key);
     case ACTIONS.REMOVE_KEY:
       return keyStore.remove();
+    case ACTIONS.CAPTURE_LINKEDIN:
+      return captureLinkedIn();
     default:
       return fail(`Unknown action "${String(message.action).slice(0, 40)}". Allowed actions: ${allowedList}.`);
   }
