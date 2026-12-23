@@ -21,6 +21,8 @@ export async function trackRun({ storage, clock }, run) {
       score: match.score,
       matched: match.matched.length,
       missing: match.missing.length,
+      missingSkills: match.missing.map(({ skill, importance }) => ({ skill, importance })),
+      matchedSkills: match.matched.map((item) => item.skill),
       notMet: requirements.filter((item) => item.status === "fail").map((item) => item.check),
     },
     { picked: false },

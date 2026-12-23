@@ -66,4 +66,4 @@ async def suggest_line(*, skill, done, llm):
 
     known = employer and contains_term(text_norm(done), text_norm(employer))
     where = f"your {employer} role" if known else "the role where you did this"
-    return {"line": line, "place": f'Add it under {where}. Use the word "{skill}", as the job does.'}
+    return {"line": line, "employer": employer if known else "", "place": f'Add it under {where}. Use the word "{skill}", as the job does.'}

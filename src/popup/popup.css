@@ -1,72 +1,22 @@
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff;
-  --fg: #1b1b1f;
-  --muted: #5c5c66;
-  --line: #d9d9e0;
-  --soft: #f4f5f8;
-  --accent: #1a56db;
-  --on-accent: #ffffff;
-  --good: #17683a;
-  --bad: #b3261e;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #17181c;
-    --fg: #ececf1;
-    --muted: #a0a0ab;
-    --line: #34363e;
-    --soft: #212329;
-    --accent: #7aa2ff;
-    --on-accent: #10131a;
-    --good: #7fd6a0;
-    --bad: #f2b8b5;
-  }
-}
-
-[hidden] { display: none !important; }
-body { margin: 0; width: 380px; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; }
-main { padding: 16px; }
-nav { display: flex; gap: 12px; }
-.suggestion { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
-.suggestion > button { margin-left: 8px; }
-.suggestion button { margin-top: 6px; }
-.chip { padding: 1px 8px; border: 1px solid currentcolor; border-radius: 10px; font-size: 12px; }
-.draft { margin-top: 8px; padding: 8px; border-radius: 6px; background: var(--soft); }
-#job-actions { display: flex; gap: 8px; margin-top: 10px; }
-#job-actions button { flex: 1; }
-#job-actions button:disabled { cursor: default; font-weight: 600; }
-header, .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-h1 { margin: 0; font-size: 18px; }
-h2 { margin: 16px 0 6px; font-size: 14px; }
-h3 { margin: 12px 0 4px; font-size: 13px; }
-p { margin: 6px 0; }
-a { color: var(--accent); }
-ul { margin: 0; padding: 0; list-style: none; }
-label { display: block; margin-top: 8px; font-size: 13px; }
-textarea, input { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; }
-
-button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--fg); font: inherit; cursor: pointer; }
-button.link { padding: 4px 0; border: 0; background: none; color: var(--accent); text-decoration: underline; }
-#start { width: 100%; margin-top: 12px; padding: 9px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; }
-#linkedin { margin-top: 8px; }
+/* The popup only. The shared look is in ../ui/theme.css. */
+body { width: 380px; }
+.bar { padding: 0.6rem 1rem; }
+nav { gap: 0.8rem; }
+main { padding: 0 1rem 1rem; }
+h3 { margin: 0.8rem 0 0.3rem; font-size: 0.85rem; }
+p { margin: 0.4rem 0; }
+ul { margin: 0; padding-left: 1.1rem; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
+#start { width: 100%; margin-top: 0.8rem; padding: 0.6rem; }
+#linkedin { margin-top: 0.5rem; }
 #status { color: var(--muted); }
-.note { color: var(--muted); font-size: 12px; }
-
-#card { margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.summary { display: flex; gap: 0.8rem; align-items: center; }
+.summary p { margin: 0; }
 .job { font-weight: 600; overflow-wrap: anywhere; }
-.score { margin: 0; font-size: 34px; font-weight: 700; line-height: 1.2; }
-.score small { color: var(--muted); font-size: 14px; font-weight: 400; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips li { padding: 1px 8px; border: 1px solid currentcolor; border-radius: 10px; font-size: 12px; }
-.good { color: var(--good); }
-.bad { color: var(--bad); }
-details li { margin: 6px 0; }
+#job-actions { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
+#job-actions button { flex: 1; }
+#improve { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
+#improve p { margin: 0; font-weight: 600; }
+details { margin-top: 0.6rem; }
+details li { margin: 0.4rem 0; }
 summary { cursor: pointer; }
-
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-}

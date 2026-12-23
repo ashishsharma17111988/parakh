@@ -2,6 +2,7 @@
 // this file only connects them to the page.
 
 import { readResumeFile } from "../resume/read-resume-file.js";
+import { renderBrandBar } from "../ui/brand.js";
 import { PROFILE_KEY, normalizeProfile } from "../tools/profile.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
@@ -136,4 +137,5 @@ async function start() {
   await guard(loadProfile)();
 }
 
+renderBrandBar($("app-bar"), { current: "settings" });
 start();

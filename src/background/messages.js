@@ -46,7 +46,7 @@ async function route(message, sender, selfId, { captureLinkedIn, runs, saveJob, 
     case ACTIONS.APPLY_JOB:
       return saveJob("applying");
     case ACTIONS.SUGGEST_LINE:
-      return suggestLine({ skill: message.skill, done: message.done });
+      return suggestLine({ jobId: message.jobId, skill: message.skill, done: message.done });
     default:
       return fail(`Unknown action "${String(message.action).slice(0, 40)}". Allowed actions: ${allowedList}.`);
   }

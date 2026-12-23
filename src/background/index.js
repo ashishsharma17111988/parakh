@@ -39,7 +39,7 @@ const runs = createRunController({
 });
 
 const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
-const suggestLine = createSuggestLine({ currentRun: runs.current, server });
+const suggestLine = createSuggestLine({ storage, server });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   handleMessage(message, sender, chrome.runtime.id, { captureLinkedIn, runs, saveJob, suggestLine })

@@ -1,0 +1,82 @@
+// The resume page: one rated job, its missing skills, and the lines drafted for
+// them. Drafts live only while the page is open. Jobs come from the tracker.
+
+import { listApplications } from "../tools/applications.js";
+import { describeJob } from "../tracker/job-row.js";
+import { renderBrandBar } from "../ui/brand.js";
+import { el, withChildren } from "../ui/dom.js";
+import { scoreRing } from "../ui/score-ring.js";
+import { createProtectedStorage } from "../vault/compose.js";
+import { renderUnlockForm } from "../vault/vault-ui.js";
+import { skillCard } from "./skill-card.js";
+
+const { storage, vault } = createProtectedStorage(chrome);
+const $ = (id) => document.getElementById(id);
+const drafts = new Map(); // skill -> { line, employer }, for the job on screen
+let jobs = [];
+
+async function send(message) {
+  const reply = await chrome.runtime.sendMessage(message).catch(() => null);
+  if (reply?.locked) await load();
+  return reply ?? { ok: false, error: "The background worker did not answer. Reload this page." };
+}
+
+function drawLines(total) {
+  const lines = [...drafts.values()];
+  $("line-count").textContent = `${lines.length} of ${total} missing skills`;
+  $("lines").replaceChildren(...lines.map(({ line, employer }) => withChildren(el("li"), el("strong", employer), line)));
+  $("copy-all").hidden = lines.length === 0;
+  $("copy-all").textContent = "Copy all lines";
+}
+
+function show(job) {
+  drafts.clear();
+  const skills = [
+    ...(job.matchedSkills ?? []).map((skill) => el("li", skill, { class: "tag good" })),
+    ...job.missingSkills.map(({ skill }) => el("li", skill, { class: "tag low" })),
+  ];
+  $("job-summary").replaceChildren(
+    scoreRing(job.score),
+    withChildren(el("div"), el("p", job.title, { class: "title" }), el("p", describeJob(job), { class: "note" }), withChildren(el("ul", "", { class: "tags" }), ...skills)),
+  );
+  const actions = {
+    draft: (skill, done) => send({ action: "suggest_line", jobId: job.id, skill, done }),
+    onDrafted: (skill, data) => {
+      if (data) drafts.set(skill, data);
+      else drafts.delete(skill);
+      drawLines(job.missingSkills.length);
+    },
+  };
+  $("skills").replaceChildren(...job.missingSkills.map((item, index) => skillCard(item, index, actions)));
+  drawLines(job.missingSkills.length);
+}
+
+async function load() {
+  const status = await vault.status();
+  const unlocked = status === "unlocked";
+  $("gate").hidden = unlocked;
+  $("content").hidden = !unlocked;
+  if (status === "none") $("gate").replaceChildren(el("p", "Create a passphrase in settings to get started."));
+  if (status === "locked") renderUnlockForm({ host: $("gate"), vault, onUnlocked: load });
+  if (!unlocked) return;
+
+  jobs = (await listApplications(storage)).filter((job) => job.missingSkills?.length).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  $("empty").hidden = jobs.length > 0;
+  $("work").hidden = jobs.length === 0;
+  if (jobs.length === 0) return;
+  // The job asked for, or the one rated last.
+  const wanted = new URLSearchParams(location.search).get("job");
+  const job = jobs.find((entry) => entry.id === wanted) ?? jobs[0];
+  $("job-pick").replaceChildren(...jobs.map((entry) => el("option", entry.company ? `${entry.title}, ${entry.company}` : entry.title, { value: entry.id })));
+  $("job-pick").value = job.id;
+  show(job);
+}
+
+$("job-pick").addEventListener("change", () => show(jobs.find((job) => job.id === $("job-pick").value)));
+$("copy-all").addEventListener("click", async () => {
+  await navigator.clipboard.writeText([...drafts.values()].map((draft) => draft.line).join("\n"));
+  $("copy-all").textContent = "Copied";
+});
+
+renderBrandBar($("app-bar"), { current: "resume" });
+load();

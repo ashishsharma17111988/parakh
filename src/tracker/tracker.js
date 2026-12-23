@@ -4,6 +4,7 @@
 import { APPLICATIONS_KEY, STATUSES, listApplications, removeApplication, setStatus } from "../tools/applications.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
+import { renderBrandBar } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
 import { capital, jobRow } from "./job-row.js";
 import { summarize } from "./summary.js";
@@ -68,6 +69,8 @@ async function draw() {
   if (!unlocked) return;
   drawList(await listApplications(storage));
 }
+
+renderBrandBar($("app-bar"), { current: "tracker" });
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[APPLICATIONS_KEY]) guard(draw);

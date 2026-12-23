@@ -77,7 +77,7 @@ Done when: two reviewed jobs appear in the tracker and sort correctly.
 
 Status: done (ADR 0010). The assignment needs Python, so the loop, tools and OpenAI call moved to `server/` and the extension talks to it on this computer.
 
-Resume suggestions: built, as drawn in the approved mockup, with the draft worded by the server.
+Resume suggestions: built as their own page, with the draft worded by the server. The same PR added the teal branding and one look across the pages, from the approved mockup.
 
 ## 7. Apply assist
 

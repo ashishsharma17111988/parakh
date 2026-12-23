@@ -4,17 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Parakh</title>
+    <link rel="stylesheet" href="../ui/theme.css" />
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
+    <header id="app-bar"></header>
     <main>
-      <header>
-        <h1>Parakh</h1>
-        <nav>
-          <a href="../tracker/tracker.html" target="_blank">Tracker</a>
-          <a href="../settings/settings.html" target="_blank">Settings</a>
-        </nav>
-      </header>
+
 
       <div id="gate" hidden></div>
 
@@ -33,13 +29,16 @@
           <p id="status" role="status"></p>
           <button id="cancel" type="button" hidden>Cancel</button>
         </div>
-        <section id="card" aria-label="Rating" hidden></section>
+        <section id="card" class="card" aria-label="Rating" hidden></section>
         <div id="job-actions" role="group" aria-label="What to do with this job" hidden>
           <button id="apply-job" type="button">Apply</button>
           <button id="save-job" type="button">Save</button>
           <button id="skip-job" type="button">Skip</button>
         </div>
-        <section id="suggestions" aria-label="Improve your resume" hidden></section>
+        <section id="improve" class="card" aria-label="Improve your resume" hidden>
+          <p id="improve-count"></p>
+          <a id="improve-link" class="button primary" target="_blank">Improve resume</a>
+        </section>
       </div>
     </main>
     <script type="module" src="popup.js"></script>

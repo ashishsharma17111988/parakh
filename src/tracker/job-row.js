@@ -2,10 +2,10 @@
 
 import { cleanUrl } from "../tools/applications.js";
 import { el, withChildren } from "../ui/dom.js";
+import { scoreRing } from "../ui/score-ring.js";
 import { matchBand } from "./summary.js";
 
 const REQUIREMENT_NAMES = { experience: "Experience", location: "Location", workMode: "Work mode", noticePeriod: "Notice period" };
-const RING_COLOURS = { good: "#12b76a", fair: "#f79009", low: "#f04438" };
 // What a person can do with a job. Apply opens the posting and marks it applying.
 // Applied is not here: only an application sets it (apply assist, iteration 7),
 // and an applied job has no buttons.
@@ -18,17 +18,16 @@ export function describeJob({ company, savedAt, status }) {
   return company ? `${company} · ${saved}` : capital(saved);
 }
 
-function ring(score, tone) {
-  const node = withChildren(el("div", "", { class: "ring" }), el("span", String(score)));
-  // Set through the style object, which the page's security policy allows.
-  node.style.background = `conic-gradient(${RING_COLOURS[tone]} ${score}%, var(--line) 0)`;
-  return node;
-}
-
 function tags({ score, notMet = [] }) {
   const { label, tone } = matchBand(score);
   const unmet = notMet.map((check) => el("span", `${REQUIREMENT_NAMES[check] ?? check} not met`, { class: "tag low" }));
   return withChildren(el("div", "", { class: "tags" }), el("span", label, { class: `tag ${tone}` }), ...unmet);
+}
+
+function improveLink({ id, title, missingSkills = [] }) {
+  if (missingSkills.length === 0) return [];
+  const href = `../resume-page/resume.html?job=${encodeURIComponent(id)}`;
+  return [el("a", "Improve resume", { href, class: "improve", "aria-label": `Improve resume for ${title}` })];
 }
 
 export function jobRow(job, { onStatus, onRemove }) {
@@ -51,8 +50,8 @@ export function jobRow(job, { onStatus, onRemove }) {
 
   return withChildren(
     el("li"),
-    ring(job.score, matchBand(job.score).tone),
-    withChildren(el("div"), withChildren(el("p", "", { class: "title" }), title), el("p", describeJob(job), { class: "meta" }), tags(job)),
+    scoreRing(job.score),
+    withChildren(el("div"), withChildren(el("p", "", { class: "title" }), title), el("p", describeJob(job), { class: "meta" }), tags(job), ...improveLink(job)),
     withChildren(el("div", "", { class: "side" }), state, withChildren(el("div", "", { class: "moves" }), ...moves)),
     remove,
   );

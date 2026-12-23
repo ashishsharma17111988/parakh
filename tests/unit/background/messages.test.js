@@ -18,7 +18,7 @@ test("run actions reach the run controller, and only the pasted text is passed o
   assert.deepEqual(await ask({ action: ACTIONS.SAVE_JOB, score: 100 }), { ok: true, data: "saved" });
   assert.deepEqual(await ask({ action: ACTIONS.SKIP_JOB }), { ok: true, data: "skipped" });
   assert.deepEqual(await ask({ action: ACTIONS.APPLY_JOB }), { ok: true, data: "applying" });
-  assert.deepEqual(await ask({ action: ACTIONS.SUGGEST_LINE, skill: "rust", done: "d", extra: 1 }), { ok: true, data: { skill: "rust", done: "d" } });
+  assert.deepEqual(await ask({ action: ACTIONS.SUGGEST_LINE, jobId: "j", skill: "rust", done: "d", extra: 1 }), { ok: true, data: { jobId: "j", skill: "rust", done: "d" } });
 });
 
 test("a message from another extension is rejected", async () => {

@@ -4,15 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Parakh settings</title>
+    <link rel="stylesheet" href="../ui/theme.css" />
     <link rel="stylesheet" href="settings.css" />
   </head>
   <body>
+    <header id="app-bar"></header>
     <main>
-      <h1>Parakh settings</h1>
+      <h1>Settings</h1>
 
       <section id="gate" hidden>
         <div id="unlock-host" hidden></div>
-        <form id="setup-form" hidden novalidate>
+        <form id="setup-form" class="card" hidden novalidate>
           <h2>Create your passphrase</h2>
           <p class="note">Parakh locks your resume, profile and saved jobs with this passphrase. Only this computer stores them.</p>
           <label for="setup-pass">Passphrase (at least 10 characters)</label>
@@ -30,11 +32,11 @@
       </section>
 
       <div id="content" hidden>
-      <div class="row bar">
-        <span id="lock-state">Unlocked</span>
+      <div class="row toolbar">
+        <span id="lock-state" class="tag good">Unlocked</span>
         <button id="lock-now" type="button">Lock now</button>
       </div>
-      <details>
+      <details class="card">
         <summary>Change passphrase</summary>
         <form id="change-form" novalidate>
           <label for="change-old">Current passphrase</label>
@@ -48,7 +50,7 @@
         </form>
       </details>
 
-      <section aria-labelledby="server-h">
+      <section class="card" aria-labelledby="server-h">
         <h2 id="server-h">Review server</h2>
         <p class="note">
           Reviews run on the Parakh server, which you start on this computer. Your resume and saved jobs are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to OpenAI using the key in its .env file. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
@@ -56,6 +58,7 @@
       </section>
 
       <form id="profile-form" novalidate>
+        <div class="card">
         <h2>Your resume</h2>
         <label for="resume-file">Upload a PDF, Word (.docx) or text file</label>
         <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md" />
@@ -63,6 +66,8 @@
         <label for="resume-text">Resume text (check it after uploading, you can edit it)</label>
         <textarea id="resume-text" rows="10"></textarea>
 
+        </div>
+        <div class="card">
         <h2>Your LinkedIn profile</h2>
         <p class="note">LinkedIn does not allow tools to read its pages on their own, so Parakh reads the page only while you have it open. It takes four steps:</p>
         <ol class="steps">
@@ -80,6 +85,8 @@
         <label for="linkedin-text">Profile text (you can also paste it here)</label>
         <textarea id="linkedin-text" rows="6"></textarea>
 
+        </div>
+        <div class="card">
         <h2>Skills and preferences</h2>
         <label for="skills">Skills, separated by commas</label>
         <input id="skills" type="text" placeholder="JavaScript, Node.js, SQL" />
@@ -97,6 +104,7 @@
         <ul id="errors" class="errors" role="alert"></ul>
         <p><button id="profile-save" type="submit">Save profile</button></p>
         <p id="profile-status" class="note" role="status"></p>
+        </div>
       </form>
       <p class="note">The passphrase protects data stored on disk and in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked.</p>
       <p class="note">For troubleshooting: <a href="../trace/trace.html" target="_blank">open the trace of the latest review</a>.</p>

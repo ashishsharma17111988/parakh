@@ -7,7 +7,7 @@ const run = (card) => ({ id: "r1", card });
 const card = {
   job: { title: "Job page", url: "javascript:alert(1)" },
   posting: { title: "Dev", company: "" },
-  match: { score: 40, matched: [{}], missing: [{}, {}] },
+  match: { score: 40, matched: [{ skill: "node" }], missing: [{ skill: "rust", importance: "required", evidence: "x" }, { skill: "go" }] },
   requirements: [{ check: "experience", status: "pass" }, { check: "noticePeriod", status: "fail" }],
 };
 const save = (current, storage = memoryStorage(), choice = "saved") =>
@@ -19,6 +19,12 @@ test("saves what the worker recorded, keeping only web addresses", async () => {
     [data.saved.id, data.saved.title, data.saved.score, data.saved.matched, data.saved.missing, data.saved.url, data.saved.notMet],
     ["r1", "Dev", 40, 1, 2, null, ["noticePeriod"]],
   );
+});
+
+test("keeps the skill names for the resume page", async () => {
+  const { saved } = (await save(run(card))).data;
+  assert.deepEqual(saved.matchedSkills, ["node"]);
+  assert.deepEqual(saved.missingSkills[0], { skill: "rust", importance: "required" });
 });
 
 test("falls back to the page title", async () => {
