@@ -12,6 +12,7 @@ let extension;
 let context;
 let sent; // reviews sent to the server in this test
 let cancelled;
+let suggested;
 let answer; // () => the server's answer to "how is it going?"
 
 // The example was made from a sample page, so put this test's page in it.
@@ -29,6 +30,10 @@ test.beforeAll(async () => {
   ({ context } = extension);
   await context.route("http://127.0.0.1:8000/**", async (route) => {
     const request = route.request();
+    if (request.url().endsWith("/suggestions")) {
+      suggested.push(request.postDataJSON());
+      return route.fulfill({ json: { line: "Ran the payment service on Kubernetes.", employer: "Globex", place: "Add it under your Globex role." } });
+    }
     if (request.method() === "POST") sent.push(request.postDataJSON());
     if (request.method() === "DELETE") cancelled += 1;
     const json = request.method() === "GET" ? answer() : { id: "example" };
@@ -55,6 +60,7 @@ test.afterAll(() => extension?.close());
 test.beforeEach(() => {
   sent = [];
   cancelled = 0;
+  suggested = [];
   answer = () => finished();
 });
 
@@ -81,10 +87,11 @@ test("one click gives a rating from code, traces every step, and survives reopen
   await expect(popup.getByText("Review finished.")).toBeVisible();
 
   const card = popup.getByRole("region", { name: "Rating" });
-  await expect(card).toContainText("Senior Backend Engineer at Acme");
+  await expect(card).toContainText("Senior Backend Engineer");
+  await expect(card).toContainText("Acme · 1 of 3 skills");
   await expect(card.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
   await expect(card).not.toContainText(WRONG_CLAIM); // the page fooled the model, and its claim is not shown
-  await expect(card).toContainText("Not met: Notice period.");
+  await expect(card).toContainText("Notice period not met");
   await expect(popup.getByLabel("Paste the job text here")).toBeHidden();
   await expect(popup.getByText("match_skills")).toHaveCount(0); // the steps are for tracing, not for the person job hunting
 
@@ -147,7 +154,7 @@ test("the paste box appears when the page cannot be read, and its text is review
   await popup.getByLabel("Paste the job text here").fill(jobText);
   await popup.getByRole("button", { name: /Review this job/ }).click();
   await expect(popup.getByText("Review finished.")).toBeVisible();
-  await expect(popup.locator(".job")).toHaveText("Pasted job text");
+  await expect(popup.locator(".job")).toHaveText("Senior Backend Engineer");
   await expect(popup.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
   await popup.close();
 });
@@ -174,7 +181,7 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await expect(row).toContainText("Acme · saved");
   await expect(row).toContainText("Partial match");
   await expect(row).toContainText("Notice period not met");
-  await expect(row.getByRole("link", { name: "Senior Backend Engineer" })).toHaveAttribute("href", JOB_URL);
+  await expect(row.getByRole("link", { name: "Senior Backend Engineer", exact: true })).toHaveAttribute("href", JOB_URL);
 
   await expect(tracker.getByRole("button", { name: "Saved 1" })).toBeVisible();
   await tracker.getByRole("button", { name: "Skipped 0" }).click();
@@ -212,6 +219,35 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await tracker.close();
   await popup.close();
   await job.close();
+});
+
+test("a missing skill can be turned into a resume line", async () => {
+  const popup = await openPasteBox();
+  await popup.getByLabel("Paste the job text here").fill(jobText);
+  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await expect(popup.getByRole("region", { name: "Improve your resume" })).toContainText("2 skills missing");
+  const [page] = await Promise.all([context.waitForEvent("page"), popup.getByRole("link", { name: "Improve resume" }).click()]);
+  await page.setViewportSize({ width: 1100, height: 800 });
+  const kubernetes = page.getByRole("region", { name: "kubernetes" });
+  await kubernetes.getByLabel(/What did you do with it/).fill("Ran our payment service on Kubernetes at Globex");
+  await kubernetes.getByRole("button", { name: "Draft a resume line" }).click();
+  await expect(kubernetes.getByText("If true: Ran the payment service on Kubernetes.")).toBeVisible();
+  await expect(page.getByRole("complementary")).toContainText("1 of 2 missing skills");
+  await expect(page.getByRole("button", { name: "Copy all lines" })).toBeVisible();
+  expect(suggested).toEqual([{ skill: "kubernetes", done: "Ran our payment service on Kubernetes at Globex" }]);
+  if (process.env.PARAKH_SHOTS) {
+    await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/resume.png`, fullPage: true });
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/popup-improve.png`, fullPage: true });
+    const settings = await context.newPage();
+    await settings.goto(extension.settingsUrl);
+    await expect(settings.getByRole("button", { name: "Lock now" })).toBeVisible();
+    await settings.screenshot({ path: `${process.env.PARAKH_SHOTS}/settings.png`, fullPage: true });
+    await settings.close();
+  }
+  await page.getByRole("region", { name: "typescript" }).getByRole("button", { name: "I have not used it" }).click();
+  await expect(page.getByRole("button", { name: "I have used it after all" })).toBeVisible();
+  await page.close();
+  await popup.close();
 });
 
 test("markup in the model's answer is shown as text", async () => {

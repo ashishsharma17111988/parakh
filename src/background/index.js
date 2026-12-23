@@ -10,12 +10,14 @@ import { createReadyCheck } from "./ready-check.js";
 import { createRemoteReview } from "./remote-review.js";
 import { createRunController } from "./run-controller.js";
 import { createSaveJob, trackRun } from "./save-job.js";
+import { createSuggestLine } from "./suggest-line.js";
 
 const KEEP_ALIVE_MS = 20_000; // Chrome stops an idle worker after 30 seconds
 
 const { storage } = createProtectedStorage(chrome);
 const readPage = createPageReader({ chromeApi: chrome });
 const captureLinkedIn = createCaptureLinkedIn({ readPage, storage });
+const server = createAgentServer();
 const clock = { now: () => new Date() };
 const newId = () => crypto.randomUUID();
 
@@ -29,7 +31,7 @@ const runs = createRunController({
   store: createStorage(chrome.storage.session),
   checkReady: createReadyCheck({ storage }),
   readPage,
-  runReview: createRemoteReview({ server: createAgentServer(), storage }),
+  runReview: createRemoteReview({ server, storage }),
   clock,
   newId,
   keepAlive,
@@ -37,9 +39,10 @@ const runs = createRunController({
 });
 
 const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
+const suggestLine = createSuggestLine({ storage, server });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  handleMessage(message, sender, chrome.runtime.id, { captureLinkedIn, runs, saveJob })
+  handleMessage(message, sender, chrome.runtime.id, { captureLinkedIn, runs, saveJob, suggestLine })
     .then(sendResponse)
     .catch(() => sendResponse({ ok: false, error: "Something went wrong in the background worker. Try again." }));
   return true; // the answer arrives later

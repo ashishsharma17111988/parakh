@@ -5,7 +5,7 @@ import httpx
 from fastapi.testclient import TestClient
 
 from parakh.api import create_app
-from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE, SAMPLE_SCORE, ScriptedLlm, sample_replies
+from parakh.fake import call_tool, SAMPLE_PAGE, SAMPLE_PROFILE, SAMPLE_SCORE, ScriptedLlm, sample_replies
 from parakh.llm import LlmError, OpenAiClient
 from parakh.store import MemoryJobStore
 
@@ -84,3 +84,14 @@ def test_a_full_queue_says_to_try_later():
     with client(NeverAnswers) as http:
         codes = [http.post("/reviews", json=BODY).status_code for _ in range(8)]
         assert 429 in codes
+
+
+def test_a_suggestion_is_answered_directly_and_a_bad_draft_explains_itself():
+    replies = [call_tool("resume_line", {"line": "Ran services on Kubernetes."}), {"role": "assistant", "content": "no"}]
+    llm = ScriptedLlm(replies)
+    with client(lambda: llm) as http:
+        body = {"skill": "kubernetes", "done": "Ran our services on it for a year"}
+        assert http.post("/suggestions", json=body, headers=EXTENSION).json()["line"] == "Ran services on Kubernetes."
+        failed = http.post("/suggestions", json=body, headers=EXTENSION)
+        assert failed.status_code == 502 and "did not return" in failed.json()["detail"]
+        assert http.post("/suggestions", json={**body, "done": "x"}).status_code == 422

@@ -12,7 +12,7 @@ export default [
     files: ["src/**/*.js"],
     languageOptions: {
       ...common,
-      globals: { chrome: "readonly", document: "readonly", window: "readonly", console: "readonly", confirm: "readonly", URL: "readonly", location: "readonly", setTimeout: "readonly", clearTimeout: "readonly", AbortController: "readonly", AbortSignal: "readonly", setInterval: "readonly", clearInterval: "readonly", File: "readonly", TextEncoder: "readonly", crypto: "readonly", atob: "readonly", btoa: "readonly", Blob: "readonly", TextDecoder: "readonly", DecompressionStream: "readonly" },
+      globals: { URLSearchParams: "readonly", navigator: "readonly", chrome: "readonly", document: "readonly", window: "readonly", console: "readonly", confirm: "readonly", URL: "readonly", location: "readonly", setTimeout: "readonly", clearTimeout: "readonly", AbortController: "readonly", AbortSignal: "readonly", setInterval: "readonly", clearInterval: "readonly", File: "readonly", TextEncoder: "readonly", crypto: "readonly", atob: "readonly", btoa: "readonly", Blob: "readonly", TextDecoder: "readonly", DecompressionStream: "readonly" },
     },
     rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" },
   },

@@ -5,6 +5,7 @@
 import { RUN_KEY } from "../agent/run-view.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { cleanUrl } from "../tools/applications.js";
+import { renderBrandBar } from "../ui/brand.js";
 import { el } from "../ui/dom.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
@@ -46,8 +47,17 @@ function showActions(run) {
   markButtons(null);
 }
 
+function showImprove(run) {
+  const missing = run && run.status !== "running" ? (run.card.match?.missing ?? []) : [];
+  $("improve").hidden = missing.length === 0;
+  if (missing.length === 0) return;
+  $("improve-count").textContent = `${missing.length} ${missing.length === 1 ? "skill" : "skills"} missing`;
+  $("improve-link").href = `../resume-page/resume.html?job=${encodeURIComponent(run.id)}`;
+}
+
 function draw(run) {
   showActions(run);
+  showImprove(run);
   const running = run?.status === "running";
   $("start-form").hidden = running;
   $("cancel").hidden = !running;
@@ -133,4 +143,5 @@ async function start() {
   else if (!updated) draw(reply.data.run);
 }
 
+renderBrandBar($("app-bar"), { popup: true });
 start();

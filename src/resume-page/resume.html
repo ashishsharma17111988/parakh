@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parakh resume</title>
+    <link rel="stylesheet" href="../ui/theme.css" />
+    <link rel="stylesheet" href="resume.css" />
+  </head>
+  <body>
+    <header id="app-bar"></header>
+    <main>
+      <h1>Improve your resume</h1>
+      <p class="sub">For one job at a time. Only add what you have really done.</p>
+      <div id="gate" hidden></div>
+      <div id="content" hidden>
+        <p id="empty" class="card" hidden>No job with missing skills yet. Review a job and it shows up here.</p>
+        <div id="work" hidden>
+          <section class="card job" aria-label="Job">
+            <div id="job-summary"></div>
+            <label for="job-pick">Change job</label>
+            <select id="job-pick"></select>
+          </section>
+          <div class="columns">
+            <div id="skills"></div>
+            <aside class="card" aria-labelledby="lines-h">
+              <h2 id="lines-h">Your new lines</h2>
+              <p id="line-count" class="note" role="status"></p>
+              <ul id="lines"></ul>
+              <button id="copy-all" type="button" class="primary" hidden>Copy all lines</button>
+              <p class="note">Your score changes after you update your resume in Settings and review the job again.</p>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module" src="resume.js"></script>
+  </body>
+</html>

@@ -48,6 +48,9 @@ src/
   ports/        thin adapters: agent server, storage, page reader
   background/   service worker wiring only
   popup/        the rating people see: DOM built with text nodes, no innerHTML
+  resume-page/  resume lines for one job's missing skills
+  ui/           the shared look: theme, brand bar, score ring
+  icons/        logo and toolbar icons
   trace/        every step of the latest review, for checking and for the demo
   tracker/      the rated jobs, highest score first
 tests/

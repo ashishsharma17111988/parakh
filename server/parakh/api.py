@@ -9,13 +9,20 @@ from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .jobs import Jobs, QueueFull
+from .llm import LlmError
 from .review import run_review
+from .suggest import SuggestionError, suggest_line
 
 
 class Page(BaseModel):
     title: str = Field("", max_length=500)
     url: str = Field("", max_length=2000)
     text: str = Field(min_length=1, max_length=100_000)
+
+
+class SuggestionRequest(BaseModel):
+    skill: str = Field(min_length=1, max_length=60)
+    done: str = Field(min_length=10, max_length=500)
 
 
 class ReviewRequest(BaseModel):
@@ -55,6 +62,14 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):
             return {"id": jobs.add(body.page.model_dump(), body.profile)}
         except QueueFull:
             raise HTTPException(429, "Too many reviews are waiting. Try again in a minute.") from None
+
+    # One short call, so it is answered directly rather than queued.
+    @app.post("/suggestions")
+    async def add_suggestion(body: SuggestionRequest):
+        try:
+            return await suggest_line(skill=body.skill, done=body.done, llm=llm_factory())
+        except (LlmError, SuggestionError) as error:
+            raise HTTPException(502, str(error)) from None
 
     @app.get("/reviews/{job_id}")
     async def get_review(job_id: str):
