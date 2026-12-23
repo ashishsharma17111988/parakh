@@ -1,13 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { runAgent } from "../../../src/agent/loop.js";
-import { createRegistry } from "../../../src/agent/registry.js";
-import { createRunState } from "../../../src/agent/run-state.js";
 import { createRunController } from "../../../src/background/run-controller.js";
-import { createTools } from "../../../src/tools/index.js";
-import { scriptedLlm } from "../../helpers/fake-llm.js";
-import { jobText, memoryStorage, sampleProfile } from "../../helpers/memory-storage.js";
-import { LYING_ANSWER, REVIEW_SCORE, reviewScript } from "../../helpers/review-script.js";
+import { jobText, memoryStorage } from "../../helpers/memory-storage.js";
+import { REVIEW_SCORE, WRONG_CLAIM, example } from "../../helpers/review-example.js";
 
 const page = { ok: true, data: { title: "Job", url: "https://x.example/1", text: jobText } };
 const clock = { now: () => new Date("2026-06-01T00:00:00Z") };
@@ -46,18 +41,17 @@ function heldReview() {
   return held;
 }
 
-test("a full review through the real loop and tools shows the score from code", async () => {
-  const llm = scriptedLlm(reviewScript());
-  const runReview = ({ page: given, onStep, signal }) => {
-    const tools = createTools({ storage: memoryStorage({ profile: sampleProfile }), clock, newId: () => "id", runState: createRunState(), readPage: async () => given });
-    return runAgent({ llm, registry: createRegistry(tools), system: "S", userRequest: "U", onStep, signal });
+test("the server's events become the card, with the score from code", async () => {
+  const runReview = async ({ onStep }) => {
+    example.response.events.forEach(onStep);
+    return { status: example.response.status };
   };
   const { runs, seen } = setup({ runReview });
   assert.deepEqual(await runs.start({}), { ok: true });
   await settle();
   const run = await runs.current();
   assert.equal(run.status, "done");
-  assert.equal(run.steps.at(-1).text, LYING_ANSWER, "the claim is kept for the trace");
+  assert.equal(run.steps.at(-1).text, WRONG_CLAIM, "the claim is kept for the trace");
   assert.doesNotMatch(JSON.stringify(run.card), /100/);
   assert.equal(run.card.match.score, REVIEW_SCORE);
   assert.equal(run.card.match.unverified[0].skill, "Rust");

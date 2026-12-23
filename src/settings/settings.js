@@ -1,7 +1,6 @@
 // Settings page wiring. The rules live in profile-form.js and the readers;
-// this file only connects them to the page. It never reads the key back.
+// this file only connects them to the page.
 
-import { createPermissions } from "../ports/permissions.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { PROFILE_KEY, normalizeProfile } from "../tools/profile.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
@@ -11,12 +10,6 @@ import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.j
 
 const $ = (id) => document.getElementById(id);
 const { storage, vault } = createProtectedStorage(chrome);
-const permissions = createPermissions(chrome);
-async function send(message) {
-  const reply = await chrome.runtime.sendMessage(message).catch(() => ({ ok: false, error: "The background worker did not answer. Reload the extension and try again." }));
-  if (reply.locked) await refresh();
-  return reply;
-}
 const modeBoxes = () => [...document.querySelectorAll('input[name="mode"]')];
 
 function say(id, text) {
@@ -45,18 +38,6 @@ const guard = (action) => async (...args) => {
   }
 };
 
-async function showKeyStatus() {
-  const reply = await send({ action: "key_status" });
-  say("key-status", reply.ok ? (reply.data.saved ? "A key is saved." : "No key saved yet.") : reply.error);
-  $("key-remove").hidden = !(reply.ok && reply.data.saved);
-}
-
-async function showPermission() {
-  const granted = await permissions.has();
-  say("allow-status", granted ? "Parakh can contact OpenAI." : "Chrome will ask once for permission to reach api.openai.com.");
-  $("allow").hidden = granted;
-}
-
 function fillForm(profile) {
   const form = profileToForm(profile);
   $("resume-text").value = form.resumeText;
@@ -84,24 +65,6 @@ function readForm() {
 async function loadProfile() {
   fillForm(normalizeProfile(await storage.get(PROFILE_KEY)));
 }
-
-$("key-save").addEventListener("click", guard(async () => {
-  const reply = await send({ action: "save_key", key: $("key").value });
-  $("key").value = "";
-  if (!reply.ok) say("key-status", reply.error);
-  else await showKeyStatus();
-}));
-
-$("key-remove").addEventListener("click", guard(async () => {
-  await send({ action: "remove_key" });
-  await showKeyStatus();
-}));
-
-$("allow").addEventListener("click", async () => {
-  const granted = await permissions.request();
-  if (!granted) say("allow-status", "Permission was not given. Parakh cannot review jobs until you allow it.");
-  else await showPermission();
-});
 
 $("resume-file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
@@ -170,7 +133,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 async function start() {
   if ((await refresh()) !== "unlocked") return;
-  await Promise.all([showKeyStatus(), showPermission(), guard(loadProfile)()]);
+  await guard(loadProfile)();
 }
 
 start();

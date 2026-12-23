@@ -3,9 +3,6 @@
 // Every message is checked for sender and action before anything runs.
 
 export const ACTIONS = Object.freeze({
-  KEY_STATUS: "key_status",
-  SAVE_KEY: "save_key",
-  REMOVE_KEY: "remove_key",
   CAPTURE_LINKEDIN: "capture_linkedin",
   START_RUN: "start_run",
   CANCEL_RUN: "cancel_run",
@@ -27,18 +24,12 @@ export async function handleMessage(message, sender, selfId, deps) {
   }
 }
 
-async function route(message, sender, selfId, { keyStore, captureLinkedIn, runs, saveJob }) {
+async function route(message, sender, selfId, { captureLinkedIn, runs, saveJob }) {
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
   }
   switch (message.action) {
-    case ACTIONS.KEY_STATUS:
-      return { ok: true, data: { saved: await keyStore.isSaved() } };
-    case ACTIONS.SAVE_KEY:
-      return keyStore.save(message.key);
-    case ACTIONS.REMOVE_KEY:
-      return keyStore.remove();
     case ACTIONS.CAPTURE_LINKEDIN:
       return captureLinkedIn();
     case ACTIONS.START_RUN:

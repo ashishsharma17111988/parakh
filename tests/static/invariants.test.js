@@ -26,30 +26,25 @@ test("html files have no inline scripts or inline event handlers", () => {
   }
 });
 
-test("only src/ports/openai.js may make network calls", () => {
+test("only src/ports/agent-server.js may make network calls", () => {
   const network = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/;
   const hits = srcScripts
-    .filter((f) => rel(f) !== "src/ports/openai.js")
+    .filter((f) => rel(f) !== "src/ports/agent-server.js")
     .filter((f) => network.test(read(f)))
     .map(rel);
   assert.deepEqual(hits, []);
 });
 
-test("the api key is only touched by the key store", () => {
-  const hits = srcScripts.filter((f) => /["']apiKey["']/.test(read(f))).map(rel);
-  assert.deepEqual(hits, ["src/background/key-store.js"]);
-});
-
-test("the OpenAI address appears only in the OpenAI port and the permission request", () => {
-  const hits = srcScripts.filter((f) => /https:\/\/api\.openai\.com/.test(read(f))).map(rel);
-  assert.deepEqual(hits, ["src/ports/openai.js", "src/ports/permissions.js"]);
+test("the extension holds no API key and never calls OpenAI itself", () => {
+  const hits = srcScripts.filter((f) => /api\.openai\.com|Authorization/.test(read(f))).map(rel);
+  assert.deepEqual(hits, []);
 });
 
 test("permissions match the allow list (change them only with an ADR)", () => {
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual([...manifest.permissions].sort(), ["activeTab", "scripting", "storage"]);
-  assert.deepEqual(manifest.optional_host_permissions, ["https://api.openai.com/*"]);
-  assert.equal(manifest.host_permissions, undefined);
+  assert.deepEqual(manifest.host_permissions, ["http://127.0.0.1/*"]);
+  assert.equal(manifest.optional_host_permissions, undefined);
   assert.equal(manifest.content_scripts, undefined);
   assert.equal(manifest.optional_permissions, undefined);
 });
@@ -86,11 +81,11 @@ test("only the PDF reader loads the vendored library", () => {
   assert.deepEqual(hits, ["src/resume/pdf-text.js"]);
 });
 
-test("the key wording in settings.html matches docs/product.md", () => {
-  const wording = read("docs/product.md").match(/> (Your OpenAI key stays in this browser[^\n]*)/)?.[1];
-  assert.ok(wording, "docs/product.md must hold the key wording");
+test("the privacy wording in settings.html matches docs/product.md", () => {
+  const wording = read("docs/product.md").match(/> (Reviews run on the Parakh server[^\n]*)/)?.[1];
+  assert.ok(wording, "docs/product.md must hold the privacy wording");
   const html = read("src/settings/settings.html").replace(/\s+/g, " ");
-  assert.ok(html.includes(wording), "settings.html must show the same key wording as docs/product.md");
+  assert.ok(html.includes(wording), "settings.html must show the same wording as docs/product.md");
 });
 
 test("the docs no longer claim stored data is unencrypted, and ADR 0008 exists", () => {

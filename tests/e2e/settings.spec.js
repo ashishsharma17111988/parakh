@@ -81,26 +81,6 @@ test("only a linkedin profile address can be opened", async () => {
   await page.close();
 });
 
-test("the key is saved through the worker and never shown again", async () => {
-  const page = await openSettings();
-  await expect(page.getByText("No key saved yet.")).toBeVisible();
-
-  await page.getByRole("textbox", { name: "OpenAI key" }).fill("not a key");
-  await page.getByRole("button", { name: "Save key" }).click();
-  await expect(page.getByText(/does not look like an OpenAI key/)).toBeVisible();
-
-  const key = "sk-proj-abcdefghijklmnopqrstuvwxyz0123456789";
-  await page.getByRole("textbox", { name: "OpenAI key" }).fill(key);
-  await page.getByRole("button", { name: "Save key" }).click();
-  await expect(page.getByText("A key is saved.")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "OpenAI key" })).toHaveValue("");
-  expect(await page.content()).not.toContain(key);
-
-  await page.getByRole("button", { name: "Remove key" }).click();
-  await expect(page.getByText("No key saved yet.")).toBeVisible();
-  await page.close();
-});
-
 test("the vault encrypts what is saved, locks, rejects a wrong passphrase and resets", async () => {
   const page = await openSettings();
   await page.getByLabel(/Resume text/).fill("Distinctive resume sentence about Terraform.");

@@ -1,5 +1,5 @@
 // The saved profile: resume text, skills and job preferences. It is written by
-// the settings page and read by the tools through readProfile().
+// the settings page and sent to the server with each review.
 
 export const PROFILE_KEY = "profile";
 export const MAX_RESUME_CHARS = 20000;
@@ -36,6 +36,3 @@ export function normalizeProfile(raw) {
 export async function readProfile(storage) {
   return normalizeProfile(await storage.get(PROFILE_KEY));
 }
-
-export const NO_PROFILE_ERROR =
-  "No resume is saved yet. Ask the user to open Parakh settings and add their resume, then try again.";

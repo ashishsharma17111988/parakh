@@ -14,7 +14,7 @@ It is also a course assignment: a simple agentic AI plugin. The assignment rules
 
 Product context is in `docs/product.md`.
 
-A loop calls the OpenAI chat API with tool definitions. When the model asks for a tool, the extension runs it, appends the result to the message history, and calls the model again with the full history. It stops when the model returns a final answer or hits the step cap. Every step is kept in a trace page linked from settings: model message, tool call, tool result. The popup shows only the rating. Details in `docs/architecture.md`.
+The extension sends the job page and profile to the Python server in `server/`. There a loop calls the OpenAI chat API with tool definitions. When the model asks for a tool, the server runs it, appends the result to the message history, and calls the model again with the full history. It stops when the model returns a final answer or hits the step cap. Every step is kept in a trace page linked from settings: model message, tool call, tool result. The popup shows only the rating. Details in `docs/architecture.md`.
 
 ## Tools
 
@@ -25,10 +25,9 @@ A loop calls the OpenAI chat API with tool definitions. When the model asks for 
 | `match_skills` | Exact skill overlap, missing skills and a score. Checks each quoted evidence line really appears in the page | Counting must be exact and quotes must be verified, not trusted |
 | `check_dealbreakers` | Compares hard requirements (years, location, work mode, notice period) with the user's preferences | Must haves should not hide inside an average |
 | `calculate_experience` | Total years from role date ranges, overlaps merged | Models are poor at date math |
-| `save_application` | Stores job, score and status locally | The model cannot write storage |
 | `fill_application_form` | Fills known fields on the current page and stops. Never submits. Needs user approval first (iteration 7) | The model cannot touch the page, and submitting is the user's decision |
 
-Each tool has a name, a described JSON schema, and an error message that says what went wrong and what to try next.
+The tools run on the server. The extension itself saves rated jobs to the tracker. Each tool has a name, a described JSON schema, and an error message that says what went wrong and what to try next.
 
 ## Commands
 
@@ -36,6 +35,7 @@ Each tool has a name, a described JSON schema, and an error message that says wh
 npm test            unit tests (node --test)
 npm run test:e2e    Playwright end to end tests
 npm run lint        eslint
+pytest              server tests, run in server/
 npm run build       copy src to dist (the zip for upload arrives in iteration 8, Node only)
 ```
 
@@ -43,17 +43,18 @@ npm run build       copy src to dist (the zip for upload arrives in iteration 8,
 
 ```
 src/
-  agent/        pure core: loop, tool registry, schema validation, prompts
-  tools/        one file per tool, each a pure function plus a descriptor
-  ports/        thin adapters: openai client, storage, page reader, clock
+  agent/        turns the server's events into what the popup and trace show
+  tools/        the profile and tracker data the extension owns
+  ports/        thin adapters: agent server, storage, page reader
   background/   service worker wiring only
   popup/        the rating people see: DOM built with text nodes, no innerHTML
   trace/        every step of the latest review, for checking and for the demo
   tracker/      the rated jobs, highest score first
 tests/
   unit/         mirrors src/
-  e2e/          Playwright, OpenAI mocked at the network layer
-server/         the agent in Python (FastAPI), not yet used by the extension, see server/README.md
+  e2e/          Playwright, the server mocked at the network layer
+server/         the agent in Python (FastAPI) with its own tests, see server/README.md
+contract/       one real server answer that both sides test against
 docs/           architecture, decisions (ADRs), testing, plan
 ```
 
@@ -65,16 +66,16 @@ docs/           architecture, decisions (ADRs), testing, plan
 - Pure core, thin shell. Logic that can be pure goes in its own module with a unit test. Browser glue stays thin.
 - Dependency injection over globals. The agent loop receives `llm`, `tools`, `clock` and `onStep`. This is what makes it testable with a fake model.
 - Small, named, single purpose functions. When a file grows, extract a module.
-- Plain ES modules. No bundler, no runtime dependencies. A new dependency needs a written reason in an ADR. Dev dependencies (Playwright, eslint) are fine.
+- Plain ES modules. The extension has no bundler and no runtime dependencies. A new dependency needs a written reason in an ADR. Dev dependencies (Playwright, eslint) are fine.
 
 ### Security
 
 - Job page text is untrusted. It can contain instructions aimed at the model. The system prompt says so, page text is passed as quoted data, and the score comes from `match_skills` code, never from the model's opinion alone.
-- Tools are least privilege. No tool sends data anywhere. The only network call in the whole extension is the one to the OpenAI API.
+- Tools are least privilege. No tool sends data anywhere. The extension only calls the server on this computer, and only the server calls OpenAI.
 - A person approves every submission (ADR 0005). `fill_application_form` never clicks submit, next, send or apply, and needs approval before it runs.
-- Permissions: `activeTab`, `scripting`, `storage`. The OpenAI host is an optional host permission requested when the user turns the agent on.
+- Permissions: `activeTab`, `scripting`, `storage`. The only host permission is `http://127.0.0.1/*`.
 - Never parse page or user content as HTML. Build DOM with text nodes. Strict CSP.
-- Never log the API key, resume text or page text. The key is only read inside the service worker, never appears in an error message, and is only sent to api.openai.com. The wording shown to users is in `docs/product.md` and must stay true.
+- Never log the API key, resume text or page text. The key is only in the server's `.env`, never appears in an error message, and is only sent to api.openai.com. The wording shown to users is in `docs/product.md` and must stay true.
 - Validate the sender of every runtime message and allow list the actions.
 - No analytics or telemetry.
 - User data is encrypted at rest by the passphrase vault (ADR 0008). Be honest in the docs about what that does not cover: software already controlling the unlocked browser, and a forgotten passphrase (no recovery).
@@ -88,7 +89,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 ### Quality
 
 - Tests with every change. Unit tests for logic, end to end for anything a person does in the browser. Run the full suite before commit.
-- Static tests enforce invariants: no `innerHTML`, no network calls outside `ports/openai.js`, no new permissions without an ADR.
+- Static tests enforce invariants: no `innerHTML`, no network calls outside `ports/agent-server.js`, no new permissions without an ADR.
 - Cross platform scripts. The author develops on Windows, so no bash, python or zip in npm scripts. Use Node APIs.
 - Accessibility is part of done: named controls, visible focus, native dialogs, reduced motion, dark mode.
 

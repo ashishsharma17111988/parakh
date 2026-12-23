@@ -13,7 +13,7 @@
     "type": "module"
   },
   "permissions": ["activeTab", "scripting", "storage"],
-  "optional_host_permissions": ["https://api.openai.com/*"],
+  "host_permissions": ["http://127.0.0.1/*"],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; base-uri 'none'"
   }

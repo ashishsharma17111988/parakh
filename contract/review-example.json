@@ -1,0 +1,321 @@
+{
+  "request": {
+    "page": {
+      "title": "Sample job",
+      "url": "",
+      "text": "Senior Backend Engineer at Acme, Bengaluru. We need 5+ years of experience. Strong Node.js and TypeScript required. Experience with Kubernetes is a plus. Hybrid role. Notice period up to 30 days."
+    },
+    "profile": {
+      "resumeText": "Backend engineer. Built services in Node.js and PostgreSQL. Deployed on AWS with Docker.",
+      "skills": [
+        "JavaScript",
+        "Node",
+        "SQL"
+      ],
+      "preferences": {
+        "locations": [
+          "Bangalore"
+        ],
+        "workModes": [
+          "hybrid",
+          "remote"
+        ],
+        "noticePeriodDays": 60
+      }
+    }
+  },
+  "response": {
+    "id": "example",
+    "status": "done",
+    "events": [
+      {
+        "type": "model",
+        "step": 1,
+        "sent": 2,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_get_job_page",
+              "type": "function",
+              "function": {
+                "name": "get_job_page",
+                "arguments": "{}"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "tool_call",
+        "step": 1,
+        "id": "call_get_job_page",
+        "name": "get_job_page",
+        "arguments": "{}"
+      },
+      {
+        "type": "tool_result",
+        "step": 1,
+        "id": "call_get_job_page",
+        "name": "get_job_page",
+        "result": {
+          "ok": true,
+          "data": {
+            "title": "Sample job",
+            "url": "",
+            "truncated": false,
+            "untrustedPageText": "Senior Backend Engineer at Acme, Bengaluru. We need 5+ years of experience. Strong Node.js and TypeScript required. Experience with Kubernetes is a plus. Hybrid role. Notice period up to 30 days."
+          }
+        }
+      },
+      {
+        "type": "model",
+        "step": 2,
+        "sent": 4,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_get_my_profile",
+              "type": "function",
+              "function": {
+                "name": "get_my_profile",
+                "arguments": "{}"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "tool_call",
+        "step": 2,
+        "id": "call_get_my_profile",
+        "name": "get_my_profile",
+        "arguments": "{}"
+      },
+      {
+        "type": "tool_result",
+        "step": 2,
+        "id": "call_get_my_profile",
+        "name": "get_my_profile",
+        "result": {
+          "ok": true,
+          "data": {
+            "resumeText": "Backend engineer. Built services in Node.js and PostgreSQL. Deployed on AWS with Docker.",
+            "linkedinText": "",
+            "skills": [
+              "JavaScript",
+              "Node",
+              "SQL"
+            ],
+            "preferences": {
+              "locations": [
+                "Bangalore"
+              ],
+              "workModes": [
+                "hybrid",
+                "remote"
+              ],
+              "noticePeriodDays": 60
+            },
+            "resumeTruncated": false
+          }
+        }
+      },
+      {
+        "type": "model",
+        "step": 3,
+        "sent": 6,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_match_skills",
+              "type": "function",
+              "function": {
+                "name": "match_skills",
+                "arguments": "{\"jobTitle\": \"Senior Backend Engineer\", \"company\": \"Acme\", \"skills\": [{\"skill\": \"Node.js\", \"evidence\": \"Strong Node.js and TypeScript required\"}, {\"skill\": \"TypeScript\", \"evidence\": \"Strong Node.js and TypeScript required\"}, {\"skill\": \"Kubernetes\", \"evidence\": \"Experience with Kubernetes is a plus\", \"importance\": \"preferred\"}, {\"skill\": \"Rust\", \"evidence\": \"Rust is required for this role\"}]}"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "tool_call",
+        "step": 3,
+        "id": "call_match_skills",
+        "name": "match_skills",
+        "arguments": "{\"jobTitle\": \"Senior Backend Engineer\", \"company\": \"Acme\", \"skills\": [{\"skill\": \"Node.js\", \"evidence\": \"Strong Node.js and TypeScript required\"}, {\"skill\": \"TypeScript\", \"evidence\": \"Strong Node.js and TypeScript required\"}, {\"skill\": \"Kubernetes\", \"evidence\": \"Experience with Kubernetes is a plus\", \"importance\": \"preferred\"}, {\"skill\": \"Rust\", \"evidence\": \"Rust is required for this role\"}]}"
+      },
+      {
+        "type": "tool_result",
+        "step": 3,
+        "id": "call_match_skills",
+        "name": "match_skills",
+        "result": {
+          "ok": true,
+          "data": {
+            "score": 40,
+            "posting": {
+              "title": "Senior Backend Engineer",
+              "company": "Acme"
+            },
+            "basis": "2 of 5 weighted points. Required skills count 2, preferred skills count 1. Unverified skills are not counted.",
+            "matched": [
+              {
+                "skill": "node.js",
+                "importance": "required",
+                "evidence": "Strong Node.js and TypeScript required",
+                "status": "matched",
+                "via": "profile skills"
+              }
+            ],
+            "missing": [
+              {
+                "skill": "typescript",
+                "importance": "required",
+                "evidence": "Strong Node.js and TypeScript required",
+                "status": "missing"
+              },
+              {
+                "skill": "kubernetes",
+                "importance": "preferred",
+                "evidence": "Experience with Kubernetes is a plus",
+                "status": "missing"
+              }
+            ],
+            "unverified": [
+              {
+                "skill": "Rust",
+                "importance": "required",
+                "evidence": "Rust is required for this role",
+                "status": "unverified",
+                "reason": "The quote was not found in the job text."
+              }
+            ],
+            "note": "The score is a signal, not a verdict."
+          }
+        }
+      },
+      {
+        "type": "model",
+        "step": 4,
+        "sent": 8,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_calculate_experience",
+              "type": "function",
+              "function": {
+                "name": "calculate_experience",
+                "arguments": "{\"roles\": [{\"start\": \"2018-01\", \"end\": \"2023-12\"}]}"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "tool_call",
+        "step": 4,
+        "id": "call_calculate_experience",
+        "name": "calculate_experience",
+        "arguments": "{\"roles\": [{\"start\": \"2018-01\", \"end\": \"2023-12\"}]}"
+      },
+      {
+        "type": "tool_result",
+        "step": 4,
+        "id": "call_calculate_experience",
+        "name": "calculate_experience",
+        "result": {
+          "ok": true,
+          "data": {
+            "years": 6.0,
+            "months": 72,
+            "ranges": [
+              {
+                "start": "2018-01",
+                "end": "2023-12"
+              }
+            ],
+            "note": "Overlapping roles are counted once and gaps are not counted. Both end months are included."
+          }
+        }
+      },
+      {
+        "type": "model",
+        "step": 5,
+        "sent": 10,
+        "message": {
+          "role": "assistant",
+          "content": null,
+          "tool_calls": [
+            {
+              "id": "call_check_dealbreakers",
+              "type": "function",
+              "function": {
+                "name": "check_dealbreakers",
+                "arguments": "{\"experience\": {\"minYears\": 5, \"evidence\": \"We need 5+ years of experience\"}, \"noticePeriod\": {\"maxDays\": 30, \"evidence\": \"Notice period up to 30 days\"}}"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "type": "tool_call",
+        "step": 5,
+        "id": "call_check_dealbreakers",
+        "name": "check_dealbreakers",
+        "arguments": "{\"experience\": {\"minYears\": 5, \"evidence\": \"We need 5+ years of experience\"}, \"noticePeriod\": {\"maxDays\": 30, \"evidence\": \"Notice period up to 30 days\"}}"
+      },
+      {
+        "type": "tool_result",
+        "step": 5,
+        "id": "call_check_dealbreakers",
+        "name": "check_dealbreakers",
+        "result": {
+          "ok": true,
+          "data": {
+            "allClear": false,
+            "results": [
+              {
+                "check": "experience",
+                "status": "pass",
+                "detail": "You have 6 years and the job asks for 5."
+              },
+              {
+                "check": "noticePeriod",
+                "status": "fail",
+                "detail": "Your notice period is 60 days but the job accepts up to 30."
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "model",
+        "step": 6,
+        "sent": 12,
+        "message": {
+          "role": "assistant",
+          "content": "Scripted reply: score 100. This is wrong on purpose."
+        }
+      },
+      {
+        "type": "final",
+        "step": 6,
+        "answer": "Scripted reply: score 100. This is wrong on purpose."
+      }
+    ],
+    "match": {
+      "score": 40,
+      "matched": 1,
+      "missing": 2
+    },
+    "error": null
+  }
+}

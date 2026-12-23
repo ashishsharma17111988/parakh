@@ -3,8 +3,9 @@
 // The popup draws from that record, so this file never talks to the popup.
 
 import { RUN_KEY, applyEvent, finishRun, newRun } from "../agent/run-view.js";
-import { MIN_PAGE_CHARS } from "../tools/get-job-page.js";
 
+// The server refuses shorter pages for the same reason.
+export const MIN_PAGE_CHARS = 80;
 export const MAX_PASTED_CHARS = 50_000;
 const INTERRUPTED = "Chrome stopped the review before it finished. Start it again.";
 const fail = (error) => ({ ok: false, error });
