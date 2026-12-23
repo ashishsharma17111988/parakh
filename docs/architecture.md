@@ -51,7 +51,12 @@ export const descriptor = {
   description: "Compare the skills a job requires with the skills the user has. Returns matched and missing skills and a 0 to 100 coverage score.",
   parameters: { /* JSON schema */ },
 };
-export function run(args, deps) { /* returns { ok: true, data } or { ok: false, error } */ }
+export function createMatchSkillsTool(deps) {
+  return {
+    descriptor,
+    run(args) { /* returns { ok: true, data } or { ok: false, error } */ },
+  };
+}
 ```
 
 Rules:
@@ -59,7 +64,7 @@ Rules:
 - The description says what the tool does and what it returns.
 - Errors say what was wrong and what to try. Example: `required must be a non empty array of strings. Call get_job_page first and pass the skills you found in it.`
 - Arguments are validated against the schema by the registry before `run` is called.
-- Tools get everything they need through `deps` (storage, clock). No globals.
+- Tools get everything they need through `deps` passed to their factory (storage, clock, page text of this run). No globals.
 
 ## Prompt and untrusted text
 

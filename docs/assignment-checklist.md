@@ -8,7 +8,7 @@ The assignment asks for a simple Chrome agentic AI plugin that handles something
 | Calls the LLM multiple times in a loop | The loop runs until a final answer, capped at 8 steps | `src/agent/loop.js` |
 | Each query carries all past interaction | One growing `messages` array is sent on every call | `src/agent/loop.js` |
 | Shows the reasoning chain | The popup lists every model message, tool call and tool result | `src/popup/` |
-| At least 3 custom tools | 6 tools, listed in `AGENTS.md` | `src/tools/` |
+| At least 3 custom tools | 7 tools, listed in `AGENTS.md` | `src/tools/` |
 | Clear name, described schema, helpful error | Each descriptor has all three, enforced by a unit test | `tests/unit/tools/descriptors.test.js` |
 | Keep it simple | One loop, no framework, no dependencies | `docs/decisions/0001-no-bundler-no-framework.md` |
 | Different tools from other students | Job matching tools are specific to this use case | `src/tools/` |

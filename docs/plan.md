@@ -1,12 +1,14 @@
 # Plan
 
-Each iteration is one branch and one PR. The owner merges. Status values: planned, in progress, done.
+Each iteration is one branch and one PR. The owner merges. Status values: planned, in progress, in review, done.
+
+Who it is for, what other tools get wrong and the two phase plan are in `docs/product.md`.
 
 | # | Iteration | Status |
 | --- | --- | --- |
 | 0 | Plan and context files | done |
-| 1 | Project skeleton, tooling, CI | in progress |
-| 2 | Agent core with a fake model | planned |
+| 1 | Project skeleton, tooling, CI | in review |
+| 2 | Agent core with a fake model | in review |
 | 3 | Tools: match skills, experience, profile | planned |
 | 4 | OpenAI client, page reader, settings | planned |
 | 5 | Popup with live reasoning chain, end to end | planned |
@@ -35,14 +37,14 @@ Done when: a scripted run with 3 tool calls passes and the test asserts the full
 ## 3. Tools
 
 Goal: the pure tools, tested on their own.
-Includes: `match_skills` with an alias table (js and javascript, node and nodejs), `calculate_experience` with overlap merging, `get_my_profile`, `save_application`. The tracker reads storage directly, so there is no list tool.
+Includes: `match_skills` with an alias table (js and javascript, node and nodejs). Each required skill arrives with a short quote from the job text, and the tool checks the quote really appears in the page text read in this run, flagging any that do not. `check_dealbreakers` compares hard requirements (years, location, work mode, notice period) with the user's saved preferences, apart from skills. `calculate_experience` with overlap merging, `get_my_profile`, `save_application`. A test checks that every tool named in the system prompt exists. The tracker reads storage directly, so there is no list tool.
 Tests: aliases, case, empty input, overlapping roles, ongoing role ("present"), error messages, descriptor test (every tool has name, description, schema, helpful errors).
 Done when: all tool tests pass.
 
 ## 4. OpenAI client, page reader, settings
 
 Goal: the real ports.
-Includes: OpenAI chat client with timeout and one retry on 429, optional host permission flow, page reader using `activeTab` and `scripting` that extracts main text with a generic fallback, settings page for key, resume and skills.
+Includes: OpenAI chat client with timeout and one retry on 429, optional host permission flow, page reader using `activeTab` and `scripting` that extracts main text with a generic fallback, paste mode (job text pasted in the popup is used instead of reading the page), settings page for key, resume, skills and preferences. The key screen uses the wording in `docs/product.md` and the key never reaches logs or error messages.
 Mockup first: settings screen.
 Done when: a manual run against a real job page returns page text, and the client passes tests against a local fake server.
 
@@ -64,7 +66,7 @@ Done when: two reviewed jobs appear in the tracker and sort correctly.
 ## 7. Apply assist
 
 Goal: after a review, the agent prepares the application and the user presses Submit.
-Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. The popup asks for approval before the tool runs (see ADR 0005). A tailored cover note is drafted by the model and shown before it is filled in.
+Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. The popup asks for approval before the tool runs (see ADR 0005). Sensitive fields (salary, visa and sponsorship, notice period, relocation, demographic questions) stay empty unless the user saved an answer for that exact question, and the fill report lists them as needing the user's answer. A tailored cover note is drafted by the model and shown before it is filled in.
 Scope: tested on a fixture form only. Real sites come after the assignment, one at a time, after reading each site's terms. LinkedIn is the riskiest and comes last, if at all.
 Mockup first: approval prompt and fill report.
 Tests: tool never triggers a submit control (static and e2e), approval denied means nothing is filled, unknown fields are reported not guessed.
@@ -79,6 +81,8 @@ Done when: the checklist in `assignment-checklist.md` is all ticked.
 ## Later, not in this assignment
 
 PDF resume upload (needs pdf.js, so an ADR), other providers, Firefox and Edge builds, Gmail specific extraction, export of the tracker.
+
+Phase 2 (website, accounts, job discovery through legitimate sources) is described in ADR 0006 and starts after submission.
 
 Product ideas to test after the assignment, in this order:
 1. Give it to a few people who are job hunting for two weeks and see if they open it daily.
