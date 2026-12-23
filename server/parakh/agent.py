@@ -1,0 +1,49 @@
+"""The agent loop. The model and the tools are passed in.
+
+Every call to the model carries the whole conversation so far: the system
+message, the request, each model reply, each tool call and each tool result.
+"""
+
+import json
+
+MAX_STEPS = 8
+MAX_TOOL_CALLS_PER_STEP = 8
+
+
+async def run_agent(*, llm, registry, system, user_request, on_step=lambda event: None, max_steps=MAX_STEPS):
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user_request}]
+    tools = registry.descriptors()
+
+    for step in range(1, max_steps + 1):
+        sent = len(messages)
+        try:
+            reply = await llm.chat(list(messages), tools)
+        except Exception as error:
+            on_step({"type": "error", "step": step, "error": str(error)})
+            return {"status": "error", "error": str(error), "messages": messages}
+
+        messages.append(reply)
+        on_step({"type": "model", "step": step, "sent": sent, "message": reply})
+
+        calls = reply.get("tool_calls") or []
+        if not calls:
+            answer = reply.get("content") or ""
+            on_step({"type": "final", "step": step, "answer": answer})
+            return {"status": "done", "answer": answer, "messages": messages}
+
+        for index, call in enumerate(calls):
+            call_id = call.get("id") or f"call_{step}_{index}"
+            function = call.get("function") or {}
+            name, arguments = function.get("name"), function.get("arguments")
+            on_step({"type": "tool_call", "step": step, "id": call_id, "name": name, "arguments": arguments})
+
+            if index >= MAX_TOOL_CALLS_PER_STEP:
+                result = {"ok": False, "error": f"Too many tool calls at once. Ask for at most {MAX_TOOL_CALLS_PER_STEP} per step."}
+            else:
+                result = registry.run(name, arguments)
+
+            messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(result)})
+            on_step({"type": "tool_result", "step": step, "id": call_id, "name": name, "result": result})
+
+    on_step({"type": "step_limit", "maxSteps": max_steps})
+    return {"status": "step_limit", "messages": messages}

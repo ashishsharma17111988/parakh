@@ -1,0 +1,54 @@
+# Parakh server
+
+The agent behind the Parakh extension, in Python. The extension sends a job page and a profile, this server runs the loop (model call, tool, model call) and the extension asks for the result. It has its own dependencies and tests and imports nothing from the extension, so this folder can become its own repository.
+
+The extension does not use it yet. That is the next change.
+
+## Run it
+
+Needs Python 3.11 or later. In Windows PowerShell, from this folder:
+
+```
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env
+```
+
+Put your OpenAI key in `.env`, then:
+
+```
+uvicorn parakh.main:app
+```
+
+It listens on `http://127.0.0.1:8000`. Tests: `pytest`.
+
+## Debug it
+
+No server needed. This runs one review in the terminal and prints every model call, reply, tool call and result:
+
+```
+python -m parakh.debug --fake --pdb
+```
+
+`--fake` replays scripted replies about a sample job: free, no key. Leave it out to call OpenAI. `--pdb` stops before every model call. At the `(Pdb)` prompt, `p messages` shows what is about to be sent, `n` steps, `s` goes into the call and `c` continues. `--job`, `--resume` and `--skills` use your own text.
+
+To stop somewhere else, write `breakpoint()` on any line, for example in `parakh/agent.py`. In the running server, set `PARAKH_LOG_LLM=1` in `.env` to print each request and reply. Both include your resume, so think before sharing the output. The key is never printed.
+
+## The API
+
+| Request | Does |
+| --- | --- |
+| `POST /reviews` with `{"page": {"title", "url", "text"}, "profile": {"resumeText", "linkedinText", "skills", "preferences"}}` | Queues a review. Answers `202 {"id"}`, or `429` when too many wait |
+| `GET /reviews/{id}` | `{"id", "status", "events", "match", "error"}`. Status is queued, running, done, error, step_limit or cancelled |
+| `DELETE /reviews/{id}` | Cancels it |
+
+`events` lists what happened so far: `model`, `tool_call`, `tool_result`, `final`, `error`, `step_limit`. `preferences` holds `locations`, `workModes` and `noticePeriodDays`. With the server running, `/docs` shows the request shapes.
+
+## How it is put together
+
+`main.py` picks the real parts and passes them in: the model client, the job store and the queue (`ports.py` says what each must do). Tests pass fakes. `agent.py` is the loop, `tools/` holds the five tools and `llm.py` is the only file that calls OpenAI.
+
+## Privacy and limits
+
+A review sends your resume and the job text to this server, which sends what the model asks for to OpenAI. Jobs stay in memory and are dropped ten minutes after they finish. The server refuses requests from web pages and from other host names. Any program on your computer, or another extension you installed with access to this address, can still call it. It has no sign-in, so do not put it on the internet as it is.

@@ -1,0 +1,126 @@
+"""The match score lives here, not in the model (ADR 0004). The model lists the
+skills with a quote for each. Every quote is checked against the page text, then
+the verified skills are compared with the profile."""
+
+import math
+
+from .profile import NO_PROFILE_ERROR
+from .result import fail, ok
+from .skills import canonical_skill, searchable_forms, skill_forms
+from .text import contains_term, text_norm, verify_evidence
+
+WEIGHTS = {"required": 2, "preferred": 1}
+
+_STRING = {"type": "string", "maxLength": 200}
+PARAMETERS = {
+    "type": "object",
+    "required": ["skills"],
+    "additionalProperties": False,
+    "properties": {
+        "jobTitle": {**_STRING, "description": "The job title, copied exactly from the job text."},
+        "company": {**_STRING, "description": "The hiring company, copied exactly from the job text."},
+        "skills": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "description": "The skills and tools the job asks for.",
+            "items": {
+                "type": "object",
+                "required": ["skill", "evidence"],
+                "additionalProperties": False,
+                "properties": {
+                    "skill": {"type": "string", "minLength": 1, "maxLength": 60, "description": "One skill or tool, for example Node.js."},
+                    "evidence": {"type": "string", "minLength": 8, "maxLength": 300, "description": "A short quote copied from the job text that asks for this skill."},
+                    "importance": {"type": "string", "enum": ["required", "preferred"], "description": "required for must haves (the default), preferred for nice to haves."},
+                },
+            },
+        },
+    },
+}
+
+
+def _dedupe(items):
+    """If the model lists a skill twice, keep one entry and let "required" win."""
+    by_key = {}
+    for item in items:
+        key = canonical_skill(item["skill"])[0]
+        if key not in by_key or item.get("importance", "required") == "required":
+            by_key[key] = item
+    return list(by_key.values())
+
+
+def _found_in_profile(skill, profile, resume_norm):
+    key = canonical_skill(skill)[0]
+    if any(canonical_skill(own)[0] == key for own in profile["skills"]):
+        return "profile skills"
+    if any(contains_term(resume_norm, form) for form in searchable_forms(skill)):
+        return "resume or profile text"
+    return None
+
+
+def _classify(item, page_text, profile, resume_norm):
+    base = {"skill": canonical_skill(item["skill"])[1], "importance": item.get("importance", "required"), "evidence": item["evidence"].strip()}
+
+    problem = verify_evidence(page_text, item["evidence"])
+    if problem:
+        return {**base, "status": "unverified", "reason": problem}
+    evidence_norm = text_norm(item["evidence"])
+    if not any(contains_term(evidence_norm, form) for form in skill_forms(item["skill"])):
+        return {**base, "status": "unverified", "reason": "The quote does not mention this skill."}
+
+    via = _found_in_profile(item["skill"], profile, resume_norm)
+    return {**base, "status": "matched", "via": via} if via else {**base, "status": "missing"}
+
+
+def _from_page(page_text, value):
+    """Kept only when the words really are in the job text, like any other quote."""
+    wanted = text_norm(value)
+    return value.strip() if wanted and contains_term(text_norm(page_text), wanted) else ""
+
+
+def match_skills_tool(profile, state):
+    def run(arguments):
+        if not state.page_text:
+            return fail("No job text has been read in this run. Call get_job_page first, then pass skills with quotes from it.")
+        if profile is None:
+            return fail(NO_PROFILE_ERROR)
+
+        resume_norm = text_norm(f"{profile['resumeText']}\n{profile['linkedinText']}")
+        checked = [_classify(item, state.page_text, profile, resume_norm) for item in _dedupe(arguments["skills"])]
+        counted = [item for item in checked if item["status"] != "unverified"]
+        unverified = [item for item in checked if item["status"] == "unverified"]
+
+        if not counted:
+            reasons = "; ".join(f"{item['skill']}: {item['reason']}" for item in unverified)
+            return fail(f"None of the skills could be verified against the job text ({reasons}). Copy the exact words from the job text as the quote for each skill.")
+
+        matched = [item for item in counted if item["status"] == "matched"]
+        missing = [item for item in counted if item["status"] == "missing"]
+        total = sum(WEIGHTS[item["importance"]] for item in counted)
+        earned = sum(WEIGHTS[item["importance"]] for item in matched)
+        score = math.floor(100 * earned / total + 0.5)
+
+        state.match = {"score": score, "matched": len(matched), "missing": len(missing)}
+        return ok(
+            {
+                "score": score,
+                "posting": {
+                    "title": _from_page(state.page_text, arguments.get("jobTitle", "")),
+                    "company": _from_page(state.page_text, arguments.get("company", "")),
+                },
+                "basis": f"{earned} of {total} weighted points. Required skills count 2, preferred skills count 1. Unverified skills are not counted.",
+                "matched": matched,
+                "missing": missing,
+                "unverified": unverified,
+                "note": "The score is a signal, not a verdict.",
+            }
+        )
+
+    return (
+        "match_skills",
+        "Compare the skills a job asks for with the skills in the user's saved resume. Every skill needs a short quote from the job text "
+        "as evidence, and the tool checks the quote is really in the job text. Returns the match score, matched skills, missing skills, "
+        "and any skills it could not verify. The score comes from this tool only.",
+        PARAMETERS,
+        run,
+    )
