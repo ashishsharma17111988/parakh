@@ -1,6 +1,7 @@
 // One card in the tracker. All text goes in as text nodes.
 
 import { cleanUrl } from "../tools/applications.js";
+import { shortDate } from "../ui/dates.js";
 import { el, withChildren } from "../ui/dom.js";
 import { scoreRing } from "../ui/score-ring.js";
 import { matchBand } from "./summary.js";
@@ -14,7 +15,7 @@ const STATUS_TONES = { saved: "brand", applying: "fair", applied: "good", skippe
 export const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 export function describeJob({ company, savedAt, status }) {
-  const saved = `${status === "skipped" ? "rated" : "saved"} ${new Date(savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
+  const saved = `${status === "skipped" ? "rated" : "saved"} ${shortDate(savedAt)}`;
   return company ? `${company} · ${saved}` : capital(saved);
 }
 

@@ -53,7 +53,7 @@
       <section class="card" aria-labelledby="server-h">
         <h2 id="server-h">Review server</h2>
         <p class="note">
-          Reviews run on the Parakh server, which you start on this computer. Your resume and saved jobs are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to OpenAI using the key in its .env file. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
+          Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to OpenAI using the key in its .env file. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
         </p>
       </section>
 
@@ -106,6 +106,11 @@
         <p id="profile-status" class="note" role="status"></p>
         </div>
       </form>
+      <section class="card" aria-labelledby="notes-h">
+        <h2 id="notes-h">What you wrote about skills</h2>
+        <p id="notes-empty" class="note">Nothing yet. It is saved when you ask for a resume line.</p>
+        <ul id="notes"></ul>
+      </section>
       <section class="card">
         <h2>What the toolbar icon means</h2>
         <p><img src="../icons/icon32.png" width="20" height="20" alt="" class="icon-key" /> Dark green: this looks like a job page.</p>

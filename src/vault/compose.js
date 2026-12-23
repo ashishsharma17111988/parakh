@@ -7,12 +7,13 @@ import { createVaultStorage } from "../ports/vault-storage.js";
 import { RUN_KEY } from "../agent/run-view.js";
 import { APPLICATIONS_KEY } from "../tools/applications.js";
 import { PROFILE_KEY } from "../tools/profile.js";
+import { SKILL_NOTES_KEY } from "../tools/skill-notes.js";
 import { createVaultService } from "./vault.js";
 
 // Everything the user typed or saved. Settings such as the model name are not secret.
 // Earlier builds saved an OpenAI key here. Reset still erases it.
 const OLD_KEY = "apiKey";
-export const PROTECTED_KEYS = [PROFILE_KEY, APPLICATIONS_KEY, OLD_KEY];
+export const PROTECTED_KEYS = [PROFILE_KEY, APPLICATIONS_KEY, SKILL_NOTES_KEY, OLD_KEY];
 
 export function createProtectedStorage(chromeApi) {
   const local = createStorage(chromeApi.storage.local);

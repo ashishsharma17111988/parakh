@@ -3,7 +3,9 @@
 
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { renderBrandBar } from "../ui/brand.js";
+import { el, withChildren } from "../ui/dom.js";
 import { PROFILE_KEY, normalizeProfile } from "../tools/profile.js";
+import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
@@ -65,6 +67,18 @@ function readForm() {
 
 async function loadProfile() {
   fillForm(normalizeProfile(await storage.get(PROFILE_KEY)));
+}
+
+async function loadNotes() {
+  const notes = await listSkillNotes(storage);
+  $("notes-empty").hidden = notes.length > 0;
+  $("notes").replaceChildren(
+    ...notes.map(({ skill, done }) => {
+      const remove = el("button", "Delete", { type: "button", "aria-label": `Delete what you wrote about ${skill}` });
+      remove.addEventListener("click", guard(() => removeSkillNote(storage, skill)));
+      return withChildren(el("li"), withChildren(el("span"), el("strong", `${skill}: `), done), remove);
+    }),
+  );
 }
 
 $("resume-file").addEventListener("change", async (event) => {
@@ -130,11 +144,13 @@ $("lock-now").addEventListener("click", async () => {
 // A profile saved from the popup (LinkedIn capture) shows up without a reload.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[PROFILE_KEY]) guard(loadProfile)();
+  if (area === "local" && changes[SKILL_NOTES_KEY]) guard(loadNotes)();
 });
 
 async function start() {
   if ((await refresh()) !== "unlocked") return;
   await guard(loadProfile)();
+  await guard(loadNotes)();
 }
 
 renderBrandBar($("app-bar"), { current: "settings" });

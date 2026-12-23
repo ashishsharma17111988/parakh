@@ -2,6 +2,7 @@
 // them. Drafts live only while the page is open. Jobs come from the tracker.
 
 import { listApplications } from "../tools/applications.js";
+import { listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { describeJob } from "../tracker/job-row.js";
 import { renderBrandBar } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
@@ -29,7 +30,8 @@ function drawLines(total) {
   $("copy-all").textContent = "Copy all lines";
 }
 
-function show(job) {
+async function show(job) {
+  const notes = await listSkillNotes(storage);
   drafts.clear();
   const skills = [
     ...(job.matchedSkills ?? []).map((skill) => el("li", skill, { class: "tag good" })),
@@ -41,13 +43,15 @@ function show(job) {
   );
   const actions = {
     draft: (skill, done) => send({ action: "suggest_line", jobId: job.id, skill, done }),
+    forget: (skill) => removeSkillNote(storage, skill),
     onDrafted: (skill, data) => {
       if (data) drafts.set(skill, data);
       else drafts.delete(skill);
       drawLines(job.missingSkills.length);
     },
   };
-  $("skills").replaceChildren(...job.missingSkills.map((item, index) => skillCard(item, index, actions)));
+  const card = (item, index) => skillCard(item, index, { ...actions, note: notes.find((note) => note.skill === item.skill) });
+  $("skills").replaceChildren(...job.missingSkills.map(card));
   drawLines(job.missingSkills.length);
 }
 
@@ -69,7 +73,7 @@ async function load() {
   const job = jobs.find((entry) => entry.id === wanted) ?? jobs[0];
   $("job-pick").replaceChildren(...jobs.map((entry) => el("option", entry.company ? `${entry.title}, ${entry.company}` : entry.title, { value: entry.id })));
   $("job-pick").value = job.id;
-  show(job);
+  await show(job);
 }
 
 $("job-pick").addEventListener("change", () => show(jobs.find((job) => job.id === $("job-pick").value)));
