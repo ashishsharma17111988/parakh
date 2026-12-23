@@ -11,13 +11,14 @@ const fakeRuns = () => ({
   cancel: async () => ({ ok: true }),
   current: async () => ({ id: "r1" }),
 });
-const deps = () => ({ keyStore: createKeyStore(memoryStorage()), captureLinkedIn: async () => ({ ok: true, data: { characters: 5 } }), runs: fakeRuns() });
+const deps = () => ({ keyStore: createKeyStore(memoryStorage()), captureLinkedIn: async () => ({ ok: true, data: { characters: 5 } }), runs: fakeRuns(), saveJob: async () => ({ ok: true, data: "saved" }) });
 
 test("run actions reach the run controller, and only the pasted text is passed on", async () => {
   const ask = (m) => handleMessage(m, { id: self }, self, deps());
   assert.deepEqual(await ask({ action: ACTIONS.START_RUN, pastedText: "job", extra: 1 }), { ok: true, data: { pastedText: "job" } });
   assert.deepEqual(await ask({ action: ACTIONS.CANCEL_RUN }), { ok: true });
   assert.deepEqual(await ask({ action: ACTIONS.GET_RUN }), { ok: true, data: { run: { id: "r1" } } });
+  assert.deepEqual(await ask({ action: ACTIONS.SAVE_JOB, score: 100 }), { ok: true, data: "saved" });
 });
 
 test("a message from another extension is rejected", async () => {
@@ -35,7 +36,7 @@ test("an unknown action is rejected and the error lists the allowed ones", async
   const reply = await handleMessage({ action: "deleteEverything" }, { id: self }, self, deps());
   assert.equal(reply.ok, false);
   assert.match(reply.error, /Unknown action "deleteEverything"/);
-  assert.match(reply.error, /Allowed actions: key_status, save_key, remove_key, capture_linkedin, start_run, cancel_run, get_run/);
+  assert.match(reply.error, /Allowed actions: key_status, save_key, remove_key, capture_linkedin, start_run, cancel_run, get_run, save_job/);
 });
 
 test("a very long action name is cut in the error", async () => {

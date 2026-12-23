@@ -18,6 +18,8 @@ export const descriptor = {
     required: ["skills"],
     additionalProperties: false,
     properties: {
+      jobTitle: { type: "string", maxLength: 200, description: "The job title, copied exactly from the job text." },
+      company: { type: "string", maxLength: 200, description: "The hiring company, copied exactly from the job text." },
       skills: {
         type: "array",
         minItems: 1,
@@ -82,10 +84,16 @@ function classify(item, pageText, profile, resumeNorm) {
   return via ? { ...base, status: "matched", via } : { ...base, status: "missing" };
 }
 
+// Kept only when the words really are in the job text, like any other quote.
+const fromPage = (pageText, value = "") => {
+  const wanted = textNorm(value);
+  return wanted && containsTerm(textNorm(pageText), wanted) ? value.trim() : "";
+};
+
 export function createMatchSkillsTool({ storage, runState }) {
   return {
     descriptor,
-    async run({ skills }) {
+    async run({ skills, jobTitle, company }) {
       const pageText = runState.getPageText();
       if (!pageText) {
         return fail("No job text has been read in this run. Call get_job_page first, then pass skills with quotes from it.");
@@ -115,6 +123,7 @@ export function createMatchSkillsTool({ storage, runState }) {
         ok: true,
         data: {
           score,
+          posting: { title: fromPage(pageText, jobTitle), company: fromPage(pageText, company) },
           basis: `${earned} of ${total} weighted points. Required skills count 2, preferred skills count 1. Unverified skills are not counted.`,
           matched: matchedItems,
           missing,

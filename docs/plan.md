@@ -11,8 +11,8 @@ Who it is for, what other tools get wrong and the two phase plan are in `docs/pr
 | 2 | Agent core with a fake model | done |
 | 3 | Tools: match skills, dealbreakers, experience, profile, save | done |
 | 4 | OpenAI client, page reader, settings | done |
-| 5 | Popup with live reasoning chain, end to end | in review |
-| 6 | Tracker and enhancements | planned |
+| 5 | Popup with live reasoning chain, end to end | done |
+| 6 | Tracker and enhancements | in progress |
 | 7 | Apply assist (fills forms, never submits) | planned |
 | 8 | Polish, docs, demo, release zip | planned |
 
@@ -54,7 +54,7 @@ Done when: a manual run against a real job page returns page text, and the clien
 
 ## 5. Popup and end to end
 
-Status: in review. After the first look, the owner moved the steps out of the popup to a trace page linked from settings, and the paste box now shows only when the page cannot be read. Saving a reviewed job from the popup comes with the tracker in iteration 6.
+Status: done. After the first look, the owner moved the steps out of the popup to a trace page linked from settings, and the paste box now shows only when the page cannot be read. Saving a reviewed job from the popup comes with the tracker in iteration 6.
 
 Goal: the full demo path.
 Includes: popup that shows each step live (model message, tool call, tool result), final rating card, cancel button, state restored if the popup is reopened.
@@ -63,6 +63,8 @@ Tests: Playwright with OpenAI mocked, including a planted injection on a fixture
 Done when: one click on a fixture page produces a rating with at least 4 model calls shown.
 
 ## 6. Tracker and enhancements
+
+Status: tracker in review. Resume suggestions are the next pull request, as drawn in the approved mockup. The cover note gets its own mockup after that.
 
 Added: gap coaching. For each missing skill, the rating card suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched. The card does not show free model text (ADR 0004), so suggestions need their own tool whose fields code can check.
 

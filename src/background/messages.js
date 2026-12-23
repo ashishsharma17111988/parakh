@@ -10,6 +10,7 @@ export const ACTIONS = Object.freeze({
   START_RUN: "start_run",
   CANCEL_RUN: "cancel_run",
   GET_RUN: "get_run",
+  SAVE_JOB: "save_job",
 });
 
 const allowedList = Object.values(ACTIONS).join(", ");
@@ -24,7 +25,7 @@ export async function handleMessage(message, sender, selfId, deps) {
   }
 }
 
-async function route(message, sender, selfId, { keyStore, captureLinkedIn, runs }) {
+async function route(message, sender, selfId, { keyStore, captureLinkedIn, runs, saveJob }) {
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
@@ -44,6 +45,8 @@ async function route(message, sender, selfId, { keyStore, captureLinkedIn, runs 
       return runs.cancel();
     case ACTIONS.GET_RUN:
       return { ok: true, data: { run: await runs.current() } };
+    case ACTIONS.SAVE_JOB:
+      return saveJob();
     default:
       return fail(`Unknown action "${String(message.action).slice(0, 40)}". Allowed actions: ${allowedList}.`);
   }

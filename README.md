@@ -2,7 +2,7 @@
 
 A Chrome extension that checks how well a job posting matches your resume. Open a job page, click the extension, and an agent reads the page, reads your saved profile, compares skills, works out your years of experience and gives a rating with the reasons.
 
-Status: in development, iteration 5 of 8. The review works end to end. The tracker and form filling come next. See `docs/plan.md`.
+Status: in development, iteration 6 of 8. The review and the job tracker work. Resume suggestions and form filling come next. See `docs/plan.md`.
 
 ## How it works
 
@@ -24,7 +24,7 @@ Your resume, LinkedIn text, skills, saved reviews and OpenAI key stay on this co
 
 1. Open `chrome://extensions`, turn on Developer mode, choose Load unpacked and pick the `src` folder. It needs Chrome 116 or later.
 2. Open Parakh settings. Create a passphrase, save your OpenAI key, press Allow Parakh to contact OpenAI, and save your resume.
-3. Open a job page, click the Parakh icon and press Review this job. If the page cannot be read, Parakh asks you to paste the job text.
+3. Open a job page, click the Parakh icon and press Review this job. Save to tracker keeps the job in a list you can open from the popup. If the page cannot be read, Parakh asks you to paste the job text.
 
 ## Development
 

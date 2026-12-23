@@ -15,6 +15,7 @@ import { createKeyStore } from "./key-store.js";
 import { handleMessage } from "./messages.js";
 import { createReadyCheck } from "./ready-check.js";
 import { createRunController } from "./run-controller.js";
+import { createSaveJob } from "./save-job.js";
 
 const KEEP_ALIVE_MS = 20_000; // Chrome stops an idle worker after 30 seconds
 
@@ -47,8 +48,10 @@ const runs = createRunController({
   keepAlive,
 });
 
+const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  handleMessage(message, sender, chrome.runtime.id, { keyStore, captureLinkedIn, runs })
+  handleMessage(message, sender, chrome.runtime.id, { keyStore, captureLinkedIn, runs, saveJob })
     .then(sendResponse)
     .catch(() => sendResponse({ ok: false, error: "Something went wrong in the background worker. Try again." }));
   return true; // the answer arrives later

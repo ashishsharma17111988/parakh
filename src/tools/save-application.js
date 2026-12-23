@@ -1,9 +1,7 @@
 // Saves a reviewed job to the local tracker. The score is read from the run
 // state that match_skills filled in, so the model cannot save a different one.
 
-export const APPLICATIONS_KEY = "applications";
-export const MAX_APPLICATIONS = 500;
-export const STATUSES = ["saved", "applied", "interviewing", "rejected", "skipped"];
+import { cleanUrl, saveApplication } from "./applications.js";
 
 const fail = (error) => ({ ok: false, error });
 
@@ -24,17 +22,6 @@ export const descriptor = {
   },
 };
 
-function cleanUrl(raw) {
-  try {
-    const url = new URL(raw);
-    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
-    url.hash = "";
-    return url.toString();
-  } catch {
-    return null;
-  }
-}
-
 export function createSaveApplicationTool({ storage, clock, runState, newId }) {
   return {
     descriptor,
@@ -45,28 +32,18 @@ export function createSaveApplicationTool({ storage, clock, runState, newId }) {
       const link = url === undefined || url === "" ? null : cleanUrl(url);
       if (url && link === null) return fail("url must start with http:// or https://. Leave it out if you do not have one.");
 
-      let replaced = false;
-      let saved = null;
-      await storage.update(APPLICATIONS_KEY, (current) => {
-        const list = Array.isArray(current) ? current : [];
-        const existing = link ? list.find((entry) => entry.url === link) : undefined;
-        replaced = existing !== undefined;
-        saved = {
-          id: existing ? existing.id : newId(),
-          savedAt: clock.now().toISOString(),
-          title,
-          company,
-          url: link,
-          score: match.score,
-          matched: match.matched,
-          missing: match.missing,
-          status: existing ? existing.status : "saved",
-          notes: notes ?? "",
-        };
-        const others = list.filter((entry) => entry.id !== saved.id);
-        return [saved, ...others].slice(0, MAX_APPLICATIONS);
+      const result = await saveApplication(storage, {
+        id: newId(),
+        savedAt: clock.now().toISOString(),
+        title,
+        company,
+        url: link,
+        score: match.score,
+        matched: match.matched,
+        missing: match.missing,
+        notes,
       });
-      return { ok: true, data: { saved, replaced } };
+      return { ok: true, data: result };
     },
   };
 }

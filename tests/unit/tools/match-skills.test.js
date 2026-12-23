@@ -74,3 +74,12 @@ test("skills found only in the LinkedIn text count too", async () => {
   const r = await tool.run({ skills: [{ skill: "Kubernetes", evidence: "Experience with Kubernetes is needed" }] });
   assert.equal(r.data.matched[0].via, "resume or profile text");
 });
+
+test("job title and company are kept only when the job text has them", async () => {
+  const runState = createRunState();
+  runState.setPageText(jobText);
+  const tool = createMatchSkillsTool({ storage: memoryStorage({ profile: sampleProfile }), runState });
+  const skills = [{ skill: "Node.js", evidence: "Strong Node.js and TypeScript required" }];
+  const { data } = await tool.run({ skills, jobTitle: "Senior Backend Engineer", company: "Initech" });
+  assert.deepEqual(data.posting, { title: "Senior Backend Engineer", company: "" });
+});

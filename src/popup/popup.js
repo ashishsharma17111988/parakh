@@ -22,7 +22,19 @@ function say(text) {
   $("status").textContent = text;
 }
 
+let shownId = null; // the run on screen, so a new one resets the save button
+
+function showSave(run) {
+  const button = $("save-job");
+  button.hidden = run?.status === "running" || !run?.card.match;
+  if (run?.id === shownId) return;
+  shownId = run?.id ?? null;
+  button.disabled = false;
+  button.textContent = "Save to tracker";
+}
+
 function draw(run) {
+  showSave(run);
   const running = run?.status === "running";
   $("start-form").hidden = running;
   $("cancel").hidden = !running;
@@ -67,6 +79,15 @@ $("start-form").addEventListener("submit", async (event) => {
 });
 
 $("cancel").addEventListener("click", () => send({ action: "cancel_run" }));
+
+$("save-job").addEventListener("click", async () => {
+  const button = $("save-job");
+  button.disabled = true;
+  const reply = await send({ action: "save_job" });
+  button.disabled = reply.ok;
+  if (reply.ok) button.textContent = "Saved to tracker";
+  else say(reply.error);
+});
 
 $("linkedin-save").addEventListener("click", async () => {
   say("Reading the page...");

@@ -8,6 +8,8 @@ export const reviewScript = () => [
   callTools(["get_job_page", {}]),
   callTools(["get_my_profile", {}]),
   callTools(["match_skills", {
+    jobTitle: "Senior Backend Engineer",
+    company: "Acme",
     skills: [
       { skill: "Node.js", evidence: "Strong Node.js and TypeScript required" },
       { skill: "TypeScript", evidence: "Strong Node.js and TypeScript required" },

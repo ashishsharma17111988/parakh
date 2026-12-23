@@ -6,7 +6,7 @@ import { createStorage } from "../ports/storage.js";
 import { createVaultStorage } from "../ports/vault-storage.js";
 import { API_KEY_STORAGE_KEY } from "../background/key-store.js";
 import { RUN_KEY } from "../agent/run-view.js";
-import { APPLICATIONS_KEY } from "../tools/save-application.js";
+import { APPLICATIONS_KEY } from "../tools/applications.js";
 import { PROFILE_KEY } from "../tools/profile.js";
 import { createVaultService } from "./vault.js";
 
