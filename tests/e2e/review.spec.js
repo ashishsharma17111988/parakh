@@ -156,8 +156,9 @@ test("the paste box appears when the page cannot be read, and its text is review
 });
 
 test("a reviewed job is saved once, listed by score, and can be updated and removed", async () => {
-  // Earlier tests rated jobs too, and every rated job is listed.
-  await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.remove("applications"));
+  // Earlier tests rated jobs too, and every rated job is listed. Their run is
+  // cleared as well, so "Review finished." can only come from this one.
+  await context.serviceWorkers()[0].evaluate(() => Promise.all([chrome.storage.local.remove("applications"), chrome.storage.session.remove("run")]));
   const popup = await openPopup();
   const job = await reviewJobPage(popup);
   await expect(popup.getByText("Review finished.")).toBeVisible();
