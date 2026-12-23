@@ -26,11 +26,27 @@ test.afterAll(async () => {
   rmSync(userDataDir, { recursive: true, force: true });
 });
 
+const PASS = "correct horse battery";
+
+async function openSettings() {
+  const page = await context.newPage();
+  await page.goto(settingsUrl);
+  if (await page.getByRole("heading", { name: "Create your passphrase" }).isVisible()) {
+    await page.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill(PASS);
+    await page.getByLabel("Type it again", { exact: true }).fill(PASS);
+    await page.getByRole("button", { name: "Create passphrase" }).click();
+  } else if (await page.getByRole("heading", { name: "Parakh is locked" }).isVisible()) {
+    await page.getByLabel("Passphrase", { exact: true }).fill(PASS);
+    await page.getByRole("button", { name: "Unlock" }).click();
+  }
+  await expect(page.getByRole("button", { name: "Lock now" })).toBeVisible();
+  return page;
+}
+
 const asFile = (name, buffer) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from(buffer) });
 
 test("uploading a PDF, a Word file and a text file fills the resume box", async () => {
-  const page = await context.newPage();
-  await page.goto(settingsUrl);
+  const page = await openSettings();
   const resume = page.getByLabel(/Resume text/);
 
   await page.getByLabel(/Upload a PDF/).setInputFiles(asFile("cv.pdf", makePdf(["Asha Rao", "Backend engineer with Node.js"])));
@@ -48,8 +64,7 @@ test("uploading a PDF, a Word file and a text file fills the resume box", async 
 });
 
 test("the profile saves and survives a reload, and bad input shows errors", async () => {
-  const page = await context.newPage();
-  await page.goto(settingsUrl);
+  const page = await openSettings();
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("alert")).toContainText("Add your resume");
 
@@ -68,8 +83,7 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
 });
 
 test("only a linkedin profile address can be opened", async () => {
-  const page = await context.newPage();
-  await page.goto(settingsUrl);
+  const page = await openSettings();
   await page.getByLabel("Profile address").fill("https://example.com/in/someone");
   await page.getByRole("button", { name: "Open my profile" }).click();
   await expect(page.getByText(/should look like https:\/\/www\.linkedin\.com/)).toBeVisible();
@@ -77,8 +91,7 @@ test("only a linkedin profile address can be opened", async () => {
 });
 
 test("the key is saved through the worker and never shown again", async () => {
-  const page = await context.newPage();
-  await page.goto(settingsUrl);
+  const page = await openSettings();
   await expect(page.getByText("No key saved yet.")).toBeVisible();
 
   await page.getByRole("textbox", { name: "OpenAI key" }).fill("not a key");
@@ -94,5 +107,35 @@ test("the key is saved through the worker and never shown again", async () => {
 
   await page.getByRole("button", { name: "Remove key" }).click();
   await expect(page.getByText("No key saved yet.")).toBeVisible();
+  await page.close();
+});
+
+test("the vault encrypts what is saved, locks, rejects a wrong passphrase and resets", async () => {
+  const page = await openSettings();
+  await page.getByLabel(/Resume text/).fill("Distinctive resume sentence about Terraform.");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByText("Profile saved on this computer.")).toBeVisible();
+
+  const [worker] = context.serviceWorkers();
+  const stored = JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)));
+  expect(stored).not.toContain("Terraform");
+  expect(stored).toContain('"vault"');
+
+  await page.getByRole("button", { name: "Lock now" }).click();
+  await expect(page.getByRole("heading", { name: "Parakh is locked" })).toBeVisible();
+  await page.getByLabel("Passphrase", { exact: true }).fill("not the passphrase");
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.getByText("That passphrase is not right.")).toBeVisible();
+  await page.getByLabel("Passphrase", { exact: true }).fill(PASS);
+  await page.getByRole("button", { name: "Unlock" }).click();
+  await expect(page.getByLabel(/Resume text/)).toHaveValue(/Terraform/);
+
+  await page.getByRole("button", { name: "Lock now" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Forgot it? Reset Parakh" }).click();
+  await expect(page.getByRole("heading", { name: "Create your passphrase" })).toBeVisible();
+  const after = JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)));
+  expect(after).not.toContain('"profile"');
+  expect(after).not.toContain('"vault"');
   await page.close();
 });

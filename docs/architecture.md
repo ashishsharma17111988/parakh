@@ -80,7 +80,7 @@ The system prompt tells the model that text from `get_job_page` is untrusted dat
 | `applications` | list of saved reviews | local only |
 | `run` (session storage) | steps of the current run | cleared on browser close |
 
-`chrome.storage.local` is not encrypted. The README says this plainly.
+The profile, tracker and API key are stored encrypted by the vault (see below). The README says what that does and does not protect.
 
 ## Permissions
 
@@ -118,3 +118,11 @@ No content scripts that run in the background. No broad host permissions.
 ## Profile inputs
 
 The saved profile holds resume text, LinkedIn text, skills and preferences. The settings page fills the resume from an uploaded PDF, Word or text file (`src/resume/`, all on this machine) or from pasted text. The LinkedIn text comes from the open profile tab: the user clicks the Parakh icon there and presses a button, and the worker reads the page like any other page (`src/background/capture-linkedin.js`). Matching searches resume and LinkedIn text together.
+
+## The vault
+
+A passphrase is required (ADR 0008). `src/vault/crypto.js` is the only file with cryptography and uses Web Crypto only. A random 256 bit data key encrypts each saved item with AES-GCM, a fresh random IV every time, and the item name as additional authenticated data. The passphrase derives (PBKDF2, SHA-256, 600,000 rounds, random salt) a key that wraps the data key, so changing the passphrase re-wraps one small record.
+
+While unlocked, the data key sits in `chrome.storage.session` (memory only, gone when the browser closes, not readable by web pages). The vault locks itself after 30 minutes without use, checked when it is next used, so no alarm permission is needed. `src/ports/vault-storage.js` encrypts the protected keys (`profile`, `applications`, `apiKey`) on write and decrypts on read, and throws a "locked" error that the popup and settings turn into the unlock screen. Values saved before the vault existed are encrypted when the passphrase is created. Reset erases the protected data, because a forgotten passphrase cannot be recovered.
+
+The unlock, create, change and reset actions run on the extension's own pages (settings and popup), not through worker messages, so the passphrase never travels in a message.

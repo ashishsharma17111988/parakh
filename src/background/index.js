@@ -1,12 +1,12 @@
 // Service worker entry. Wiring only: listeners are registered at top level so
 // they survive the worker being stopped and restarted.
 import { createPageReader } from "../ports/page-reader.js";
-import { createStorage } from "../ports/storage.js";
+import { createProtectedStorage } from "../vault/compose.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
 import { createKeyStore } from "./key-store.js";
 import { handleMessage } from "./messages.js";
 
-const storage = createStorage(chrome.storage.local);
+const { storage } = createProtectedStorage(chrome);
 const keyStore = createKeyStore(storage);
 const captureLinkedIn = createCaptureLinkedIn({ readPage: createPageReader({ chromeApi: chrome }), storage });
 

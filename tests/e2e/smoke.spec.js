@@ -30,6 +30,23 @@ test("popup loads and the background worker answers", async () => {
   await page.goto(`chrome-extension://${extensionId}/popup/popup.html`);
 
   await expect(page.getByRole("heading", { name: "Parakh" })).toBeVisible();
+  await expect(page.getByText("Create a passphrase in settings to get started.")).toBeVisible();
+
+  const settings = await context.newPage();
+  await settings.goto(`chrome-extension://${extensionId}/settings/settings.html`);
+  await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
+  await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
+  await settings.getByRole("button", { name: "Create passphrase" }).click();
+  await expect(settings.getByRole("button", { name: "Lock now" })).toBeVisible();
+
+  await page.reload();
   await expect(page.getByText("Version 0.1.0")).toBeVisible();
+  await expect(page.getByText("Ready")).toBeVisible();
+
+  await settings.getByRole("button", { name: "Lock now" }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Parakh is locked" })).toBeVisible();
+  await page.getByLabel("Passphrase", { exact: true }).fill("correct horse battery");
+  await page.getByRole("button", { name: "Unlock" }).click();
   await expect(page.getByText("Ready")).toBeVisible();
 });

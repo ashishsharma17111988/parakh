@@ -68,3 +68,9 @@ test("capture_linkedin runs the capture and returns its result", async () => {
   const reply = await handleMessage({ action: ACTIONS.CAPTURE_LINKEDIN }, { id: self }, self, deps());
   assert.deepEqual(reply, { ok: true, data: { characters: 5 } });
 });
+
+test("a locked vault gives a locked reply instead of an error", async () => {
+  const locked = { keyStore: { isSaved: async () => { const e = new Error("Parakh is locked."); e.code = "vault_locked"; throw e; } } };
+  const reply = await handleMessage({ action: ACTIONS.KEY_STATUS }, { id: self }, self, locked);
+  assert.deepEqual(reply, { ok: false, locked: true, error: "Parakh is locked." });
+});

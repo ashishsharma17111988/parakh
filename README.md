@@ -18,7 +18,7 @@ Details are in `docs/architecture.md`.
 
 ## Privacy
 
-Your resume, skills and saved reviews stay in the extension's local storage. Chrome does not encrypt that storage, so anyone with access to your browser profile could read it. Your OpenAI key is stored the same way. Parakh has no server and never sees the key. The extension uses it only to send your requests to OpenAI when you click. When you run a review, the page text and the parts of your profile the agent asks for are sent to OpenAI.
+Your resume, LinkedIn text, skills, saved reviews and OpenAI key stay on this computer, encrypted with a passphrase you choose (AES-GCM, with a key derived by PBKDF2 using 600,000 rounds). Parakh cannot recover a forgotten passphrase, only reset your data. The encryption protects data stored on disk and in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked, and Parakh locks itself after 30 minutes without use. Parakh has no server and never sees the key or the passphrase. When you run a review, the page text and the parts of your profile the agent asks for are sent to OpenAI.
 
 ## Development
 

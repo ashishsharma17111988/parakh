@@ -13,7 +13,16 @@ export const ACTIONS = Object.freeze({
 const allowedList = Object.values(ACTIONS).join(", ");
 const fail = (error) => ({ ok: false, error });
 
-export async function handleMessage(message, sender, selfId, { keyStore, captureLinkedIn }) {
+export async function handleMessage(message, sender, selfId, deps) {
+  try {
+    return await route(message, sender, selfId, deps);
+  } catch (error) {
+    if (error?.code === "vault_locked") return { ok: false, locked: true, error: error.message };
+    throw error;
+  }
+}
+
+async function route(message, sender, selfId, { keyStore, captureLinkedIn }) {
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);

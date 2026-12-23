@@ -10,6 +10,39 @@
     <main>
       <h1>Parakh settings</h1>
 
+      <section id="gate" hidden>
+        <div id="unlock-host" hidden></div>
+        <form id="setup-form" hidden novalidate>
+          <h2>Create your passphrase</h2>
+          <p class="note">Parakh locks your resume, profile, saved jobs and OpenAI key with this passphrase. Only this computer holds them.</p>
+          <label for="setup-pass">Passphrase (at least 10 characters)</label>
+          <input id="setup-pass" type="password" autocomplete="new-password" />
+          <p class="note">A few random words joined together works well.</p>
+          <label for="setup-again">Type it again</label>
+          <input id="setup-again" type="password" autocomplete="new-password" />
+          <p class="warning">If you forget it, Parakh cannot recover your data. You can only reset Parakh, which erases it.</p>
+          <p><button type="submit">Create passphrase</button></p>
+          <p id="setup-status" class="note" role="alert"></p>
+        </form>
+      </section>
+
+      <div id="content" hidden>
+      <div class="row bar">
+        <span id="lock-state">Unlocked</span>
+        <button id="lock-now" type="button">Lock now</button>
+      </div>
+      <details>
+        <summary>Change passphrase</summary>
+        <form id="change-form" novalidate>
+          <label for="change-old">Current passphrase</label>
+          <input id="change-old" type="password" autocomplete="current-password" />
+          <label for="change-new">New passphrase (at least 10 characters)</label>
+      <input id="change-new" type="password" autocomplete="new-password" />
+          <p><button type="submit">Change passphrase</button></p>
+          <p id="change-status" class="note" role="alert"></p>
+        </form>
+      </details>
+
       <section aria-labelledby="key-h">
         <h2 id="key-h">OpenAI key</h2>
         <div class="row">
@@ -20,7 +53,7 @@
         <p id="key-status" class="note" role="status"></p>
         <p><button id="key-remove" type="button" class="link">Remove key</button></p>
         <p class="note">
-          Your OpenAI key stays in this browser. Parakh has no server and never sees it. The extension uses it only to send your review requests to OpenAI when you click. Chrome does not encrypt extension storage, so keep your browser profile private. You can remove the key at any time.
+          Your OpenAI key stays in this browser, encrypted with your passphrase. Parakh has no server and never sees the key or your passphrase. The extension uses the key only to send your review requests to OpenAI when you click. If you forget the passphrase, Parakh cannot recover your data and you can only reset it. You can remove the key at any time.
         </p>
         <p><button id="allow" type="button">Allow Parakh to contact OpenAI</button></p>
         <p id="allow-status" class="note" role="status"></p>
@@ -69,6 +102,8 @@
         <p><button id="profile-save" type="submit">Save profile</button></p>
         <p id="profile-status" class="note" role="status"></p>
       </form>
+      <p class="note">The passphrase protects data stored on disk and in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked.</p>
+      </div>
     </main>
     <script type="module" src="settings.js"></script>
   </body>
