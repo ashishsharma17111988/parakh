@@ -244,6 +244,17 @@ test("a missing skill can be turned into a resume line", async () => {
     await settings.screenshot({ path: `${process.env.PARAKH_SHOTS}/settings.png`, fullPage: true });
     await settings.close();
   }
+  // What was written comes back next time, and can be deleted.
+  await page.reload();
+  await expect(kubernetes.getByLabel(/What did you do with it/)).toHaveValue("Ran our payment service on Kubernetes at Globex");
+  await expect(kubernetes).toContainText("You wrote this on");
+  const settings2 = await context.newPage();
+  await settings2.goto(extension.settingsUrl);
+  await expect(settings2.getByRole("listitem").filter({ hasText: "kubernetes:" })).toBeVisible();
+  await kubernetes.getByRole("button", { name: "Delete it" }).click();
+  await expect(kubernetes.getByLabel(/What did you do with it/)).toHaveValue("");
+  await expect(settings2.getByText("Nothing yet.")).toBeVisible();
+  await settings2.close();
   await page.getByRole("region", { name: "typescript" }).getByRole("button", { name: "I have not used it" }).click();
   await expect(page.getByRole("button", { name: "I have used it after all" })).toBeVisible();
   await page.close();

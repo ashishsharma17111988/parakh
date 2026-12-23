@@ -1,9 +1,10 @@
 // One missing skill: what did you do with it, and the line drafted from that.
 
 import { MAX_DONE_CHARS } from "../tools/resume-lines.js";
+import { shortDate } from "../ui/dates.js";
 import { el, withChildren } from "../ui/dom.js";
 
-export function skillCard({ skill, importance = "required" }, index, { draft, onDrafted }) {
+export function skillCard({ skill, importance = "required" }, index, { note, draft, forget, onDrafted }) {
   const id = `done-${index}`;
   const input = el("textarea", "", { id, rows: "2", maxlength: String(MAX_DONE_CHARS), placeholder: `For example: how you used ${skill}, and at which company` });
   const button = el("button", "Draft a resume line", { type: "button", class: "primary" });
@@ -20,6 +21,19 @@ export function skillCard({ skill, importance = "required" }, index, { draft, on
   const tone = importance === "preferred" ? "quiet" : "low";
   const title = withChildren(el("div"), el("h2", skill), el("span", importance, { class: `tag ${tone}` }));
   const card = withChildren(el("section", "", { class: "card", "aria-label": skill }), withChildren(el("div", "", { class: "skill-head" }), title, state), form);
+
+  if (note) {
+    input.value = note.done;
+    const remove = el("button", "Delete it", { type: "button", class: "link" });
+    const earlier = withChildren(el("p", `You wrote this on ${shortDate(note.savedAt)}. `, { class: "note" }), remove);
+    input.before(earlier);
+    remove.addEventListener("click", async () => {
+      await forget(skill);
+      input.value = "";
+      earlier.remove();
+      input.focus();
+    });
+  }
 
   unused.addEventListener("click", () => {
     const back = el("button", "I have used it after all", { type: "button", class: "link" });

@@ -10,4 +10,6 @@ fieldset { border: 0; padding: 0; margin: 0.75rem 0 0; }
 legend { padding: 0; }
 .errors { color: var(--low); padding-left: 1.2rem; }
 .warning { background: color-mix(in srgb, orange 18%, transparent); padding: 0.5rem 0.7rem; border-radius: 8px; }
+#notes { margin: 0; padding: 0; list-style: none; }
+#notes li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 0.6rem; overflow-wrap: anywhere; }
 summary { cursor: pointer; font-weight: 600; }
