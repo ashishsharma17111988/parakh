@@ -51,3 +51,7 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 ## Privacy and limits
 
 A review sends your resume and the job text to this server, which sends what the model asks for to OpenAI. Jobs stay in memory and are dropped ten minutes after they finish. The server refuses requests from web pages and from other host names. Any program on your computer, or another extension you installed with access to this address, can still call it. It has no sign-in, so do not put it on the internet as it is.
+
+## Using Claude instead of OpenAI
+
+In `.env` set `PARAKH_PROVIDER=claude` and `ANTHROPIC_API_KEY`, then restart the server. Run `pip install -r requirements.txt` first if you installed before this was added. The default model is `claude-opus-5-6`. `PARAKH_CLAUDE_MODEL=claude-haiku-5-5` costs much less.

@@ -8,15 +8,16 @@ import logging
 
 from .api import create_app
 from .config import load_settings
-from .llm import OpenAiClient
+from .providers import create_llm
 from .store import MemoryJobStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
 settings = load_settings()
+create_llm(settings)  # a wrong provider name should stop the server at once
 app = create_app(
-    llm_factory=lambda: OpenAiClient(settings.openai_api_key, log_messages=settings.log_llm),
+    llm_factory=lambda: create_llm(settings, log_messages=settings.log_llm),
     store=MemoryJobStore(),
     queue=asyncio.Queue(maxsize=settings.max_waiting),
     workers=settings.workers,
