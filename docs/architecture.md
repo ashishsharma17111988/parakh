@@ -73,6 +73,10 @@ No content scripts that run in the background. No broad host permissions.
 
 The resume page (`resume-page/`) takes one rated job from the tracker and lists its missing skills. If the user says what they did with one, the worker (`suggest-line.js`) checks the skill is missing for that job and sends the skill and that description to the server, and nothing else from the profile. `suggest.py` makes one model call and checks the draft in code: it must name the skill and add no number the user did not give. The employer is used only if the user typed it. The line is shown with "If true:". Drafts are kept only while the page is open. What the user wrote is saved (`tools/skill-notes.js`, encrypted), filled in again when a later job misses the same skill, and can be deleted there or in settings. The score is unchanged until the resume is.
 
+## Job page icon
+
+On install, `toolbar-icon.js` hands Chrome the addresses in `job-sites.js`. Chrome shows the teal icon there and the grey one elsewhere (ADR 0011).
+
 ## Look
 
 `ui/theme.css` holds the colours and shared parts, `ui/brand.js` the top bar, and `icons/` the logo (`logo.svg`) with the PNG toolbar icons made from it.

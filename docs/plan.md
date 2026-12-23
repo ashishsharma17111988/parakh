@@ -79,6 +79,8 @@ Status: done (ADR 0010). The assignment needs Python, so the loop, tools and Ope
 
 Resume suggestions: built as their own page, with the draft worded by the server. The same PR added the teal branding and one look across the pages, from the approved mockup.
 
+The toolbar icon lights up on known job sites (ADR 0011).
+
 OpenAI or Claude: the server can use either, chosen in `.env` (ADR 0012). Choosing in settings is to be designed.
 
 Later: a model running on your own computer, such as Ollama or another OpenAI-compatible endpoint set by its base URL.
