@@ -79,6 +79,8 @@ Status: done (ADR 0010). The assignment needs Python, so the loop, tools and Ope
 
 Resume suggestions: built as their own page, with the draft worded by the server. The same PR added the teal branding and one look across the pages, from the approved mockup.
 
+The toolbar icon lights up on known job sites (ADR 0011).
+
 ## 7. Apply assist
 
 Goal: after a review, the agent prepares the application and the user presses Submit.

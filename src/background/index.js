@@ -3,8 +3,10 @@
 import { createAgentServer } from "../ports/agent-server.js";
 import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
+import { lightUpOn } from "../ports/toolbar-icon.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
+import { JOB_PAGES } from "./job-sites.js";
 import { handleMessage } from "./messages.js";
 import { createReadyCheck } from "./ready-check.js";
 import { createRemoteReview } from "./remote-review.js";
@@ -40,6 +42,8 @@ const runs = createRunController({
 
 const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
 const suggestLine = createSuggestLine({ storage, server });
+
+chrome.runtime.onInstalled.addListener(() => void lightUpOn(chrome, JOB_PAGES));
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   handleMessage(message, sender, chrome.runtime.id, { captureLinkedIn, runs, saveJob, suggestLine })

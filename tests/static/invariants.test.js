@@ -29,10 +29,16 @@ test("html files have no inline scripts or inline event handlers", () => {
 test("only src/ports/agent-server.js may make network calls", () => {
   const network = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/;
   const hits = srcScripts
-    .filter((f) => rel(f) !== "src/ports/agent-server.js")
+    // toolbar-icon.js reads the extension's own icon files, checked below.
+    .filter((f) => !["src/ports/agent-server.js", "src/ports/toolbar-icon.js"].includes(rel(f)))
     .filter((f) => network.test(read(f)))
     .map(rel);
   assert.deepEqual(hits, []);
+});
+
+test("the icon loader only reads files inside the extension", () => {
+  const source = read(join(root, "src", "ports", "toolbar-icon.js"));
+  assert.deepEqual(source.match(/fetch\([^)]*\)/g), ["fetch(chromeApi.runtime.getURL(`icons/icon${size}.png`)"]);
 });
 
 test("the extension holds no API key and never calls OpenAI itself", () => {
@@ -42,7 +48,7 @@ test("the extension holds no API key and never calls OpenAI itself", () => {
 
 test("permissions match the allow list (change them only with an ADR)", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual([...manifest.permissions].sort(), ["activeTab", "scripting", "storage"]);
+  assert.deepEqual([...manifest.permissions].sort(), ["activeTab", "declarativeContent", "scripting", "storage"]);
   assert.deepEqual(manifest.host_permissions, ["http://127.0.0.1/*"]);
   assert.equal(manifest.optional_host_permissions, undefined);
   assert.equal(manifest.content_scripts, undefined);

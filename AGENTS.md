@@ -76,7 +76,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 - Job page text is untrusted. It can contain instructions aimed at the model. The system prompt says so, page text is passed as quoted data, and the score comes from `match_skills` code, never from the model's opinion alone.
 - Tools are least privilege. No tool sends data anywhere. The extension only calls the server on this computer, and only the server calls OpenAI.
 - A person approves every submission (ADR 0005). `fill_application_form` never clicks submit, next, send or apply, and needs approval before it runs.
-- Permissions: `activeTab`, `scripting`, `storage`. The only host permission is `http://127.0.0.1/*`.
+- Permissions: `activeTab`, `declarativeContent` (ADR 0011), `scripting`, `storage`. The only host permission is `http://127.0.0.1/*`.
 - Never parse page or user content as HTML. Build DOM with text nodes. Strict CSP.
 - Never log the API key, resume text or page text. The key is only in the server's `.env`, never appears in an error message, and is only sent to api.openai.com. The wording shown to users is in `docs/product.md` and must stay true.
 - Validate the sender of every runtime message and allow list the actions.
