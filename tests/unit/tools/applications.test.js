@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APPLICATIONS_KEY, listApplications, removeApplication, saveApplication, setStatus } from "../../../src/tools/applications.js";
+import { APPLICATIONS_KEY, MAX_APPLICATIONS, listApplications, removeApplication, saveApplication, setStatus } from "../../../src/tools/applications.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const job = (id, score, extra = {}) => ({ id, savedAt: "2026-01-01T00:00:00Z", url: null, title: id, score, ...extra });
@@ -32,4 +32,24 @@ test("an unknown status is ignored and remove drops only that job", async () => 
   await setStatus(storage, "a", "hired!");
   await removeApplication(storage, "b");
   assert.deepEqual(storage.data[APPLICATIONS_KEY].map((entry) => [entry.id, entry.status]), [["a", "saved"]]);
+});
+
+test("a job that was only rated is skipped until the user picks it", async () => {
+  const storage = memoryStorage();
+  const status = async (options) => (await saveApplication(storage, job("a", 1), options)).saved.status;
+  assert.equal(await status({ picked: false }), "skipped");
+  assert.equal(await status(), "saved");
+  assert.equal(await status({ picked: false }), "saved");
+  await setStatus(storage, "a", "applied");
+  assert.equal(await status(), "applied");
+});
+
+test("a full list drops the oldest skipped job, not a picked one", async () => {
+  const picked = job("picked", 1, { status: "saved", url: null });
+  const skipped = Array.from({ length: MAX_APPLICATIONS - 1 }, (_, n) => job(`s${n}`, 1, { status: "skipped", url: null }));
+  const storage = memoryStorage({ [APPLICATIONS_KEY]: [...skipped, picked] });
+  await saveApplication(storage, job("new", 1), { picked: false });
+  const ids = (await listApplications(storage)).map((entry) => entry.id);
+  assert.equal(ids.length, MAX_APPLICATIONS);
+  assert.ok(ids.includes("picked") && ids.includes("new") && !ids.includes(`s${MAX_APPLICATIONS - 2}`));
 });

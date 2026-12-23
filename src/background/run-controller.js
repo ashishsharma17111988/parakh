@@ -21,8 +21,9 @@ function pastedPage(text) {
 }
 
 // runReview({ page, onStep, signal }) runs the agent and resolves to its result.
+// onFinished(run) gets the final record of a review that was not cancelled.
 // keepAlive() stops Chrome from idling the worker out and returns a stop function.
-export function createRunController({ store, checkReady, readPage, runReview, clock, newId, keepAlive }) {
+export function createRunController({ store, checkReady, readPage, runReview, clock, newId, keepAlive, onFinished }) {
   async function openPage() {
     const page = await readPage();
     if (!page.ok) return unreadable(page.error);
@@ -38,10 +39,14 @@ export function createRunController({ store, checkReady, readPage, runReview, cl
     return store.set(RUN_KEY, run);
   }
 
-  function finish(review, outcome) {
-    const written = publish(review, finishRun(review.run, outcome));
-    if (live === review) live = null;
-    return written;
+  // Resolves to the final record, or null when the review was already over.
+  async function finish(review, outcome) {
+    if (live !== review) return null;
+    const run = finishRun(review.run, outcome);
+    const written = publish(review, run);
+    live = null;
+    await written;
+    return run;
   }
 
   async function execute(review, page) {
@@ -52,7 +57,9 @@ export function createRunController({ store, checkReady, readPage, runReview, cl
         signal: review.abort.signal,
         onStep: (event) => void publish(review, applyEvent(review.run, event)),
       });
-      await finish(review, result);
+      const run = await finish(review, result);
+      // The rating is already shown, so a failure here must not replace it.
+      if (run) await onFinished(run).catch(() => {});
     } catch {
       await finish(review, { status: "error", error: "The review stopped unexpectedly. Try again." });
     } finally {

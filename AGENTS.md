@@ -49,7 +49,7 @@ src/
   background/   service worker wiring only
   popup/        the rating people see: DOM built with text nodes, no innerHTML
   trace/        every step of the latest review, for checking and for the demo
-  tracker/      the saved jobs, highest score first
+  tracker/      the rated jobs, highest score first
 tests/
   unit/         mirrors src/
   e2e/          Playwright, OpenAI mocked at the network layer

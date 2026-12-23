@@ -1,11 +1,12 @@
 // The tracker page. It reads and changes the saved list directly, through the
 // same encrypted storage as everything else.
 
-import { APPLICATIONS_KEY, listApplications, removeApplication, setStatus } from "../tools/applications.js";
+import { APPLICATIONS_KEY, STATUSES, listApplications, removeApplication, setStatus } from "../tools/applications.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
-import { el } from "../ui/dom.js";
-import { jobRow } from "./job-row.js";
+import { el, withChildren } from "../ui/dom.js";
+import { capital, jobRow } from "./job-row.js";
+import { summarize } from "./summary.js";
 
 const { storage, vault } = createProtectedStorage(chrome);
 const $ = (id) => document.getElementById(id);
@@ -18,6 +19,32 @@ async function guard(action) {
     if (error?.code !== "vault_locked") throw error;
     await draw();
   }
+}
+
+let filter = "all";
+
+function stat(name, value) {
+  return withChildren(el("div"), el("dt", name), el("dd", String(value)));
+}
+
+function filterButton(key, name, count) {
+  const button = el("button", `${name} ${count}`, { type: "button", "aria-pressed": String(filter === key) });
+  button.addEventListener("click", async () => {
+    filter = key;
+    await guard(draw);
+    $("filters").querySelector('[aria-pressed="true"]').focus();
+  });
+  return button;
+}
+
+function drawList(jobs) {
+  const { total, average, counts } = summarize(jobs);
+  $("stats").replaceChildren(stat("Jobs rated", total), stat("Saved", counts.saved), stat("Applied", counts.applied), stat("Average match", average));
+  $("filters").replaceChildren(filterButton("all", "All", total), ...STATUSES.map((status) => filterButton(status, capital(status), counts[status])));
+  const shown = filter === "all" ? jobs : jobs.filter((job) => job.status === filter);
+  $("empty").hidden = shown.length > 0;
+  $("empty").textContent = total === 0 ? "No jobs yet. Review a job and it shows up here." : "No jobs with this status.";
+  $("jobs").replaceChildren(...shown.map((job) => jobRow(job, actions)));
 }
 
 const actions = {
@@ -35,12 +62,11 @@ async function draw() {
   if (status === "none") $("gate").replaceChildren(el("p", "Create a passphrase in settings to get started."));
   if (status === "locked") {
     $("jobs").replaceChildren();
+    $("stats").replaceChildren();
     renderUnlockForm({ host: $("gate"), vault, onUnlocked: draw });
   }
   if (!unlocked) return;
-  const jobs = await listApplications(storage);
-  $("empty").hidden = jobs.length > 0;
-  $("jobs").replaceChildren(...jobs.map((job) => jobRow(job, actions)));
+  drawList(await listApplications(storage));
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {

@@ -117,7 +117,7 @@ No content scripts that run in the background. No broad host permissions.
 
 ## The tracker
 
-`src/tools/applications.js` is the one place that knows the shape of the saved list. The `save_application` tool, the popup's Save to tracker button and the tracker page all go through it. The button asks the worker (`save-job.js`), which takes the score and requirement results from its own record of the review, so no page can supply them. Job title and company come from `match_skills`, which keeps them only when the words are in the job text. `src/tracker/` lists jobs highest score first and lets the user change the status or remove one. It reads the encrypted storage directly.
+`src/tools/applications.js` is the one place that knows the shape of the saved list. The `save_application` tool, the popup's Save to tracker button and the tracker page all go through it. The button asks the worker (`save-job.js`), which takes the score and requirement results from its own record of the review, so no page can supply them. Job title and company come from `match_skills`, which keeps them only when the words are in the job text. There are three statuses and as few of them as possible are set by hand (chosen by the owner). Every review that ends with a score lists the job as skipped (`run-controller.js` calls `onFinished`), the popup button turns it into saved, and applied is picked in the tracker. Parakh cannot see whether an application was sent. A review never overwrites a status the user chose, and a full list drops the oldest skipped job first. `src/tracker/` lists jobs highest score first, with totals and a filter by status, and lets the user change the status or remove one. It reads the encrypted storage directly.
 
 ## Tools built so far
 

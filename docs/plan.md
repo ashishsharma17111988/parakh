@@ -69,7 +69,7 @@ Status: tracker in review. Resume suggestions are the next pull request, as draw
 Added: gap coaching. For each missing skill, the rating card suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched. The card does not show free model text (ADR 0004), so suggestions need their own tool whose fields code can check.
 
 Goal: make it useful past the demo.
-Includes: tracker list sorted by score, status field, gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.
+Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rated jobs start as Skipped), gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.
 Mockup first: tracker.
 Done when: two reviewed jobs appear in the tracker and sort correctly.
 
