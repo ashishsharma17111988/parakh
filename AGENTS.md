@@ -27,6 +27,8 @@ The extension sends the job page and profile to the Python server in `server/`. 
 | `calculate_experience` | Total years from role date ranges, overlaps merged | Models are poor at date math |
 | `fill_application_form` | Fills known fields on the current page and stops. Never submits. Needs user approval first (iteration 7) | The model cannot touch the page, and submitting is the user's decision |
 
+The model reads `server/parakh/SKILL.md` with every review, so change it in the same commit as a tool.
+
 The tools run on the server. The extension itself saves rated jobs to the tracker. Each tool has a name, a described JSON schema, and an error message that says what went wrong and what to try next.
 
 ## Commands
