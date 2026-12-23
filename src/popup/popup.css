@@ -29,6 +29,11 @@
 body { margin: 0; width: 380px; background: var(--bg); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; }
 main { padding: 16px; }
 nav { display: flex; gap: 12px; }
+.suggestion { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.suggestion > button { margin-left: 8px; }
+.suggestion button { margin-top: 6px; }
+.chip { padding: 1px 8px; border: 1px solid currentcolor; border-radius: 10px; font-size: 12px; }
+.draft { margin-top: 8px; padding: 8px; border-radius: 6px; background: var(--soft); }
 #job-actions { display: flex; gap: 8px; margin-top: 10px; }
 #job-actions button { flex: 1; }
 #job-actions button:disabled { cursor: default; font-weight: 600; }

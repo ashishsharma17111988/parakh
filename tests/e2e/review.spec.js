@@ -12,6 +12,7 @@ let extension;
 let context;
 let sent; // reviews sent to the server in this test
 let cancelled;
+let suggested;
 let answer; // () => the server's answer to "how is it going?"
 
 // The example was made from a sample page, so put this test's page in it.
@@ -29,6 +30,10 @@ test.beforeAll(async () => {
   ({ context } = extension);
   await context.route("http://127.0.0.1:8000/**", async (route) => {
     const request = route.request();
+    if (request.url().endsWith("/suggestions")) {
+      suggested.push(request.postDataJSON());
+      return route.fulfill({ json: { line: "Ran the payment service on Kubernetes.", place: "Add it under your Globex role." } });
+    }
     if (request.method() === "POST") sent.push(request.postDataJSON());
     if (request.method() === "DELETE") cancelled += 1;
     const json = request.method() === "GET" ? answer() : { id: "example" };
@@ -55,6 +60,7 @@ test.afterAll(() => extension?.close());
 test.beforeEach(() => {
   sent = [];
   cancelled = 0;
+  suggested = [];
   answer = () => finished();
 });
 
@@ -212,6 +218,20 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await tracker.close();
   await popup.close();
   await job.close();
+});
+
+test("a missing skill can be turned into a resume line", async () => {
+  const popup = await openPasteBox();
+  await popup.getByLabel("Paste the job text here").fill(jobText);
+  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await popup.getByRole("button", { name: "I have done this: kubernetes" }).click();
+  await popup.getByLabel("What did you do, and in which job?").fill("Ran our payment service on Kubernetes at Globex");
+  await popup.getByRole("button", { name: "Draft a resume line" }).click();
+  await expect(popup.getByText("If true: Ran the payment service on Kubernetes.")).toBeVisible();
+  await expect(popup.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
+  expect(suggested).toEqual([{ skill: "kubernetes", done: "Ran our payment service on Kubernetes at Globex" }]);
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/suggestions.png`, fullPage: true });
+  await popup.close();
 });
 
 test("markup in the model's answer is shown as text", async () => {

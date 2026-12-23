@@ -69,6 +69,10 @@ No content scripts that run in the background. No broad host permissions.
 - The popup reads the open page. Only when that fails does it show a box for pasting the job text, which then takes the place of the page.
 - ADR 0009 covers the model and keeping the worker alive.
 
+## Resume suggestions
+
+Under a rating, the popup lists each missing skill. If the user says they have done it and describes it, the worker (`suggest-line.js`) sends the skill and that description to the server, and nothing else from the profile. `suggest.py` makes one model call and checks the draft in code: it must name the skill and add no number the user did not give. The employer is used only if the user typed it. The line is shown with "If true:". The score is unchanged until the resume is.
+
 ## The tracker
 
 `src/tools/applications.js` is the one place that knows the shape of the saved list. The popup's Apply, Save and Skip buttons and the tracker page all go through it. The buttons ask the worker (`save-job.js`), which takes the score and requirement results from its own record of the review, so no page can supply them. Job title and company come from the server's `match_skills`, which keeps them only when the words are in the job text. Statuses are never picked from a list, and as little as possible is up to the person (chosen by the owner). Every review that ends with a score lists the job as skipped (`run-controller.js` calls `onFinished`), and the Apply, Save and Skip buttons move it. Apply opens the posting and marks it applying. The status itself is a label, not a field to edit. Nothing sets applied yet: only an application will, once apply assist exists (chosen by the owner, see `plan.md`). Parakh cannot see whether an application was sent. A review never overwrites a status the user chose, and a full list drops the oldest skipped job first. `src/tracker/` lists jobs highest score first, with totals and a filter by status, with the buttons for the other statuses and remove. It reads the encrypted storage directly.

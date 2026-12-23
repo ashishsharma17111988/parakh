@@ -8,7 +8,7 @@ const fakeRuns = () => ({
   cancel: async () => ({ ok: true }),
   current: async () => ({ id: "r1" }),
 });
-const deps = () => ({ captureLinkedIn: async () => ({ ok: true, data: { characters: 5 } }), runs: fakeRuns(), saveJob: async (choice) => ({ ok: true, data: choice }) });
+const deps = () => ({ captureLinkedIn: async () => ({ ok: true, data: { characters: 5 } }), runs: fakeRuns(), saveJob: async (choice) => ({ ok: true, data: choice }), suggestLine: async (input) => ({ ok: true, data: input }) });
 
 test("run actions reach the run controller, and only the pasted text is passed on", async () => {
   const ask = (m) => handleMessage(m, { id: self }, self, deps());
@@ -18,6 +18,7 @@ test("run actions reach the run controller, and only the pasted text is passed o
   assert.deepEqual(await ask({ action: ACTIONS.SAVE_JOB, score: 100 }), { ok: true, data: "saved" });
   assert.deepEqual(await ask({ action: ACTIONS.SKIP_JOB }), { ok: true, data: "skipped" });
   assert.deepEqual(await ask({ action: ACTIONS.APPLY_JOB }), { ok: true, data: "applying" });
+  assert.deepEqual(await ask({ action: ACTIONS.SUGGEST_LINE, skill: "rust", done: "d", extra: 1 }), { ok: true, data: { skill: "rust", done: "d" } });
 });
 
 test("a message from another extension is rejected", async () => {

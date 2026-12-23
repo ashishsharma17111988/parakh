@@ -9,6 +9,7 @@ import { el } from "../ui/dom.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
 import { renderCard, statusText } from "./review-view.js";
+import { renderSuggestions } from "./suggestions-view.js";
 
 const { vault } = createProtectedStorage(chrome);
 const $ = (id) => document.getElementById(id);
@@ -46,8 +47,19 @@ function showActions(run) {
   markButtons(null);
 }
 
+let suggestedFor = null; // redraw only for a new list, so typed text is not lost
+
+function showSuggestions(run) {
+  const missing = run && run.status !== "running" ? (run.card.match?.missing ?? []) : [];
+  const key = missing.length ? run.id : null;
+  if (key === suggestedFor) return;
+  suggestedFor = key;
+  renderSuggestions($("suggestions"), missing, send);
+}
+
 function draw(run) {
   showActions(run);
+  showSuggestions(run);
   const running = run?.status === "running";
   $("start-form").hidden = running;
   $("cancel").hidden = !running;

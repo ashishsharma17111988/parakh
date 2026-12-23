@@ -40,6 +40,7 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 | `POST /reviews` with `{"page": {"title", "url", "text"}, "profile": {"resumeText", "linkedinText", "skills", "preferences"}}` | Queues a review. Answers `202 {"id"}`, or `429` when too many wait |
 | `GET /reviews/{id}` | `{"id", "status", "events", "match", "error"}`. Status is queued, running, done, error, step_limit or cancelled |
 | `DELETE /reviews/{id}` | Cancels it |
+| `POST /suggestions` with `{"skill", "done"}` | Drafts one resume line for something the user says they did. Answers `{"line", "place"}`, or `502 {"detail"}` when there is no usable draft. One model call, not queued |
 
 `events` lists what happened so far: `model`, `tool_call`, `tool_result`, `final`, `error`, `step_limit`. `preferences` holds `locations`, `workModes` and `noticePeriodDays`. With the server running, `/docs` shows the request shapes. `../contract/review-example.json` is one full answer.
 
