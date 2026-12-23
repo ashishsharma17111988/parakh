@@ -34,6 +34,7 @@ async function openSettings() {
   if (await page.getByRole("heading", { name: "Create your passphrase" }).isVisible()) {
     await page.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill(PASS);
     await page.getByLabel("Type it again", { exact: true }).fill(PASS);
+    await page.getByLabel("Passphrase hint (optional)", { exact: true }).fill("a horse story");
     await page.getByRole("button", { name: "Create passphrase" }).click();
   } else if (await page.getByRole("heading", { name: "Parakh is locked" }).isVisible()) {
     await page.getByLabel("Passphrase", { exact: true }).fill(PASS);
@@ -123,6 +124,9 @@ test("the vault encrypts what is saved, locks, rejects a wrong passphrase and re
 
   await page.getByRole("button", { name: "Lock now" }).click();
   await expect(page.getByRole("heading", { name: "Parakh is locked" })).toBeVisible();
+  await expect(page.getByText("Hint:")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show my hint" }).click();
+  await expect(page.getByText("Hint: a horse story")).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill("not the passphrase");
   await page.getByRole("button", { name: "Unlock" }).click();
   await expect(page.getByText("That passphrase is not right.")).toBeVisible();

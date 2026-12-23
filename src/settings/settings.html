@@ -20,6 +20,9 @@
           <p class="note">A few random words joined together works well.</p>
           <label for="setup-again">Type it again</label>
           <input id="setup-again" type="password" autocomplete="new-password" />
+          <label for="setup-hint">Passphrase hint (optional)</label>
+          <input id="setup-hint" type="text" maxlength="100" autocomplete="off" />
+          <p class="note">The hint is stored unencrypted so Parakh can show it while locked. Make it jog your memory without giving the passphrase away.</p>
           <p class="warning">If you forget it, Parakh cannot recover your data. You can only reset Parakh, which erases it.</p>
           <p><button type="submit">Create passphrase</button></p>
           <p id="setup-status" class="note" role="alert"></p>
@@ -38,6 +41,8 @@
           <input id="change-old" type="password" autocomplete="current-password" />
           <label for="change-new">New passphrase (at least 10 characters)</label>
       <input id="change-new" type="password" autocomplete="new-password" />
+          <label for="change-hint">Passphrase hint (optional, stored unencrypted)</label>
+          <input id="change-hint" type="text" maxlength="100" autocomplete="off" />
           <p><button type="submit">Change passphrase</button></p>
           <p id="change-status" class="note" role="alert"></p>
         </form>

@@ -143,7 +143,7 @@ $("setup-form").addEventListener("submit", async (event) => {
   const first = $("setup-pass").value;
   if (first !== $("setup-again").value) return say("setup-status", "The two passphrases do not match.");
   if (first.length < MIN_PASSPHRASE_LENGTH) return say("setup-status", `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few random words joined together works well.`);
-  const result = await vault.create(first);
+  const result = await vault.create(first, $("setup-hint").value);
   $("setup-pass").value = $("setup-again").value = "";
   if (!result.ok) return say("setup-status", result.error);
   await storage.sealExisting();
@@ -153,7 +153,7 @@ $("setup-form").addEventListener("submit", async (event) => {
 
 $("change-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const result = await vault.change($("change-old").value, $("change-new").value);
+  const result = await vault.change($("change-old").value, $("change-new").value, $("change-hint").value);
   $("change-old").value = $("change-new").value = "";
   say("change-status", result.ok ? "Passphrase changed." : result.error);
 });

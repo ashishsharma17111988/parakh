@@ -16,6 +16,17 @@ export function renderUnlockForm({ host, vault, onUnlocked, onReset = null }) {
   const button = el("button", "Unlock", { type: "submit" });
   const message = el("p", "", { role: "alert", class: "note" });
   form.append(label, input, button, message);
+  const hintText = el("p", "", { class: "note" });
+  const showHint = el("button", "Show my hint", { type: "button", class: "link", hidden: "" });
+  showHint.addEventListener("click", () => {
+    hintText.textContent = `Hint: ${hintText.dataset.hint}`;
+    showHint.hidden = true;
+  });
+  vault.hint().then((hint) => {
+    if (!hint) return;
+    hintText.dataset.hint = hint;
+    showHint.hidden = false;
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -25,7 +36,7 @@ export function renderUnlockForm({ host, vault, onUnlocked, onReset = null }) {
     onUnlocked();
   });
 
-  host.replaceChildren(el("h2", "Parakh is locked"), form);
+  host.replaceChildren(el("h2", "Parakh is locked"), form, showHint, hintText);
   if (onReset) {
     const reset = el("button", "Forgot it? Reset Parakh", { type: "button", class: "link" });
     reset.addEventListener("click", async () => {
