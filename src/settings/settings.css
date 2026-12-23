@@ -18,7 +18,6 @@ legend { font-size: 0.9rem; padding: 0; }
 .errors { color: #b3261e; padding-left: 1.2rem; }
 @media (prefers-color-scheme: dark) { .errors { color: #f2b8b5; } }
 :focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .bar { justify-content: space-between; margin-bottom: 1rem; }
 .warning { background: color-mix(in srgb, orange 18%, transparent); padding: 0.5rem 0.7rem; border-radius: 6px; font-size: 0.9rem; }

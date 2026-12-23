@@ -1,6 +1,6 @@
 # 0010. The agent moves to a Python server
 
-Status: accepted by the owner, 2026-12-23. The extension is not connected yet.
+Status: accepted by the owner, 2026-12-23.
 
 ## Context
 
@@ -16,4 +16,4 @@ The server has a few runtime dependencies (`server/requirements.txt`). The exten
 
 ## Consequences
 
-Using Parakh needs the server running. When the extension is connected, resume and job text will go to the server first, so the privacy wording changes in that same pull request. ADR 0003 (key in the browser) and ADR 0009 (request limits in the worker) will need updating then. Hosting needs sign-in, HTTPS, rate limits and a shared queue and store. None of that is built.
+Using Parakh needs the server running. Resume and job text go to the server first, and the privacy wording says so. The extension needs the `http://127.0.0.1/*` host permission and no longer the OpenAI one, which replaces that part of ADR 0002. The key no longer lives in the vault (ADR 0008 covers only the profile and tracker). The 25 second limit per call in ADR 0009 no longer applies, because the server makes the call and the worker only sends short requests. Hosting needs sign-in, HTTPS, rate limits and a shared queue and store. None of that is built.

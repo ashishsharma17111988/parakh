@@ -6,7 +6,7 @@ Experienced professionals who are choosy about the next role. Freshers can use i
 
 ## Two phases
 
-1. **Extension (the assignment).** Review the job you are looking at against your resume. Prepare an application and stop before submit. Everything runs in the browser with the user's own OpenAI key.
+1. **Extension (the assignment).** Review the job you are looking at against your resume. Prepare an application and stop before submit. The agent runs on a small Python server on the user's computer with their own OpenAI key (ADR 0010).
 2. **Website and discovery (after the assignment).** A small site where a person registers, uploads a resume and sets filters. It finds new roles through legitimate sources and shows the matches in the extension. See ADR 0006. This needs a backend, accounts and a privacy policy, so it is a separate piece of work.
 
 ## What other tools get complained about
@@ -32,15 +32,15 @@ This comes from Trustpilot, Firefox add-on reviews and review roundups. Several 
 - A person approves every submission (ADR 0005).
 - LinkedIn bans bots and scraping plug ins. Parakh runs on LinkedIn only when the user clicks, on the page they are viewing, and does nothing in the background. Paste mode works everywhere with no platform risk.
 
-## What we tell users about their API key
+## What we tell users about their data
 
-This is the wording for the settings screen. It must stay true, so any change to how the key is used changes this text in the same PR.
+This is the wording for the settings screen. It must stay true, so any change to where data goes changes this text in the same PR.
 
-> Your OpenAI key stays in this browser, encrypted with your passphrase. Parakh has no server and never sees the key or your passphrase. The extension uses the key only to send your review requests to OpenAI when you click. If you forget the passphrase, Parakh cannot recover your data and you can only reset it. You can remove the key at any time.
+> Reviews run on the Parakh server, which you start on this computer. Your resume and saved jobs are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to OpenAI using the key in its .env file. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
 
 The encryption protects data stored on disk and data in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked. The settings screen says this too.
 
-The key is never written to logs, never sent anywhere but api.openai.com, and never included in an error message.
+The OpenAI key lives only in the server's `.env` file. It is plain text there, is never written to logs, never sent anywhere but api.openai.com, and never included in an error message.
 
 ## Sources
 

@@ -73,6 +73,10 @@ Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rat
 Mockup first: tracker.
 Done when: two reviewed jobs appear in the tracker and sort correctly.
 
+## Python server
+
+Status: done (ADR 0010). The assignment needs Python, so the loop, tools and OpenAI call moved to `server/` and the extension talks to it on this computer.
+
 ## 7. Apply assist
 
 Goal: after a review, the agent prepares the application and the user presses Submit.

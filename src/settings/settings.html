@@ -14,7 +14,7 @@
         <div id="unlock-host" hidden></div>
         <form id="setup-form" hidden novalidate>
           <h2>Create your passphrase</h2>
-          <p class="note">Parakh locks your resume, profile, saved jobs and OpenAI key with this passphrase. Only this computer holds them.</p>
+          <p class="note">Parakh locks your resume, profile and saved jobs with this passphrase. Only this computer stores them.</p>
           <label for="setup-pass">Passphrase (at least 10 characters)</label>
           <input id="setup-pass" type="password" autocomplete="new-password" />
           <p class="note">A few random words joined together works well.</p>
@@ -48,20 +48,11 @@
         </form>
       </details>
 
-      <section aria-labelledby="key-h">
-        <h2 id="key-h">OpenAI key</h2>
-        <div class="row">
-          <label for="key" class="sr-only">OpenAI key</label>
-          <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." />
-          <button id="key-save" type="button">Save key</button>
-        </div>
-        <p id="key-status" class="note" role="status"></p>
-        <p><button id="key-remove" type="button" class="link">Remove key</button></p>
+      <section aria-labelledby="server-h">
+        <h2 id="server-h">Review server</h2>
         <p class="note">
-          Your OpenAI key stays in this browser, encrypted with your passphrase. Parakh has no server and never sees the key or your passphrase. The extension uses the key only to send your review requests to OpenAI when you click. If you forget the passphrase, Parakh cannot recover your data and you can only reset it. You can remove the key at any time.
+          Reviews run on the Parakh server, which you start on this computer. Your resume and saved jobs are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to OpenAI using the key in its .env file. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
         </p>
-        <p><button id="allow" type="button">Allow Parakh to contact OpenAI</button></p>
-        <p id="allow-status" class="note" role="status"></p>
       </section>
 
       <form id="profile-form" novalidate>

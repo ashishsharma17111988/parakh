@@ -27,7 +27,7 @@ test("popup loads and the background worker answers", async () => {
   await page.reload();
   await expect(page.getByRole("button", { name: "Review this job" })).toBeVisible();
   await page.getByRole("button", { name: "Review this job" }).click();
-  await expect(page.getByText("No OpenAI key is saved. Add one in Parakh settings.")).toBeVisible();
+  await expect(page.getByText("No resume is saved yet. Add it in Parakh settings.")).toBeVisible();
 
   await settings.getByRole("button", { name: "Lock now" }).click();
   await page.reload();

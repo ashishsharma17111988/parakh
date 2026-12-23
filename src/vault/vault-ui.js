@@ -35,7 +35,7 @@ export function renderUnlockForm({ host, vault, onUnlocked, onReset = null }) {
   if (onReset) {
     const reset = el("button", "Forgot it? Reset Parakh", { type: "button", class: "link" });
     reset.addEventListener("click", async () => {
-      if (!confirm("Reset Parakh? This erases your saved resume, profile, saved jobs and OpenAI key. It cannot be undone.")) return;
+      if (!confirm("Reset Parakh? This erases your saved resume, profile and saved jobs. It cannot be undone.")) return;
       await vault.reset();
       onReset();
     });

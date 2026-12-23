@@ -2,8 +2,6 @@
 
 The agent behind the Parakh extension, in Python. The extension sends a job page and a profile, this server runs the loop (model call, tool, model call) and the extension asks for the result. It has its own dependencies and tests and imports nothing from the extension, so this folder can become its own repository.
 
-The extension does not use it yet. That is the next change.
-
 ## Run it
 
 Needs Python 3.11 or later. In Windows PowerShell, from this folder:
@@ -21,7 +19,7 @@ Put your OpenAI key in `.env`, then:
 uvicorn parakh.main:app
 ```
 
-It listens on `http://127.0.0.1:8000`. Tests: `pytest`.
+It listens on `http://127.0.0.1:8000`, where the extension looks for it. Keep the window open while you use Parakh. Tests: `pytest`.
 
 ## Debug it
 
@@ -43,7 +41,7 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 | `GET /reviews/{id}` | `{"id", "status", "events", "match", "error"}`. Status is queued, running, done, error, step_limit or cancelled |
 | `DELETE /reviews/{id}` | Cancels it |
 
-`events` lists what happened so far: `model`, `tool_call`, `tool_result`, `final`, `error`, `step_limit`. `preferences` holds `locations`, `workModes` and `noticePeriodDays`. With the server running, `/docs` shows the request shapes.
+`events` lists what happened so far: `model`, `tool_call`, `tool_result`, `final`, `error`, `step_limit`. `preferences` holds `locations`, `workModes` and `noticePeriodDays`. With the server running, `/docs` shows the request shapes. `../contract/review-example.json` is one full answer.
 
 ## How it is put together
 

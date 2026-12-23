@@ -1,4 +1,4 @@
-// Turns the loop's events into the small record the popup draws. Pure: each
+// Turns the agent's events into the small record the popup draws. Pure: each
 // function returns a new record. Page text and resume text are left out, since
 // the record outlives the run and the popup does not need them.
 
@@ -30,7 +30,6 @@ const SUMMARIES = {
   match_skills: (data) => `Score ${data.score}: ${data.matched.length} matched, ${data.missing.length} missing, ${data.unverified.length} not verified`,
   calculate_experience: (data) => `${plural(data.years, "year")} of experience`,
   check_dealbreakers: ({ results }) => `${countOf(results, "pass")} met, ${countOf(results, "fail")} not met, ${results.length - countOf(results, "pass") - countOf(results, "fail")} not checked`,
-  save_application: ({ saved }) => `Saved ${saved.title} at ${saved.company}`,
 };
 
 const summaryOf = (name, result) => (result.ok ? (SUMMARIES[name]?.(result.data) ?? "Done") : result.error);
