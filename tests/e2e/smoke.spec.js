@@ -36,3 +36,10 @@ test("popup loads and the background worker answers", async () => {
   await page.getByRole("button", { name: "Unlock" }).click();
   await expect(page.getByRole("button", { name: "Review this job" })).toBeVisible();
 });
+
+test("chrome is given the job pages on which to light the icon", async () => {
+  const worker = extension.context.serviceWorkers()[0];
+  const rules = () => worker.evaluate(() => new Promise((done) => chrome.declarativeContent.onPageChanged.getRules(undefined, done)));
+  await expect.poll(async () => (await rules()).length).toBe(1);
+  expect((await rules())[0].conditions.length).toBeGreaterThan(5);
+});
