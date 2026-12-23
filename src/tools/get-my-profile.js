@@ -1,9 +1,9 @@
-import { MAX_RESUME_CHARS, NO_PROFILE_ERROR, readProfile } from "./profile.js";
+import { MAX_LINKEDIN_CHARS, MAX_RESUME_CHARS, NO_PROFILE_ERROR, readProfile } from "./profile.js";
 
 export const descriptor = {
   name: "get_my_profile",
   description:
-    "Read the user's saved resume text, skills list and job preferences (locations, work modes, notice period). Call this to know what the user can do. It takes no arguments.",
+    "Read the user's saved resume text, LinkedIn profile text (if they saved it), skills list and job preferences (locations, work modes, notice period). Call this to know what the user can do. It takes no arguments.",
   parameters: { type: "object", properties: {}, additionalProperties: false },
 };
 
@@ -19,6 +19,7 @@ export function createGetMyProfileTool({ storage }) {
         data: {
           resumeText: truncated ? profile.resumeText.slice(0, MAX_RESUME_CHARS) : profile.resumeText,
           resumeTruncated: truncated,
+          linkedinText: profile.linkedinText.slice(0, MAX_LINKEDIN_CHARS),
           skills: profile.skills,
           preferences: profile.preferences,
         },

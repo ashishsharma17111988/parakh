@@ -50,7 +50,7 @@ export const descriptor = {
 function profileMatch(skill, profile, resumeNorm) {
   const { key } = canonicalSkill(skill);
   if (profile.skills.some((own) => canonicalSkill(own).key === key)) return "profile skills";
-  if (searchableForms(skill).some((form) => containsTerm(resumeNorm, form))) return "resume text";
+  if (searchableForms(skill).some((form) => containsTerm(resumeNorm, form))) return "resume or profile text";
   return null;
 }
 
@@ -93,7 +93,7 @@ export function createMatchSkillsTool({ storage, runState }) {
       const profile = await readProfile(storage);
       if (!profile) return fail(NO_PROFILE_ERROR);
 
-      const resumeNorm = textNorm(profile.resumeText);
+      const resumeNorm = textNorm(`${profile.resumeText}\n${profile.linkedinText}`);
       const checked = dedupe(skills).map((item) => classify(item, pageText, profile, resumeNorm));
       const counted = checked.filter((item) => item.status !== "unverified");
       const unverified = checked.filter((item) => item.status === "unverified");

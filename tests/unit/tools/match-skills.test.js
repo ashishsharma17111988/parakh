@@ -28,7 +28,7 @@ test("scores verified skills by weight and records the match", async () => {
 test("a skill found only in resume text counts, via resume text", async () => {
   const { tool } = make({ page: "Must know PostgreSQL well and databases." });
   const r = await tool.run({ skills: [{ skill: "Postgres", evidence: "Must know PostgreSQL well" }] });
-  assert.equal(r.data.matched[0].via, "resume text");
+  assert.equal(r.data.matched[0].via, "resume or profile text");
 });
 
 test("a quote that is not in the page is unverified and not scored", async () => {
@@ -66,4 +66,11 @@ test("errors are helpful", async () => {
   const none = await make().tool.run({ skills: [{ skill: "Rust", evidence: "nothing like this here" }] });
   assert.equal(none.ok, false);
   assert.match(none.error, /exact words/);
+});
+
+test("skills found only in the LinkedIn text count too", async () => {
+  const profile = { ...sampleProfile, resumeText: "Backend engineer.", linkedinText: "Skills: Kubernetes, Terraform" };
+  const { tool } = make({ profile, page: "Experience with Kubernetes is needed for this role." });
+  const r = await tool.run({ skills: [{ skill: "Kubernetes", evidence: "Experience with Kubernetes is needed" }] });
+  assert.equal(r.data.matched[0].via, "resume or profile text");
 });

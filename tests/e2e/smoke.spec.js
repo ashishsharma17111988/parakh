@@ -10,7 +10,7 @@ let userDataDir;
 test.beforeAll(async () => {
   userDataDir = mkdtempSync(join(tmpdir(), "parakh-"));
   context = await chromium.launchPersistentContext(userDataDir, {
-    channel: "chromium",
+    channel: "chromium", executablePath: process.env.PARAKH_CHROME || undefined,
     headless: true,
     args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
   });

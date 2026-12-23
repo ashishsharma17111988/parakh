@@ -4,16 +4,20 @@
   "private": true,
   "type": "module",
   "description": "Chrome extension that checks how well a job posting matches your resume.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "node --test \"tests/unit/**/*.test.js\" \"tests/static/**/*.test.js\"",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs",
+    "vendor:pdfjs": "node scripts/vendor-pdfjs.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
     "@playwright/test": "^1.49.0",
-    "eslint": "^9.0.0"
+    "eslint": "^9.0.0",
+    "pdfjs-dist": "^5.7.284"
   }
 }

@@ -3,6 +3,7 @@
 
 export const PROFILE_KEY = "profile";
 export const MAX_RESUME_CHARS = 20000;
+export const MAX_LINKEDIN_CHARS = 20000;
 
 const clean = (list) =>
   Array.isArray(list)
@@ -12,13 +13,17 @@ const clean = (list) =>
 export function normalizeProfile(raw) {
   if (raw === null || typeof raw !== "object") return null;
   const resumeText = typeof raw.resumeText === "string" ? raw.resumeText.trim() : "";
+  const linkedinText = typeof raw.linkedinText === "string" ? raw.linkedinText.trim().slice(0, MAX_LINKEDIN_CHARS) : "";
+  const linkedinUrl = typeof raw.linkedinUrl === "string" ? raw.linkedinUrl.trim() : "";
   const skills = clean(raw.skills);
-  if (resumeText === "" && skills.length === 0) return null;
+  if (resumeText === "" && linkedinText === "" && skills.length === 0) return null;
 
   const prefs = raw.preferences ?? {};
   const notice = prefs.noticePeriodDays;
   return {
     resumeText,
+    linkedinText,
+    linkedinUrl,
     skills,
     preferences: {
       locations: clean(prefs.locations),
