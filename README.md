@@ -2,7 +2,7 @@
 
 A Chrome extension that checks how well a job posting matches your resume. Open a job page, click the extension, and an agent reads the page, reads your saved profile, compares skills, works out your years of experience and gives a rating with the reasons.
 
-Status: planning. No code yet. See `docs/plan.md`.
+Status: early development, iteration 1 of 8. See `docs/plan.md`.
 
 ## How it works
 
@@ -18,7 +18,7 @@ Details are in `docs/architecture.md`.
 
 ## Privacy
 
-Your resume, skills and saved reviews stay in the extension's local storage. Chrome does not encrypt that storage, so anyone with access to your browser profile could read it. Your OpenAI key is stored the same way. When you run a review, the page text and the parts of your profile the agent asks for are sent to OpenAI.
+Your resume, skills and saved reviews stay in the extension's local storage. Chrome does not encrypt that storage, so anyone with access to your browser profile could read it. Your OpenAI key is stored the same way. Parakh has no server and never sees the key. The extension uses it only to send your requests to OpenAI when you click. When you run a review, the page text and the parts of your profile the agent asks for are sent to OpenAI.
 
 ## Development
 
