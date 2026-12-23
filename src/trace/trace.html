@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parakh review trace</title>
+    <link rel="stylesheet" href="../settings/settings.css" />
+    <link rel="stylesheet" href="trace.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Review trace</h1>
+      <p class="note">Every model call, tool call and tool result of the latest review, for checking how a rating was made. It updates while a review runs and is gone when you close the browser.</p>
+      <p id="status" role="status"></p>
+      <ol id="steps"></ol>
+    </main>
+    <script type="module" src="trace.js"></script>
+  </body>
+</html>

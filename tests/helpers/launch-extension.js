@@ -29,6 +29,7 @@ export async function launchExtension({ hostPermissions } = {}) {
     context,
     popupUrl: `${base}/popup/popup.html`,
     settingsUrl: `${base}/settings/settings.html`,
+    traceUrl: `${base}/trace/trace.html`,
     async close() {
       await context.close();
       rmSync(workDir, { recursive: true, force: true });

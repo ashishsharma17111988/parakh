@@ -12,7 +12,7 @@ popup (UI)  <-messages->  service worker  --fetch-->  OpenAI chat API
                                           +-- scripting.executeScript on the active tab
 ```
 
-The popup only shows state. It sends three messages about a review: start, cancel, and get the current one. The service worker owns the loop. After every step the worker writes the run record to session storage, and the popup redraws when that record changes. If the popup closes mid run, the worker keeps going, so reopening the popup shows the steps so far.
+The popup only shows state. It sends three messages about a review: start, cancel, and get the current one. The service worker owns the loop. After every step the worker writes the run record to session storage, and the popup redraws when that record changes. If the popup closes mid run, the worker keeps going, so reopening the popup shows the review still running or its rating.
 
 ## The agent loop
 
@@ -96,11 +96,11 @@ No content scripts that run in the background. No broad host permissions.
 | No API key | Popup explains and links to settings |
 | Host permission refused | Run does not start, popup says why |
 | OpenAI 401 or 429 | Run stops with a plain message, no retry on 401, one retry on 429 |
-| Timeout | Run stops, steps so far stay visible |
+| Timeout | Run stops with a message, steps so far stay in the trace |
 | Page has no readable text | `get_job_page` returns an error telling the model to ask the user to open the job page |
-| User cancels | The request under way is stopped, later events are ignored, steps so far stay visible |
+| User cancels | The request under way is stopped, later events are ignored, steps so far stay in the trace |
 | Chrome stops the worker mid run | The next popup marks the review as interrupted and offers to start again |
-| Step cap reached | Run ends with status `step_limit`, shown in the popup |
+| Step cap reached | Run ends with status `step_limit`, and the popup says the review stopped |
 
 ## Run state
 
@@ -110,8 +110,9 @@ No content scripts that run in the background. No broad host permissions.
 
 - `src/background/run-controller.js` owns the current review: one at a time, start, cancel, and the record in session storage. It checks that a key, the OpenAI permission and a profile exist (`ready-check.js`), then reads the page at once, so the review is about the page the user clicked on even if they switch tabs. `get_job_page` hands that text to the model.
 - `src/agent/run-view.js` turns loop events into the record the popup draws. Page, resume and LinkedIn text are replaced by their length. The score, skills and requirements in the card come from tool results. The model's text appears under its own heading and cannot change them (ADR 0004).
-- `src/popup/review-view.js` draws the record, and `popup.js` handles the buttons. `src/ui/dom.js` is the shared way to build elements from text.
-- Paste mode sends the pasted text with the start message, and it takes the place of the page.
+- The popup shows the rating only (`src/popup/review-view.js` draws the card, `popup.js` handles the buttons). The steps are for tracing, so they live on their own page, `src/trace/`, linked at the bottom of settings. It reads the same record and updates while a review runs.
+- `src/ui/dom.js` is the shared way to build elements from text.
+- The popup reads the open page. Only when that fails does it show a box for pasting the job text, which then takes the place of the page.
 - ADR 0009 covers the model, the time limit per call and keeping the worker alive.
 
 ## Tools built so far

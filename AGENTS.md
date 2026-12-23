@@ -14,7 +14,7 @@ It is also a course assignment: a simple agentic AI plugin. The assignment rules
 
 Product context is in `docs/product.md`.
 
-A loop calls the OpenAI chat API with tool definitions. When the model asks for a tool, the extension runs it, appends the result to the message history, and calls the model again with the full history. It stops when the model returns a final answer or hits the step cap. Every step is shown in the popup: model message, tool call, tool result. Details in `docs/architecture.md`.
+A loop calls the OpenAI chat API with tool definitions. When the model asks for a tool, the extension runs it, appends the result to the message history, and calls the model again with the full history. It stops when the model returns a final answer or hits the step cap. Every step is kept in a trace page linked from settings: model message, tool call, tool result. The popup shows only the rating. Details in `docs/architecture.md`.
 
 ## Tools
 
@@ -47,7 +47,8 @@ src/
   tools/        one file per tool, each a pure function plus a descriptor
   ports/        thin adapters: openai client, storage, page reader, clock
   background/   service worker wiring only
-  popup/        UI: DOM built with text nodes, no innerHTML
+  popup/        the rating people see: DOM built with text nodes, no innerHTML
+  trace/        every step of the latest review, for checking and for the demo
 tests/
   unit/         mirrors src/
   e2e/          Playwright, OpenAI mocked at the network layer

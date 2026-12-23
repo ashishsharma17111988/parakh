@@ -6,7 +6,7 @@ Status: in development, iteration 5 of 8. The review works end to end. The track
 
 ## How it works
 
-The extension runs a loop. It asks the OpenAI model what to do, runs the tool the model picks, adds the result to the conversation and asks again. Every step is shown in the popup, so you can see the reasoning chain. The match score is computed by code, not by the model.
+The extension runs a loop. It asks the OpenAI model what to do, runs the tool the model picks, adds the result to the conversation and asks again. The popup shows the rating. Every step behind it is on the review trace page, linked at the bottom of settings. The match score is computed by code, not by the model.
 
 Details are in `docs/architecture.md`.
 
@@ -24,7 +24,7 @@ Your resume, LinkedIn text, skills, saved reviews and OpenAI key stay on this co
 
 1. Open `chrome://extensions`, turn on Developer mode, choose Load unpacked and pick the `src` folder. It needs Chrome 116 or later.
 2. Open Parakh settings. Create a passphrase, save your OpenAI key, press Allow Parakh to contact OpenAI, and save your resume.
-3. Open a job page, click the Parakh icon and press Review this job. If the page cannot be read, paste the job text instead.
+3. Open a job page, click the Parakh icon and press Review this job. If the page cannot be read, Parakh asks you to paste the job text.
 
 ## Development
 

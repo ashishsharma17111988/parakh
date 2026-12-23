@@ -18,9 +18,8 @@
       <div id="review" hidden>
         <form id="start-form" novalidate>
           <button id="start" type="submit">Review this job</button>
-          <button id="paste-toggle" type="button" class="link" aria-expanded="false" aria-controls="paste-box">Paste the job text instead</button>
           <div id="paste-box" hidden>
-            <label for="paste-text">Job text</label>
+            <label for="paste-text">Paste the job text here</label>
             <textarea id="paste-text" rows="6"></textarea>
           </div>
         </form>
@@ -32,10 +31,6 @@
           <button id="cancel" type="button" hidden>Cancel</button>
         </div>
         <section id="card" aria-label="Rating" hidden></section>
-        <section id="chain" aria-labelledby="chain-h" hidden>
-          <h2 id="chain-h">How the agent worked</h2>
-          <ol id="steps"></ol>
-        </section>
       </div>
     </main>
     <script type="module" src="popup.js"></script>

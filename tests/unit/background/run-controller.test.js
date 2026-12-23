@@ -74,7 +74,7 @@ test("only one review runs at a time, even on a double click", async () => {
 test("a failed check or an unreadable page starts nothing, and the next start works", async () => {
   let ready = { ok: false, error: "No key" };
   const { runs, store, seen } = setup({ checkReady: async () => ready });
-  assert.deepEqual(await runs.start({}), ready);
+  assert.deepEqual(await runs.start({}), ready, "a missing key does not offer the paste box");
   assert.equal(store.data.run, undefined);
   ready = { ok: true };
   assert.deepEqual(await runs.start({}), { ok: true });
@@ -82,7 +82,9 @@ test("a failed check or an unreadable page starts nothing, and the next start wo
   assert.equal(seen.pages.length, 1);
 
   const unreadable = { ok: false, error: "Cannot read" };
-  assert.deepEqual(await setup({ readPage: async () => unreadable }).runs.start({}), unreadable);
+  assert.deepEqual(await setup({ readPage: async () => unreadable }).runs.start({}), { ...unreadable, offerPaste: true });
+  const empty = { ok: true, data: { title: "Job", url: "", text: "Loading" } };
+  assert.equal((await setup({ readPage: async () => empty }).runs.start({})).offerPaste, true);
 });
 
 test("a locked vault is passed on and does not block the next start", async () => {

@@ -54,7 +54,7 @@ Done when: a manual run against a real job page returns page text, and the clien
 
 ## 5. Popup and end to end
 
-Status: in review. Saving a reviewed job from the popup comes with the tracker in iteration 6.
+Status: in review. After the first look, the owner moved the steps out of the popup to a trace page linked from settings, and the paste box now shows only when the page cannot be read. Saving a reviewed job from the popup comes with the tracker in iteration 6.
 
 Goal: the full demo path.
 Includes: popup that shows each step live (model message, tool call, tool result), final rating card, cancel button, state restored if the popup is reopened.

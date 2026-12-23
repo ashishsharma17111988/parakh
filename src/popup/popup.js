@@ -7,7 +7,7 @@ import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { el } from "../ui/dom.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
-import { renderCard, renderSteps, statusText } from "./review-view.js";
+import { renderCard, statusText } from "./review-view.js";
 
 const { vault } = createProtectedStorage(chrome);
 const $ = (id) => document.getElementById(id);
@@ -26,13 +26,11 @@ function draw(run) {
   const running = run?.status === "running";
   $("start-form").hidden = running;
   $("cancel").hidden = !running;
-  $("chain").hidden = !run;
   $("card").hidden = !run;
   if (!run) return;
   $("start").textContent = "Review this job again";
   if ($("status").textContent !== statusText(run)) say(statusText(run));
   renderCard($("card"), run);
-  renderSteps($("steps"), run.steps);
 }
 
 // Shows the passphrase screen when needed. Returns true once Parakh is unlocked.
@@ -55,21 +53,17 @@ async function onLinkedInProfile() {
   return parseLinkedInUrl(tab?.url ?? "") !== null;
 }
 
+// The box appears only after Parakh failed to read the open page.
 $("start-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const pasting = !$("paste-box").hidden;
+  const pastedText = $("paste-text").value;
   $("start").disabled = true;
-  const reply = await send({ action: "start_run", ...(pasting && { pastedText: $("paste-text").value }) });
+  const reply = await send({ action: "start_run", ...(pastedText && { pastedText }) });
   $("start").disabled = false;
   if (!reply.ok) say(reply.error);
-});
-
-$("paste-toggle").addEventListener("click", () => {
-  const open = $("paste-box").hidden;
-  $("paste-box").hidden = !open;
-  $("paste-toggle").setAttribute("aria-expanded", String(open));
-  $("paste-toggle").textContent = open ? "Read the open page instead" : "Paste the job text instead";
-  if (open) $("paste-text").focus();
+  if (reply.ok) $("paste-text").value = "";
+  if (reply.ok || reply.offerPaste) $("paste-box").hidden = reply.ok;
+  if (reply.offerPaste) $("paste-text").focus();
 });
 
 $("cancel").addEventListener("click", () => send({ action: "cancel_run" }));
