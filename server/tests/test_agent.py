@@ -1,0 +1,71 @@
+import asyncio
+import json
+
+from parakh.config import Settings
+from parakh.debug import main
+from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE, SAMPLE_SCORE, ScriptedLlm, call_tool, sample_replies
+from parakh.review import run_review
+
+
+def review(replies, **changes):
+    llm, events = ScriptedLlm(replies), []
+    result = asyncio.run(run_review(page=SAMPLE_PAGE, profile=changes.get("profile", SAMPLE_PROFILE), llm=llm, on_step=events.append))
+    return llm, result, events
+
+
+def results_of(events):
+    return {event["name"]: event["result"] for event in events if event["type"] == "tool_result"}
+
+
+def test_every_model_call_carries_the_whole_history():
+    llm, result, _ = review(sample_replies())
+    assert [len(call) for call in llm.calls] == [2, 4, 6, 8, 10, 12]
+    for earlier, later in zip(llm.calls, llm.calls[1:]):
+        assert later[: len(earlier)] == earlier
+    assert result["status"] == "done"
+
+
+def test_the_score_comes_from_code_not_the_model():
+    _, result, events = review(sample_replies())
+    assert result["match"] == {"score": SAMPLE_SCORE, "matched": 1, "missing": 2}
+    data = results_of(events)["match_skills"]["data"]
+    assert data["unverified"][0]["skill"] == "Rust"
+    assert data["posting"] == {"title": "Senior Backend Engineer", "company": "Acme"}
+    checks = results_of(events)["check_dealbreakers"]["data"]["results"]
+    assert [item["status"] for item in checks] == ["pass", "fail"]
+
+
+def test_bad_tool_calls_come_back_as_errors_the_model_can_read():
+    replies = [
+        call_tool("delete_everything", {}),
+        call_tool("match_skills", {"skills": []}),
+        call_tool("check_dealbreakers", {}),
+        {"role": "assistant", "content": "done"},
+    ]
+    llm, result, _ = review(replies)
+    errors = [json.loads(message["content"])["error"] for message in llm.calls[-1] if message["role"] == "tool"]
+    assert "Unknown tool" in errors[0]
+    assert "Invalid arguments" in errors[1]
+    assert "at least one" in errors[2]
+    assert result["status"] == "done"
+
+
+def test_the_loop_stops_at_the_step_limit():
+    llm, result, _ = review([call_tool("get_job_page", {})] * 20)
+    assert result["status"] == "step_limit"
+    assert len(llm.calls) == 8
+
+
+def test_experience_merges_overlaps_and_a_missing_profile_is_explained():
+    roles = {"roles": [{"start": "2018-01", "end": "2019-12"}, {"start": "2019-06", "end": "2020-12"}]}
+    replies = [call_tool("calculate_experience", roles), call_tool("get_my_profile", {}), {"role": "assistant", "content": "done"}]
+    _, _, events = review(replies, profile={})
+    assert results_of(events)["calculate_experience"]["data"]["years"] == 3
+    assert "settings" in results_of(events)["get_my_profile"]["error"]
+
+
+def test_the_debug_runner_prints_each_call(capsys):
+    assert asyncio.run(main(["--fake"], Settings())) == 0
+    out = capsys.readouterr().out
+    assert "Model call 6: sending 12 messages" in out
+    assert f"popup would show): {SAMPLE_SCORE}" in out

@@ -8,7 +8,7 @@ Status: in development, iteration 6 of 8. The review and the job tracker work. R
 
 The extension runs a loop. It asks the OpenAI model what to do, runs the tool the model picks, adds the result to the conversation and asks again. The popup shows the rating. Every step behind it is on the review trace page, linked at the bottom of settings. The match score is computed by code, not by the model.
 
-Details are in `docs/architecture.md`.
+Details are in `docs/architecture.md`. A Python version of the agent is in `server/`; the extension is not connected to it yet.
 
 ## What it will not do
 

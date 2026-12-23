@@ -53,6 +53,7 @@ src/
 tests/
   unit/         mirrors src/
   e2e/          Playwright, OpenAI mocked at the network layer
+server/         the agent in Python (FastAPI), not yet used by the extension, see server/README.md
 docs/           architecture, decisions (ADRs), testing, plan
 ```
 

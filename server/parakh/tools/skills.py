@@ -1,0 +1,60 @@
+"""Skill names differ between a job post and a resume ("JS", "JavaScript"). Each
+group lists names that mean the same thing. The first name is the one we show.
+"go" and ".net" are left out on purpose because they collide with common words."""
+
+import re
+
+from .text import text_norm
+
+GROUPS = [
+    ["javascript", "js", "ecmascript", "es6"],
+    ["typescript", "ts"],
+    ["node.js", "node", "nodejs"],
+    ["react", "reactjs", "react.js"],
+    ["vue", "vuejs", "vue.js"],
+    ["next.js", "nextjs"],
+    ["express", "express.js", "expressjs"],
+    ["c#", "csharp", "c sharp"],
+    ["c++", "cpp"],
+    ["golang", "go lang"],
+    ["postgresql", "postgres", "psql"],
+    ["mongodb", "mongo"],
+    ["sql", "structured query language"],
+    ["html", "html5"],
+    ["css", "css3"],
+    ["kubernetes", "k8s"],
+    ["amazon web services", "aws"],
+    ["google cloud platform", "gcp", "google cloud"],
+    ["microsoft azure", "azure"],
+    ["machine learning", "ml"],
+    ["natural language processing", "nlp"],
+    ["large language models", "llm", "llms"],
+    ["ci/cd", "cicd", "ci cd", "continuous integration"],
+    ["rest api", "rest", "restful", "restful api", "rest apis", "restful apis"],
+    ["scikit-learn", "sklearn", "scikit learn"],
+    ["power bi", "powerbi"],
+]
+
+def _squash(name):
+    return re.sub(r"[^a-z0-9+#]+", "", str(name).lower())
+
+
+_GROUP_BY_KEY = {_squash(name): group for group in GROUPS for name in group}
+
+
+def canonical_skill(name):
+    """Returns (stable key, display label, every name for the skill)."""
+    group = _GROUP_BY_KEY.get(_squash(name))
+    if group:
+        return _squash(group[0]), group[0], group
+    label = str(name).strip()
+    return _squash(label), label, [label]
+
+
+def skill_forms(name):
+    return [text_norm(form) for form in canonical_skill(name)[2]]
+
+
+def searchable_forms(name):
+    """Very short forms such as "js" are skipped: they appear inside other words."""
+    return [form for form in skill_forms(name) if len(form) >= 3 or re.search(r"[+#]", form)]

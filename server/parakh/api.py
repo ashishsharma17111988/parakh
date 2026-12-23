@@ -1,0 +1,72 @@
+"""The HTTP API the extension talks to. It is the only thing the two share, and
+README.md describes it. It is meant for this computer only."""
+
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .jobs import Jobs, QueueFull
+from .review import run_review
+
+
+class Page(BaseModel):
+    title: str = Field("", max_length=500)
+    url: str = Field("", max_length=2000)
+    text: str = Field(min_length=1, max_length=100_000)
+
+
+class ReviewRequest(BaseModel):
+    page: Page
+    profile: dict
+
+
+def _only_the_extension(request: Request):
+    """A web page you visit can also reach 127.0.0.1. Browsers name the sender
+    in Origin, so anything that is not an extension or a local tool is refused."""
+    origin = request.headers.get("origin")
+    if origin is not None and not origin.startswith("chrome-extension://"):
+        raise HTTPException(403, "Only the Parakh extension may call this server.")
+
+
+def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):
+    """llm_factory() gives the model for one review."""
+
+    async def run(page, profile, on_step):
+        return await run_review(page=page, profile=profile, llm=llm_factory(), on_step=on_step)
+
+    jobs = Jobs(run, store=store, queue=queue, workers=workers, clock=clock)
+
+    @asynccontextmanager
+    async def lifespan(_app):
+        jobs.start()
+        yield
+        await jobs.stop()
+
+    app = FastAPI(title="Parakh", lifespan=lifespan, dependencies=[Depends(_only_the_extension)])
+    # A hostile site can point its own name at 127.0.0.1. Its Host header gives it away.
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    @app.post("/reviews", status_code=202)
+    async def add_review(body: ReviewRequest):
+        try:
+            return {"id": jobs.add(body.page.model_dump(), body.profile)}
+        except QueueFull:
+            raise HTTPException(429, "Too many reviews are waiting. Try again in a minute.") from None
+
+    @app.get("/reviews/{job_id}")
+    async def get_review(job_id: str):
+        job = jobs.get(job_id)
+        if job is None:
+            raise HTTPException(404, "No such review. It may be older than ten minutes, or the server restarted.")
+        return job
+
+    @app.delete("/reviews/{job_id}")
+    async def cancel_review(job_id: str):
+        if not jobs.cancel(job_id):
+            raise HTTPException(404, "No review is running with that id.")
+        return {"status": "cancelled"}
+
+    return app
