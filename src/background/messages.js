@@ -1,24 +1,32 @@
-// Pure message handling for the service worker. The worker wires this to
+// Message handling for the service worker. The worker wires this to
 // chrome.runtime.onMessage; keeping the rules here makes them unit testable.
+// Every message is checked for sender and action before anything runs.
 
-export const ACTIONS = Object.freeze({ PING: "ping" });
+export const ACTIONS = Object.freeze({
+  PING: "ping",
+  KEY_STATUS: "key_status",
+  SAVE_KEY: "save_key",
+  REMOVE_KEY: "remove_key",
+});
 
 const allowedList = Object.values(ACTIONS).join(", ");
+const fail = (error) => ({ ok: false, error });
 
-export function handleMessage(message, sender, selfId) {
-  if (!sender || sender.id !== selfId) {
-    return { ok: false, error: "Message rejected: it did not come from this extension." };
-  }
+export async function handleMessage(message, sender, selfId, { keyStore }) {
+  if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
-    return { ok: false, error: `Message must be an object with an action field. Allowed actions: ${allowedList}.` };
+    return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
   }
   switch (message.action) {
     case ACTIONS.PING:
       return { ok: true, data: { pong: true } };
+    case ACTIONS.KEY_STATUS:
+      return { ok: true, data: { saved: await keyStore.isSaved() } };
+    case ACTIONS.SAVE_KEY:
+      return keyStore.save(message.key);
+    case ACTIONS.REMOVE_KEY:
+      return keyStore.remove();
     default:
-      return {
-        ok: false,
-        error: `Unknown action "${String(message.action).slice(0, 40)}". Allowed actions: ${allowedList}.`,
-      };
+      return fail(`Unknown action "${String(message.action).slice(0, 40)}". Allowed actions: ${allowedList}.`);
   }
 }

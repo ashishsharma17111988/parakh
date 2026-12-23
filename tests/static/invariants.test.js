@@ -32,6 +32,16 @@ test("only src/ports/openai.js may make network calls", () => {
   assert.deepEqual(hits, []);
 });
 
+test("the api key is only touched by the key store", () => {
+  const hits = srcScripts.filter((f) => /["']apiKey["']/.test(read(f))).map(rel);
+  assert.deepEqual(hits, ["src/background/key-store.js"]);
+});
+
+test("the OpenAI address appears only in the OpenAI port", () => {
+  const hits = srcScripts.filter((f) => /api\.openai\.com/.test(read(f))).map(rel);
+  assert.deepEqual(hits, ["src/ports/openai.js"]);
+});
+
 test("permissions match the allow list (change them only with an ADR)", () => {
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual([...manifest.permissions].sort(), ["activeTab", "scripting", "storage"]);

@@ -108,3 +108,9 @@ No content scripts that run in the background. No broad host permissions.
 ## Tools built so far
 
 `get_my_profile`, `match_skills`, `check_dealbreakers`, `calculate_experience` and `save_application` live in `src/tools/`, one file each, built by factories that receive only the dependencies they use. `get_job_page` and `fill_application_form` arrive in iterations 4 and 7. Shared helpers: `text.js` (normalising and quote checks), `skills.js` (alias table), `places.js` (city aliases), `profile.js` (the saved profile shape).
+
+## Ports and the API key
+
+- `src/ports/openai.js` is the only code that calls the network. One call per model turn, a timeout per call, and one retry when OpenAI answers 429 (waiting for its `retry-after`, capped at 10 seconds). Errors are mapped from the status code to plain messages. The response body is never copied into an error because OpenAI can echo part of a key there.
+- `src/ports/page-reader.js` reads the active tab with `chrome.scripting.executeScript` and `src/ports/extract-page.js`, which prefers `main`, `article` or `[role=main]` and falls back to the body. It only works after the user opened Parakh on that tab (`activeTab`). Paste mode will swap this reader for one that returns the pasted text, so `get_job_page` does not change.
+- `src/background/key-store.js` is the only code that touches the `apiKey` storage entry (a static test enforces it). The settings page can only ask whether a key is saved, save one, or remove one, through messages. The key is never sent back to a page.

@@ -11,10 +11,8 @@ const deps = () => ({
   runState: createRunState(),
   clock: { now: () => new Date("2026-06-01T00:00:00Z") },
   newId: () => "id",
+  readPage: async () => ({ ok: true, data: { title: "Job", url: "https://x.example/1", text: jobText } }),
 });
-
-// get_job_page arrives in iteration 4.
-const PENDING = ["get_job_page"];
 
 test("every descriptor has names, descriptions and described properties", () => {
   for (const { descriptor } of createTools(deps())) {
@@ -32,15 +30,15 @@ test("every descriptor has names, descriptions and described properties", () => 
 });
 
 test("tools named in the system prompt exist", () => {
-  const names = new Set([...createTools(deps()).map((t) => t.descriptor.name), ...PENDING]);
+  const names = new Set(createTools(deps()).map((t) => t.descriptor.name));
   const named = buildSystemPrompt().match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? [];
   for (const name of named) assert.ok(names.has(name), name);
 });
 
 test("the registry runs a full review flow through the real tools", async () => {
   const d = deps();
-  d.runState.setPageText(jobText);
   const registry = createRegistry(createTools(d));
+  assert.equal((await registry.run("get_job_page", "{}")).ok, true);
   const exp = await registry.run("calculate_experience", JSON.stringify({ roles: [{ start: "2018-01", end: "2025-12" }] }));
   assert.equal(exp.ok, true);
   const match = await registry.run("match_skills", JSON.stringify({ skills: [{ skill: "Node.js", evidence: "Strong Node.js and TypeScript required" }] }));

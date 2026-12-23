@@ -1,41 +1,65 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ACTIONS, handleMessage } from "../../../src/background/messages.js";
+import { createKeyStore } from "../../../src/background/key-store.js";
+import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const self = "abc123";
+const KEY = "sk-proj-abcdefghijklmnopqrstuvwxyz";
+const deps = () => ({ keyStore: createKeyStore(memoryStorage()) });
 
-test("ping from this extension answers pong", () => {
-  const reply = handleMessage({ action: ACTIONS.PING }, { id: self }, self);
+test("ping from this extension answers pong", async () => {
+  const reply = await handleMessage({ action: ACTIONS.PING }, { id: self }, self, deps());
   assert.deepEqual(reply, { ok: true, data: { pong: true } });
 });
 
-test("a message from another extension is rejected", () => {
-  const reply = handleMessage({ action: ACTIONS.PING }, { id: "other" }, self);
+test("a message from another extension is rejected", async () => {
+  const reply = await handleMessage({ action: ACTIONS.PING }, { id: "other" }, self, deps());
   assert.equal(reply.ok, false);
   assert.match(reply.error, /did not come from this extension/);
 });
 
-test("a message with no sender is rejected", () => {
-  const reply = handleMessage({ action: ACTIONS.PING }, undefined, self);
+test("a message with no sender is rejected", async () => {
+  const reply = await handleMessage({ action: ACTIONS.PING }, undefined, self, deps());
   assert.equal(reply.ok, false);
 });
 
-test("an unknown action is rejected and the error lists the allowed ones", () => {
-  const reply = handleMessage({ action: "deleteEverything" }, { id: self }, self);
+test("an unknown action is rejected and the error lists the allowed ones", async () => {
+  const reply = await handleMessage({ action: "deleteEverything" }, { id: self }, self, deps());
   assert.equal(reply.ok, false);
   assert.match(reply.error, /Unknown action "deleteEverything"/);
-  assert.match(reply.error, /Allowed actions: ping/);
+  assert.match(reply.error, /Allowed actions: ping, key_status, save_key, remove_key/);
 });
 
-test("a very long action name is cut in the error", () => {
-  const reply = handleMessage({ action: "x".repeat(500) }, { id: self }, self);
+test("a very long action name is cut in the error", async () => {
+  const reply = await handleMessage({ action: "x".repeat(500) }, { id: self }, self, deps());
   assert.ok(reply.error.length < 200);
 });
 
-test("a message that is not an object is rejected", () => {
+test("a message that is not an object is rejected", async () => {
   for (const bad of [null, undefined, "ping", 42]) {
-    const reply = handleMessage(bad, { id: self }, self);
+    const reply = await handleMessage(bad, { id: self }, self, deps());
     assert.equal(reply.ok, false);
     assert.match(reply.error, /must be an object/);
   }
+});
+
+test("key actions save, report and remove without ever returning the key", async () => {
+  const d = deps();
+  const ask = (m) => handleMessage(m, { id: self }, self, d);
+  assert.deepEqual(await ask({ action: ACTIONS.KEY_STATUS }), { ok: true, data: { saved: false } });
+  const saved = await ask({ action: ACTIONS.SAVE_KEY, key: KEY });
+  assert.equal(saved.ok, true);
+  assert.ok(!JSON.stringify(saved).includes(KEY));
+  assert.deepEqual(await ask({ action: ACTIONS.KEY_STATUS }), { ok: true, data: { saved: true } });
+  assert.equal((await ask({ action: ACTIONS.SAVE_KEY, key: "nope" })).ok, false);
+  await ask({ action: ACTIONS.REMOVE_KEY });
+  assert.deepEqual(await ask({ action: ACTIONS.KEY_STATUS }), { ok: true, data: { saved: false } });
+});
+
+test("key actions from another extension are rejected", async () => {
+  const d = deps();
+  const reply = await handleMessage({ action: ACTIONS.SAVE_KEY, key: KEY }, { id: "other" }, self, d);
+  assert.equal(reply.ok, false);
+  assert.equal(await d.keyStore.isSaved(), false);
 });
