@@ -1,0 +1,28 @@
+// Thin wrapper over a chrome.storage area. update() serialises read, change,
+// write cycles so two saves in a row cannot overwrite each other.
+
+export function createStorage(area) {
+  let queue = Promise.resolve();
+
+  return {
+    async get(key) {
+      const result = await area.get(key);
+      return result[key];
+    },
+
+    async set(key, value) {
+      await area.set({ [key]: value });
+    },
+
+    update(key, updater) {
+      const run = queue.then(async () => {
+        const current = (await area.get(key))[key];
+        const next = await updater(current);
+        await area.set({ [key]: next });
+        return next;
+      });
+      queue = run.catch(() => {});
+      return run;
+    },
+  };
+}
