@@ -9,7 +9,7 @@ Who it is for, what other tools get wrong and the two phase plan are in `docs/pr
 | 0 | Plan and context files | done |
 | 1 | Project skeleton, tooling, CI | in review |
 | 2 | Agent core with a fake model | in review |
-| 3 | Tools: match skills, dealbreakers, experience, profile, save | in review |
+| 3 | Tools: match skills, dealbreakers, experience, profile, save | merged |
 | 4 | OpenAI client, page reader, settings | planned |
 | 5 | Popup with live reasoning chain, end to end | planned |
 | 6 | Tracker and enhancements | planned |
@@ -42,6 +42,8 @@ Tests: aliases, case, empty input, overlapping roles, ongoing role ("present"), 
 Done when: all tool tests pass.
 
 ## 4. OpenAI client, page reader, settings
+
+Status: ports and `get_job_page` in review (4a). The settings screen and paste mode UI follow after the mockup is approved (4b).
 
 Goal: the real ports.
 Includes: OpenAI chat client with timeout and one retry on 429, optional host permission flow, page reader using `activeTab` and `scripting` that extracts main text with a generic fallback, paste mode (job text pasted in the popup is used instead of reading the page), settings page for key, resume, skills and preferences. The key screen uses the wording in `docs/product.md` and the key never reaches logs or error messages.

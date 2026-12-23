@@ -14,6 +14,10 @@ export function createStorage(area) {
       await area.set({ [key]: value });
     },
 
+    async remove(key) {
+      await area.remove(key);
+    },
+
     update(key, updater) {
       const run = queue.then(async () => {
         const current = (await area.get(key))[key];
