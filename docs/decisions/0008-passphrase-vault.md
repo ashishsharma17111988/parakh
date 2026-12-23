@@ -21,4 +21,4 @@ Parakh stores a resume, LinkedIn text, job preferences, saved applications and a
 - It does not protect against malware that controls the browser while Parakh is unlocked. The docs say so.
 - A run cannot start while locked, so the popup asks for the passphrase first.
 - Values saved before the vault existed are encrypted when the passphrase is created.
-- Run state in session storage holds page text and model messages. It is memory only and cleared with the browser.
+- The latest review sits in session storage: model messages, skills and quotes from the job, but no page or resume text. It is not encrypted, stays in memory only, and is cleared by a reset or when the browser closes. The popup does not show it while locked.

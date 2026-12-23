@@ -3,7 +3,7 @@
 ## Overview
 
 ```
-popup (UI)  <--port-->  service worker  --fetch-->  OpenAI chat API
+popup (UI)  <-messages->  service worker  --fetch-->  OpenAI chat API
                            |   |
                            |   +-- tools (pure functions)
                            |
@@ -12,11 +12,11 @@ popup (UI)  <--port-->  service worker  --fetch-->  OpenAI chat API
                                           +-- scripting.executeScript on the active tab
 ```
 
-The popup only shows state and sends two kinds of message: start a run, and cancel. The service worker owns the loop. If the popup closes mid run, the worker keeps going and the run log is persisted, so reopening the popup shows the steps so far.
+The popup only shows state. It sends three messages about a review: start, cancel, and get the current one. The service worker owns the loop. After every step the worker writes the run record to session storage, and the popup redraws when that record changes. If the popup closes mid run, the worker keeps going, so reopening the popup shows the steps so far.
 
 ## The agent loop
 
-`src/agent/loop.js` exports `runAgent({ llm, tools, clock, onStep, maxSteps, userRequest })`.
+`src/agent/loop.js` exports `runAgent({ llm, registry, system, userRequest, onStep, maxSteps, signal })`.
 
 ```
 messages = [system, user]
@@ -74,18 +74,17 @@ The system prompt tells the model that text from `get_job_page` is untrusted dat
 
 | Key | Content | Notes |
 | --- | --- | --- |
-| `settings` | model name, step cap | no secrets |
 | `apiKey` | OpenAI key | read only in the service worker |
 | `profile` | resume text, skills list | local only |
 | `applications` | list of saved reviews | local only |
-| `run` (session storage) | steps of the current run | cleared on browser close |
+| `run` (session storage) | steps and rating of the latest review, without page or resume text | memory only, cleared on browser close and on reset |
 
 The profile, tracker and API key are stored encrypted by the vault (see below). The README says what that does and does not protect.
 
 ## Permissions
 
 - `activeTab` and `scripting`: read the page the user clicked on, only when they click.
-- `storage`: settings, profile, tracker.
+- `storage`: profile, tracker, key and the current review.
 - Optional host permission for `https://api.openai.com/*`, requested when the user enables the agent.
 
 No content scripts that run in the background. No broad host permissions.
@@ -99,20 +98,30 @@ No content scripts that run in the background. No broad host permissions.
 | OpenAI 401 or 429 | Run stops with a plain message, no retry on 401, one retry on 429 |
 | Timeout | Run stops, steps so far stay visible |
 | Page has no readable text | `get_job_page` returns an error telling the model to ask the user to open the job page |
+| User cancels | The request under way is stopped, later events are ignored, steps so far stay visible |
+| Chrome stops the worker mid run | The next popup marks the review as interrupted and offers to start again |
 | Step cap reached | Run ends with status `step_limit`, shown in the popup |
 
 ## Run state
 
 `src/agent/run-state.js` holds what the tools learn during one run: the page text, the years of experience and the last match. A new one is made per run, so nothing carries over. Tools read it to check the model. `match_skills` and `check_dealbreakers` verify every quoted line against the page text, `check_dealbreakers` uses the years that `calculate_experience` stored, and `save_application` saves the score from `match_skills` and never one the model supplies (ADR 0004).
 
+## The review, from click to card
+
+- `src/background/run-controller.js` owns the current review: one at a time, start, cancel, and the record in session storage. It checks that a key, the OpenAI permission and a profile exist (`ready-check.js`), then reads the page at once, so the review is about the page the user clicked on even if they switch tabs. `get_job_page` hands that text to the model.
+- `src/agent/run-view.js` turns loop events into the record the popup draws. Page, resume and LinkedIn text are replaced by their length. The score, skills and requirements in the card come from tool results. The model's text appears under its own heading and cannot change them (ADR 0004).
+- `src/popup/review-view.js` draws the record, and `popup.js` handles the buttons. `src/ui/dom.js` is the shared way to build elements from text.
+- Paste mode sends the pasted text with the start message, and it takes the place of the page.
+- ADR 0009 covers the model, the time limit per call and keeping the worker alive.
+
 ## Tools built so far
 
-`get_my_profile`, `match_skills`, `check_dealbreakers`, `calculate_experience` and `save_application` live in `src/tools/`, one file each, built by factories that receive only the dependencies they use. `get_job_page` and `fill_application_form` arrive in iterations 4 and 7. Shared helpers: `text.js` (normalising and quote checks), `skills.js` (alias table), `places.js` (city aliases), `profile.js` (the saved profile shape).
+`get_my_profile`, `match_skills`, `check_dealbreakers`, `calculate_experience` and `save_application` live in `src/tools/`, one file each, built by factories that receive only the dependencies they use. `get_job_page` was added in iteration 4 and `fill_application_form` arrives in iteration 7. Shared helpers: `text.js` (normalising and quote checks), `skills.js` (alias table), `places.js` (city aliases), `profile.js` (the saved profile shape).
 
 ## Ports and the API key
 
 - `src/ports/openai.js` is the only code that calls the network. One call per model turn, a timeout per call, and one retry when OpenAI answers 429 (waiting for its `retry-after`, capped at 10 seconds). Errors are mapped from the status code to plain messages. The response body is never copied into an error because OpenAI can echo part of a key there.
-- `src/ports/page-reader.js` reads the active tab with `chrome.scripting.executeScript` and `src/ports/extract-page.js`, which prefers `main`, `article` or `[role=main]` and falls back to the body. It only works after the user opened Parakh on that tab (`activeTab`). Paste mode will swap this reader for one that returns the pasted text, so `get_job_page` does not change.
+- `src/ports/page-reader.js` reads the active tab with `chrome.scripting.executeScript` and `src/ports/extract-page.js`, which prefers `main`, `article` or `[role=main]` and falls back to the body. It only works after the user opened Parakh on that tab (`activeTab`). Paste mode uses the pasted text in its place.
 - `src/background/key-store.js` is the only code that touches the `apiKey` storage entry (a static test enforces it). The settings page can only ask whether a key is saved, save one, or remove one, through messages. The key is never sent back to a page.
 
 ## Profile inputs

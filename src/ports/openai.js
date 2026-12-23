@@ -4,8 +4,11 @@
 // header, and never put into an error message.
 
 const OPENAI_BASE = "https://api.openai.com/v1";
-const DEFAULT_MODEL = "gpt-4o-mini";
-const DEFAULT_TIMEOUT_MS = 60_000;
+const DEFAULT_MODEL = "gpt-6-luna";
+// This model accepts function tools on chat completions only with reasoning off.
+const REASONING_EFFORT = "none";
+// Chrome stops a service worker whose request takes more than 30 seconds to answer.
+const DEFAULT_TIMEOUT_MS = 25_000;
 const RETRY_AFTER_CAP_MS = 10_000;
 const RETRY_AFTER_DEFAULT_MS = 2_000;
 
@@ -18,10 +21,10 @@ export class LlmError extends Error {
 }
 
 const STATUS_MESSAGES = {
-  400: "OpenAI could not accept the request. The model name in settings may be wrong.",
+  400: "OpenAI could not accept the request. Try again, or review a shorter job text.",
   401: "OpenAI rejected the key. Check it in Parakh settings.",
-  403: "This key is not allowed to use that model. Check the key and the model in Parakh settings.",
-  404: "OpenAI does not know that model name. Check the model in Parakh settings.",
+  403: "This key is not allowed to use the model Parakh needs. Check the key's limits at platform.openai.com.",
+  404: "OpenAI does not offer the model Parakh uses to this key. Check for a newer version of Parakh.",
   429: "OpenAI says the key is out of quota or sending too fast. Check your OpenAI billing and try again in a minute.",
 };
 
@@ -46,7 +49,7 @@ export function createOpenAiClient({
   fetchFn = globalThis.fetch.bind(globalThis),
   sleep = wait,
 }) {
-  async function attempt(key, body) {
+  async function attempt(key, body, cancel) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -54,11 +57,12 @@ export function createOpenAiClient({
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body,
-        signal: controller.signal,
+        signal: cancel ? AbortSignal.any([controller.signal, cancel]) : controller.signal,
       });
       if (!response.ok) return { response };
       return { response, json: await response.json() };
     } catch (error) {
+      if (cancel?.aborted) throw new LlmError("cancelled", "The review was cancelled.");
       if (controller.signal.aborted) {
         throw new LlmError("timeout", `OpenAI did not answer within ${Math.round(timeoutMs / 1000)} seconds. Try again.`);
       }
@@ -70,15 +74,15 @@ export function createOpenAiClient({
   }
 
   return {
-    async chat({ messages, tools }) {
+    async chat({ messages, tools, signal }) {
       const key = await getKey();
       if (!key) throw new LlmError("no_key", "No OpenAI key is saved. Add one in Parakh settings.");
-      const body = JSON.stringify({ model, messages, tools });
+      const body = JSON.stringify({ model, reasoning_effort: REASONING_EFFORT, messages, tools });
 
-      let result = await attempt(key, body);
+      let result = await attempt(key, body, signal);
       if (result.response.status === 429) {
         await sleep(retryDelay(result.response));
-        result = await attempt(key, body);
+        result = await attempt(key, body, signal);
       }
       if (!result.response.ok) throw statusError(result.response.status);
 

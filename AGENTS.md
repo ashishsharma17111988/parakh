@@ -32,8 +32,6 @@ Each tool has a name, a described JSON schema, and an error message that says wh
 
 ## Commands
 
-These exist once iteration 1 lands. Until then this section is the target.
-
 ```
 npm test            unit tests (node --test)
 npm run test:e2e    Playwright end to end tests
