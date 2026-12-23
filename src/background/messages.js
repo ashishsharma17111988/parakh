@@ -3,11 +3,13 @@
 // Every message is checked for sender and action before anything runs.
 
 export const ACTIONS = Object.freeze({
-  PING: "ping",
   KEY_STATUS: "key_status",
   SAVE_KEY: "save_key",
   REMOVE_KEY: "remove_key",
   CAPTURE_LINKEDIN: "capture_linkedin",
+  START_RUN: "start_run",
+  CANCEL_RUN: "cancel_run",
+  GET_RUN: "get_run",
 });
 
 const allowedList = Object.values(ACTIONS).join(", ");
@@ -22,14 +24,12 @@ export async function handleMessage(message, sender, selfId, deps) {
   }
 }
 
-async function route(message, sender, selfId, { keyStore, captureLinkedIn }) {
+async function route(message, sender, selfId, { keyStore, captureLinkedIn, runs }) {
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
   }
   switch (message.action) {
-    case ACTIONS.PING:
-      return { ok: true, data: { pong: true } };
     case ACTIONS.KEY_STATUS:
       return { ok: true, data: { saved: await keyStore.isSaved() } };
     case ACTIONS.SAVE_KEY:
@@ -38,6 +38,12 @@ async function route(message, sender, selfId, { keyStore, captureLinkedIn }) {
       return keyStore.remove();
     case ACTIONS.CAPTURE_LINKEDIN:
       return captureLinkedIn();
+    case ACTIONS.START_RUN:
+      return runs.start({ pastedText: message.pastedText });
+    case ACTIONS.CANCEL_RUN:
+      return runs.cancel();
+    case ACTIONS.GET_RUN:
+      return { ok: true, data: { run: await runs.current() } };
     default:
       return fail(`Unknown action "${String(message.action).slice(0, 40)}". Allowed actions: ${allowedList}.`);
   }

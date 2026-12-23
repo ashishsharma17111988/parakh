@@ -11,7 +11,7 @@
 ## Rules
 
 - Every change ships with tests. Logic gets unit tests. Anything a person does in the browser gets an end to end test.
-- The real OpenAI API is never called in tests. Unit tests use a scripted fake model. End to end tests intercept the network.
+- The real OpenAI API is never called in tests. Unit tests use a scripted fake model. End to end tests intercept the network. A test cannot click the toolbar icon or Chrome's permission prompt, so the review test runs a copy of the extension whose manifest already has those two permissions. Check both by hand before a release.
 - Fixture job pages live in `tests/e2e/fixtures/` and are written by hand. One of them carries a planted instruction to prove the score stays code driven.
 - Run `npm test` and `npm run lint` before every commit. CI runs both plus the end to end suite on every PR.
 - Scripts must run on Windows without bash or python.

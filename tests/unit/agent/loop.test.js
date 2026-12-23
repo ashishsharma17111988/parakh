@@ -160,3 +160,33 @@ test("a model reply with no content still ends the run", async () => {
   assert.equal(result.status, "done");
   assert.equal(result.answer, "");
 });
+
+test("a cancelled signal ends the run before the next model call or tool", async () => {
+  const abort = new AbortController();
+  const llm = scriptedLlm([callTools(["add", { a: 1, b: 2 }], ["add", { a: 3, b: 4 }]), say("never sent")]);
+  const { events, onStep } = collect();
+  const stopAfterFirstTool = (event) => {
+    onStep(event);
+    if (event.type === "tool_result") abort.abort();
+  };
+  const result = await runAgent({ ...base, llm, onStep: stopAfterFirstTool, signal: abort.signal });
+  assert.equal(result.status, "cancelled");
+  assert.equal(llm.calls.length, 1);
+  assert.equal(events.filter((event) => event.type === "tool_result").length, 1);
+});
+
+test("a model call that fails because of a cancel is not reported as an error", async () => {
+  const abort = new AbortController();
+  const llm = { chat: async () => { abort.abort(); throw new Error("aborted"); } };
+  const { events, onStep } = collect();
+  const result = await runAgent({ ...base, llm, onStep, signal: abort.signal });
+  assert.equal(result.status, "cancelled");
+  assert.deepEqual(events, []);
+});
+
+test("model events say how many messages were sent", async () => {
+  const llm = scriptedLlm([callTools(["add", { a: 1, b: 2 }]), say("3")]);
+  const { events, onStep } = collect();
+  await runAgent({ ...base, llm, onStep });
+  assert.deepEqual(events.filter((event) => event.type === "model").map((event) => event.sent), [2, 4]);
+});

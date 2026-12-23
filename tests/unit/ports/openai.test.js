@@ -48,7 +48,7 @@ test("sends the full history and tools with the key, returns the message", async
   assert.equal(message.content, "hi");
   assert.equal(server.seen[0].url, "/v1/chat/completions");
   assert.equal(server.seen[0].auth, `Bearer ${KEY}`);
-  assert.deepEqual(server.seen[0].body, { model: "gpt-test", ...input });
+  assert.deepEqual(server.seen[0].body, { model: "gpt-test", reasoning_effort: "none", ...input });
   await server.close();
 });
 
@@ -123,5 +123,13 @@ test("no saved key gives a helpful error without any request", async () => {
   assert.equal(error.code, "no_key");
   assert.match(error.message, /settings/);
   assert.equal(server.seen.length, 0);
+  await server.close();
+});
+
+test("cancelling stops the request that is under way", async () => {
+  const abort = new AbortController();
+  const server = await fakeServer([() => abort.abort()]);
+  const error = await errorOf(make(server).chat({ ...input, signal: abort.signal }));
+  assert.equal(error.code, "cancelled");
   await server.close();
 });

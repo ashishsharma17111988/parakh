@@ -7,11 +7,11 @@ Who it is for, what other tools get wrong and the two phase plan are in `docs/pr
 | # | Iteration | Status |
 | --- | --- | --- |
 | 0 | Plan and context files | done |
-| 1 | Project skeleton, tooling, CI | in review |
-| 2 | Agent core with a fake model | in review |
-| 3 | Tools: match skills, dealbreakers, experience, profile, save | merged |
-| 4 | OpenAI client, page reader, settings | planned |
-| 5 | Popup with live reasoning chain, end to end | planned |
+| 1 | Project skeleton, tooling, CI | done |
+| 2 | Agent core with a fake model | done |
+| 3 | Tools: match skills, dealbreakers, experience, profile, save | done |
+| 4 | OpenAI client, page reader, settings | done |
+| 5 | Popup with live reasoning chain, end to end | in review |
 | 6 | Tracker and enhancements | planned |
 | 7 | Apply assist (fills forms, never submits) | planned |
 | 8 | Polish, docs, demo, release zip | planned |
@@ -43,7 +43,7 @@ Done when: all tool tests pass.
 
 ## 4. OpenAI client, page reader, settings
 
-Status: ports and `get_job_page` done (4a). Settings page, resume upload and LinkedIn capture done (4b). Passphrase vault in review (4c, ADR 0008): required passphrase, encrypted profile, tracker and key, auto lock after 30 minutes idle or when the browser closes. Paste mode UI arrives with the popup in iteration 5.
+Status: ports and `get_job_page` done (4a). Settings page, resume upload and LinkedIn capture done (4b). Passphrase vault done (4c, ADR 0008): required passphrase, encrypted profile, tracker and key, auto lock after 30 minutes idle or when the browser closes. Paste mode UI arrives with the popup in iteration 5.
 
 Added after the first mockup: resume upload for PDF, Word and text (ADR 0007), and LinkedIn profile text read from the open tab after a click (Parakh never fetches LinkedIn). Settings opens in its own tab. The popup shows a "Use this page as my LinkedIn profile" button only on a linkedin.com/in/ page.
 
@@ -54,6 +54,8 @@ Done when: a manual run against a real job page returns page text, and the clien
 
 ## 5. Popup and end to end
 
+Status: in review. After the first look, the owner moved the steps out of the popup to a trace page linked from settings, and the paste box now shows only when the page cannot be read. Saving a reviewed job from the popup comes with the tracker in iteration 6.
+
 Goal: the full demo path.
 Includes: popup that shows each step live (model message, tool call, tool result), final rating card, cancel button, state restored if the popup is reopened.
 Mockup first: popup and rating card.
@@ -62,7 +64,7 @@ Done when: one click on a fixture page produces a rating with at least 4 model c
 
 ## 6. Tracker and enhancements
 
-Added: gap coaching. For each missing skill, the answer suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched.
+Added: gap coaching. For each missing skill, the rating card suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched. The card does not show free model text (ADR 0004), so suggestions need their own tool whose fields code can check.
 
 Goal: make it useful past the demo.
 Includes: tracker list sorted by score, status field, gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.
@@ -78,7 +80,7 @@ Mockup first: approval prompt and fill report.
 Tests: tool never triggers a submit control (static and e2e), approval denied means nothing is filled, unknown fields are reported not guessed.
 Done when: on the fixture form the agent reviews, asks approval, fills, and the form is still unsubmitted.
 
-Added: remembered answers. On an application form the user presses "Remember my answers". Parakh reads the fields they filled (label, type, value) and shows a checklist. Only ticked items are saved, locally, and the list is editable in settings. Never saved: passwords, card or bank numbers, government ID numbers, one time codes, anything the user does not tick. Later forms are matched by the normalised question text and field type (dropdowns by option text). Sensitive questions (salary, visa, notice period, relocation, demographics) fill only from an answer saved for that exact question. Mockup first: the remember checklist.
+Added: remembered answers. On an application form the user presses "Remember my answers". Parakh reads the fields they filled (label, type, value) and shows a checklist. Only ticked items are saved, locally, and the list is editable in settings. Never saved: passwords, card or bank numbers, government ID numbers, one time codes, anything the user does not tick. Later forms are matched by the normalised question text and field type (dropdowns by option text). Sensitive questions (salary, visa, notice period, relocation, demographics) fill only from an answer saved for that exact question. The extension needs one visible place for this: a "Remember my answers" button in the popup on application pages, and a saved answers section in settings, so people can find it without being told. Mockup first: that section and the remember checklist.
 
 ## 8. Polish, docs, demo, release
 
@@ -100,5 +102,5 @@ Product ideas to test after the assignment, in this order:
 
 ## Open questions
 
-- Model default. Proposal: `gpt-4o-mini` for cost, setting lets the owner change it.
+- Model setting. The model is fixed for now (ADR 0009). Add a setting only if someone needs another one.
 - Popup or side panel. Proposal: popup, since the worker owns the run.

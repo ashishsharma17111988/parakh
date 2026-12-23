@@ -15,6 +15,7 @@ export async function runAgent({
   userRequest,
   onStep = () => {},
   maxSteps = DEFAULT_MAX_STEPS,
+  signal,
 }) {
   // A broken listener must not break the run.
   const emit = (event) => {
@@ -30,19 +31,23 @@ export async function runAgent({
     { role: "user", content: userRequest },
   ];
   const tools = registry.descriptors();
+  const cancelled = () => ({ status: "cancelled", messages });
 
   for (let step = 1; step <= maxSteps; step++) {
+    if (signal?.aborted) return cancelled();
+    const sent = messages.length;
     let reply;
     try {
-      reply = await llm.chat({ messages: messages.slice(), tools });
+      reply = await llm.chat({ messages: messages.slice(), tools, signal });
     } catch (error) {
+      if (signal?.aborted) return cancelled();
       const message = errorText(error);
       emit({ type: "error", step, error: message });
       return { status: "error", error: message, messages };
     }
 
     messages.push(reply);
-    emit({ type: "model", step, message: reply });
+    emit({ type: "model", step, sent, message: reply });
 
     const calls = reply.tool_calls ?? [];
     if (calls.length === 0) {
@@ -52,6 +57,7 @@ export async function runAgent({
     }
 
     for (const [index, call] of calls.entries()) {
+      if (signal?.aborted) return cancelled();
       const id = call?.id ?? `call_${step}_${index}`;
       const name = call?.function?.name;
       const args = call?.function?.arguments;

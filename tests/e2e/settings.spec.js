@@ -1,36 +1,26 @@
-import { test, expect, chromium } from "@playwright/test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { test, expect } from "@playwright/test";
+import { launchExtension } from "../helpers/launch-extension.js";
 import { makeDocx, makePdf } from "../helpers/make-files.js";
 
-const extensionPath = resolve("src");
+let extension;
 let context;
-let userDataDir;
 let settingsUrl;
 
 test.beforeAll(async () => {
-  userDataDir = mkdtempSync(join(tmpdir(), "parakh-"));
-  context = await chromium.launchPersistentContext(userDataDir, {
-    channel: "chromium", executablePath: process.env.PARAKH_CHROME || undefined,
-    headless: true,
-    args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
-  });
-  let [worker] = context.serviceWorkers();
-  worker ??= await context.waitForEvent("serviceworker");
-  settingsUrl = `chrome-extension://${new URL(worker.url()).host}/settings/settings.html`;
+  extension = await launchExtension();
+  ({ context, settingsUrl } = extension);
 });
 
-test.afterAll(async () => {
-  await context?.close();
-  rmSync(userDataDir, { recursive: true, force: true });
-});
+test.afterAll(() => extension?.close());
 
 const PASS = "correct horse battery";
 
 async function openSettings() {
   const page = await context.newPage();
   await page.goto(settingsUrl);
+  // isVisible() does not wait, so first wait for whichever of the three screens the page draws.
+  const screen = page.getByRole("heading", { name: /Create your passphrase|Parakh is locked/ }).or(page.getByRole("button", { name: "Lock now" }));
+  await expect(screen).toBeVisible();
   if (await page.getByRole("heading", { name: "Create your passphrase" }).isVisible()) {
     await page.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill(PASS);
     await page.getByLabel("Type it again", { exact: true }).fill(PASS);

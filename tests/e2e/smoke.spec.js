@@ -1,52 +1,38 @@
-import { test, expect, chromium } from "@playwright/test";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { test, expect } from "@playwright/test";
+import { launchExtension } from "../helpers/launch-extension.js";
 
-const extensionPath = resolve("src");
-let context;
-let userDataDir;
+let extension;
 
 test.beforeAll(async () => {
-  userDataDir = mkdtempSync(join(tmpdir(), "parakh-"));
-  context = await chromium.launchPersistentContext(userDataDir, {
-    channel: "chromium", executablePath: process.env.PARAKH_CHROME || undefined,
-    headless: true,
-    args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
-  });
+  extension = await launchExtension();
 });
 
-test.afterAll(async () => {
-  await context?.close();
-  rmSync(userDataDir, { recursive: true, force: true });
-});
+test.afterAll(() => extension?.close());
 
 test("popup loads and the background worker answers", async () => {
-  let [worker] = context.serviceWorkers();
-  worker ??= await context.waitForEvent("serviceworker");
-  const extensionId = new URL(worker.url()).host;
-
+  const { context, popupUrl, settingsUrl } = extension;
   const page = await context.newPage();
-  await page.goto(`chrome-extension://${extensionId}/popup/popup.html`);
+  await page.goto(popupUrl);
 
   await expect(page.getByRole("heading", { name: "Parakh" })).toBeVisible();
   await expect(page.getByText("Create a passphrase in settings to get started.")).toBeVisible();
 
   const settings = await context.newPage();
-  await settings.goto(`chrome-extension://${extensionId}/settings/settings.html`);
+  await settings.goto(settingsUrl);
   await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
   await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
   await settings.getByRole("button", { name: "Create passphrase" }).click();
   await expect(settings.getByRole("button", { name: "Lock now" })).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText("Version 0.1.0")).toBeVisible();
-  await expect(page.getByText("Ready")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review this job" })).toBeVisible();
+  await page.getByRole("button", { name: "Review this job" }).click();
+  await expect(page.getByText("No OpenAI key is saved. Add one in Parakh settings.")).toBeVisible();
 
   await settings.getByRole("button", { name: "Lock now" }).click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Parakh is locked" })).toBeVisible();
   await page.getByLabel("Passphrase", { exact: true }).fill("correct horse battery");
   await page.getByRole("button", { name: "Unlock" }).click();
-  await expect(page.getByText("Ready")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review this job" })).toBeVisible();
 });

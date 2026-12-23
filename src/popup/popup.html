@@ -7,7 +7,32 @@
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
-    <main id="app" aria-live="polite"></main>
+    <main>
+      <header>
+        <h1>Parakh</h1>
+        <a href="../settings/settings.html" target="_blank">Settings</a>
+      </header>
+
+      <div id="gate" hidden></div>
+
+      <div id="review" hidden>
+        <form id="start-form" novalidate>
+          <button id="start" type="submit">Review this job</button>
+          <div id="paste-box" hidden>
+            <label for="paste-text">Paste the job text here</label>
+            <textarea id="paste-text" rows="6"></textarea>
+          </div>
+        </form>
+        <div id="linkedin" hidden>
+          <button id="linkedin-save" type="button">Use this page as my LinkedIn profile</button>
+        </div>
+        <div class="row">
+          <p id="status" role="status"></p>
+          <button id="cancel" type="button" hidden>Cancel</button>
+        </div>
+        <section id="card" aria-label="Rating" hidden></section>
+      </div>
+    </main>
     <script type="module" src="popup.js"></script>
   </body>
 </html>

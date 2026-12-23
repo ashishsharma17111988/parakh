@@ -2,11 +2,11 @@
 
 A Chrome extension that checks how well a job posting matches your resume. Open a job page, click the extension, and an agent reads the page, reads your saved profile, compares skills, works out your years of experience and gives a rating with the reasons.
 
-Status: early development, iteration 1 of 8. See `docs/plan.md`.
+Status: in development, iteration 5 of 8. The review works end to end. The tracker and form filling come next. See `docs/plan.md`.
 
 ## How it works
 
-The extension runs a loop. It asks the OpenAI model what to do, runs the tool the model picks, adds the result to the conversation and asks again. Every step is shown in the popup, so you can see the reasoning chain. The match score is computed by code, not by the model.
+The extension runs a loop. It asks the OpenAI model what to do, runs the tool the model picks, adds the result to the conversation and asks again. The popup shows the rating. Every step behind it is on the review trace page, linked at the bottom of settings. The match score is computed by code, not by the model.
 
 Details are in `docs/architecture.md`.
 
@@ -20,9 +20,15 @@ Details are in `docs/architecture.md`.
 
 Your resume, LinkedIn text, skills, saved reviews and OpenAI key stay on this computer, encrypted with a passphrase you choose (AES-GCM, with a key derived by PBKDF2 using 600,000 rounds). Parakh cannot recover a forgotten passphrase, only reset your data. The encryption protects data stored on disk and in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked, and Parakh locks itself after 30 minutes without use. Parakh has no server and never sees the key or the passphrase. When you run a review, the page text and the parts of your profile the agent asks for are sent to OpenAI.
 
+## Try it
+
+1. Open `chrome://extensions`, turn on Developer mode, choose Load unpacked and pick the `src` folder. It needs Chrome 116 or later.
+2. Open Parakh settings. Create a passphrase, save your OpenAI key, press Allow Parakh to contact OpenAI, and save your resume.
+3. Open a job page, click the Parakh icon and press Review this job. If the page cannot be read, Parakh asks you to paste the job text.
+
 ## Development
 
-Planned commands, available from iteration 1:
+Commands:
 
 ```
 npm test

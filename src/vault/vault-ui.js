@@ -2,12 +2,7 @@
 // nodes only. The passphrase goes straight to the vault and is cleared from the
 // field afterwards.
 
-function el(tag, text, attributes = {}) {
-  const node = document.createElement(tag);
-  if (text) node.textContent = text;
-  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
-  return node;
-}
+import { el } from "../ui/dom.js";
 
 export function renderUnlockForm({ host, vault, onUnlocked, onReset = null }) {
   const form = el("form", "", { novalidate: "" });
