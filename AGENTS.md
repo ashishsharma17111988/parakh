@@ -12,6 +12,8 @@ It is also a course assignment: a simple agentic AI plugin. The assignment rules
 
 ## The agent in one paragraph
 
+Product context is in `docs/product.md`.
+
 A loop calls the OpenAI chat API with tool definitions. When the model asks for a tool, the extension runs it, appends the result to the message history, and calls the model again with the full history. It stops when the model returns a final answer or hits the step cap. Every step is shown in the popup: model message, tool call, tool result. Details in `docs/architecture.md`.
 
 ## Tools
@@ -20,7 +22,8 @@ A loop calls the OpenAI chat API with tool definitions. When the model asks for 
 | --- | --- | --- |
 | `get_job_page` | Reads the visible text of the current tab | The model cannot see the page |
 | `get_my_profile` | Returns the saved resume text and skills | The model cannot see local storage |
-| `match_skills` | Exact skill overlap and missing skills with a score | Counting and normalising must be exact |
+| `match_skills` | Exact skill overlap, missing skills and a score. Checks each quoted evidence line really appears in the page | Counting must be exact and quotes must be verified, not trusted |
+| `check_dealbreakers` | Compares hard requirements (years, location, work mode, notice period) with the user's preferences | Must haves should not hide inside an average |
 | `calculate_experience` | Total years from role date ranges, overlaps merged | Models are poor at date math |
 | `save_application` | Stores job, score and status locally | The model cannot write storage |
 | `fill_application_form` | Fills known fields on the current page and stops. Never submits. Needs user approval first (iteration 7) | The model cannot touch the page, and submitting is the user's decision |
@@ -70,7 +73,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 - A person approves every submission (ADR 0005). `fill_application_form` never clicks submit, next, send or apply, and needs approval before it runs.
 - Permissions: `activeTab`, `scripting`, `storage`. The OpenAI host is an optional host permission requested when the user turns the agent on.
 - Never parse page or user content as HTML. Build DOM with text nodes. Strict CSP.
-- Never log the API key, resume text or page text. The key is only read inside the service worker.
+- Never log the API key, resume text or page text. The key is only read inside the service worker, never appears in an error message, and is only sent to api.openai.com. The wording shown to users is in `docs/product.md` and must stay true.
 - Validate the sender of every runtime message and allow list the actions.
 - No analytics or telemetry.
 - Be honest in the docs: `chrome.storage.local` is not encrypted. The README says so.
