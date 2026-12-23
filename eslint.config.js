@@ -20,7 +20,7 @@ export default [
     files: ["tests/**/*.js", "scripts/**/*.mjs", "*.config.js"],
     languageOptions: {
       ...common,
-      globals: { process: "readonly", console: "readonly", document: "readonly", URL: "readonly" },
+      globals: { process: "readonly", console: "readonly", document: "readonly", URL: "readonly", structuredClone: "readonly" },
     },
     rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" },
   },
