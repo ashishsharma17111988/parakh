@@ -14,6 +14,10 @@ export function createStorage(area) {
       await area.set({ [key]: value });
     },
 
+    async has(key) {
+      return key in (await area.get(key));
+    },
+
     async remove(key) {
       await area.remove(key);
     },

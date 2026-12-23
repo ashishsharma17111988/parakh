@@ -43,7 +43,7 @@ Done when: all tool tests pass.
 
 ## 4. OpenAI client, page reader, settings
 
-Status: ports and `get_job_page` in review (4a). Settings page, resume upload and LinkedIn capture in review (4b). Paste mode UI arrives with the popup in iteration 5.
+Status: ports and `get_job_page` done (4a). Settings page, resume upload and LinkedIn capture done (4b). Passphrase vault in review (4c, ADR 0008): required passphrase, encrypted profile, tracker and key, auto lock after 30 minutes idle or when the browser closes. Paste mode UI arrives with the popup in iteration 5.
 
 Added after the first mockup: resume upload for PDF, Word and text (ADR 0007), and LinkedIn profile text read from the open tab after a click (Parakh never fetches LinkedIn). Settings opens in its own tab. The popup shows a "Use this page as my LinkedIn profile" button only on a linkedin.com/in/ page.
 

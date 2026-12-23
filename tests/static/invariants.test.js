@@ -85,3 +85,17 @@ test("only the PDF reader loads the vendored library", () => {
   const hits = srcScripts.filter((f) => /vendor\//.test(read(f))).map(rel);
   assert.deepEqual(hits, ["src/resume/pdf-text.js"]);
 });
+
+test("the key wording in settings.html matches docs/product.md", () => {
+  const wording = read("docs/product.md").match(/> (Your OpenAI key stays in this browser[^\n]*)/)?.[1];
+  assert.ok(wording, "docs/product.md must hold the key wording");
+  const html = read("src/settings/settings.html").replace(/\s+/g, " ");
+  assert.ok(html.includes(wording), "settings.html must show the same key wording as docs/product.md");
+});
+
+test("the docs no longer claim stored data is unencrypted, and ADR 0008 exists", () => {
+  for (const file of ["README.md", "docs/architecture.md", "AGENTS.md", "docs/product.md"]) {
+    assert.doesNotMatch(read(file), /is not encrypted|does not encrypt/i, `${file} has stale wording`);
+  }
+  assert.ok(read("docs/decisions/0008-passphrase-vault.md").length > 0);
+});

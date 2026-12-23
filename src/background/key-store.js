@@ -2,13 +2,14 @@
 // it. The settings page asks "is a key saved?" and never gets the key back.
 // Messages here must never contain the key.
 
-const STORAGE_KEY = "apiKey";
+export const API_KEY_STORAGE_KEY = "apiKey";
+const STORAGE_KEY = API_KEY_STORAGE_KEY;
 const SHAPE = /^sk-[A-Za-z0-9_-]{20,200}$/;
 
 export function createKeyStore(storage) {
   return {
     async isSaved() {
-      return typeof (await storage.get(STORAGE_KEY)) === "string";
+      return storage.has(STORAGE_KEY);
     },
 
     get() {

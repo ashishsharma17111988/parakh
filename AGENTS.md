@@ -76,7 +76,8 @@ docs/           architecture, decisions (ADRs), testing, plan
 - Never log the API key, resume text or page text. The key is only read inside the service worker, never appears in an error message, and is only sent to api.openai.com. The wording shown to users is in `docs/product.md` and must stay true.
 - Validate the sender of every runtime message and allow list the actions.
 - No analytics or telemetry.
-- Be honest in the docs: `chrome.storage.local` is not encrypted. The README says so.
+- User data is encrypted at rest by the passphrase vault (ADR 0008). Be honest in the docs about what that does not cover: software already controlling the unlocked browser, and a forgotten passphrase (no recovery).
+- Cryptography stays boring: Web Crypto only, never reuse an IV, bind the item name as AAD, never log keys, passphrases or user text.
 
 ### Reliability
 

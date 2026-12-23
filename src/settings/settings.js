@@ -2,20 +2,48 @@
 // this file only connects them to the page. It never reads the key back.
 
 import { createPermissions } from "../ports/permissions.js";
-import { createStorage } from "../ports/storage.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { PROFILE_KEY, normalizeProfile } from "../tools/profile.js";
+import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
+import { createProtectedStorage } from "../vault/compose.js";
+import { renderUnlockForm } from "../vault/vault-ui.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 
 const $ = (id) => document.getElementById(id);
-const storage = createStorage(chrome.storage.local);
+const { storage, vault } = createProtectedStorage(chrome);
 const permissions = createPermissions(chrome);
-const send = (message) => chrome.runtime.sendMessage(message).catch(() => ({ ok: false, error: "The background worker did not answer. Reload the extension and try again." }));
+async function send(message) {
+  const reply = await chrome.runtime.sendMessage(message).catch(() => ({ ok: false, error: "The background worker did not answer. Reload the extension and try again." }));
+  if (reply.locked) await refresh();
+  return reply;
+}
 const modeBoxes = () => [...document.querySelectorAll('input[name="mode"]')];
 
 function say(id, text) {
   $(id).textContent = text;
 }
+
+// The passphrase screen decides what the page shows. If the vault locks while
+// the page is open (idle limit), the next action brings the unlock screen back.
+async function refresh() {
+  const status = await vault.status();
+  $("gate").hidden = status === "unlocked";
+  $("content").hidden = status !== "unlocked";
+  $("setup-form").hidden = status !== "none";
+  $("unlock-host").hidden = status !== "locked";
+  if (status === "locked") renderUnlockForm({ host: $("unlock-host"), vault, onUnlocked: start, onReset: refresh });
+  if (status === "none") $("setup-pass").focus();
+  return status;
+}
+
+const guard = (action) => async (...args) => {
+  try {
+    await action(...args);
+  } catch (error) {
+    if (error?.code !== "vault_locked") throw error;
+    await refresh();
+  }
+};
 
 async function showKeyStatus() {
   const reply = await send({ action: "key_status" });
@@ -57,17 +85,17 @@ async function loadProfile() {
   fillForm(normalizeProfile(await storage.get(PROFILE_KEY)));
 }
 
-$("key-save").addEventListener("click", async () => {
+$("key-save").addEventListener("click", guard(async () => {
   const reply = await send({ action: "save_key", key: $("key").value });
   $("key").value = "";
   if (!reply.ok) say("key-status", reply.error);
   else await showKeyStatus();
-});
+}));
 
-$("key-remove").addEventListener("click", async () => {
+$("key-remove").addEventListener("click", guard(async () => {
   await send({ action: "remove_key" });
   await showKeyStatus();
-});
+}));
 
 $("allow").addEventListener("click", async () => {
   const granted = await permissions.request();
@@ -93,7 +121,7 @@ $("linkedin-open").addEventListener("click", () => {
   chrome.tabs.create({ url });
 });
 
-$("profile-form").addEventListener("submit", async (event) => {
+$("profile-form").addEventListener("submit", guard(async (event) => {
   event.preventDefault();
   const list = $("errors");
   list.replaceChildren();
@@ -108,13 +136,41 @@ $("profile-form").addEventListener("submit", async (event) => {
   }
   await storage.set(PROFILE_KEY, result.profile);
   say("profile-status", "Profile saved on this computer.");
+}));
+
+$("setup-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const first = $("setup-pass").value;
+  if (first !== $("setup-again").value) return say("setup-status", "The two passphrases do not match.");
+  if (first.length < MIN_PASSPHRASE_LENGTH) return say("setup-status", `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few random words joined together works well.`);
+  const result = await vault.create(first, $("setup-hint").value);
+  $("setup-pass").value = $("setup-again").value = "";
+  if (!result.ok) return say("setup-status", result.error);
+  await storage.sealExisting();
+  say("setup-status", "");
+  await start();
+});
+
+$("change-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const result = await vault.change($("change-old").value, $("change-new").value, $("change-hint").value);
+  $("change-old").value = $("change-new").value = "";
+  say("change-status", result.ok ? "Passphrase changed." : result.error);
+});
+
+$("lock-now").addEventListener("click", async () => {
+  await vault.lock();
+  await refresh();
 });
 
 // A profile saved from the popup (LinkedIn capture) shows up without a reload.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes[PROFILE_KEY]) loadProfile();
+  if (area === "local" && changes[PROFILE_KEY]) guard(loadProfile)();
 });
 
-showKeyStatus();
-showPermission();
-loadProfile();
+async function start() {
+  if ((await refresh()) !== "unlocked") return;
+  await Promise.all([showKeyStatus(), showPermission(), guard(loadProfile)()]);
+}
+
+start();

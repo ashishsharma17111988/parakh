@@ -12,7 +12,7 @@ export default [
     files: ["src/**/*.js"],
     languageOptions: {
       ...common,
-      globals: { chrome: "readonly", document: "readonly", window: "readonly", console: "readonly", URL: "readonly", location: "readonly", setTimeout: "readonly", clearTimeout: "readonly", AbortController: "readonly", File: "readonly", Blob: "readonly", TextDecoder: "readonly", DecompressionStream: "readonly" },
+      globals: { chrome: "readonly", document: "readonly", window: "readonly", console: "readonly", confirm: "readonly", URL: "readonly", location: "readonly", setTimeout: "readonly", clearTimeout: "readonly", AbortController: "readonly", File: "readonly", TextEncoder: "readonly", crypto: "readonly", atob: "readonly", btoa: "readonly", Blob: "readonly", TextDecoder: "readonly", DecompressionStream: "readonly" },
     },
     rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" },
   },
@@ -20,7 +20,7 @@ export default [
     files: ["tests/**/*.js", "scripts/**/*.mjs", "*.config.js"],
     languageOptions: {
       ...common,
-      globals: { process: "readonly", console: "readonly", document: "readonly", URL: "readonly", structuredClone: "readonly", setTimeout: "readonly", clearTimeout: "readonly", AbortController: "readonly", fetch: "readonly", File: "readonly", Blob: "readonly", Buffer: "readonly", TextEncoder: "readonly", TextDecoder: "readonly" },
+      globals: { process: "readonly", chrome: "readonly", console: "readonly", document: "readonly", URL: "readonly", structuredClone: "readonly", setTimeout: "readonly", clearTimeout: "readonly", AbortController: "readonly", fetch: "readonly", File: "readonly", Blob: "readonly", Buffer: "readonly", TextEncoder: "readonly", TextDecoder: "readonly" },
     },
     rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" },
   },

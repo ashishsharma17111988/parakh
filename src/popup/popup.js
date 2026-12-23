@@ -3,6 +3,10 @@
 // profile page. The full interface comes with the approved mockup.
 
 import { parseLinkedInUrl } from "../settings/profile-form.js";
+import { createProtectedStorage } from "../vault/compose.js";
+import { renderUnlockForm } from "../vault/vault-ui.js";
+
+const { vault } = createProtectedStorage(chrome);
 
 const app = () => document.getElementById("app");
 
@@ -42,10 +46,21 @@ function captureControls() {
 
 async function render() {
   const { version } = chrome.runtime.getManifest();
+  const settings = el("a", "Settings", { href: "../settings/settings.html", target: "_blank" });
+  const status = await vault.status();
+
+  if (status === "locked") {
+    const host = el("div", "");
+    app().replaceChildren(el("h1", "Parakh"), host, el("p", "Locks again after 30 minutes without use, or when the browser closes.", { class: "note" }), settings);
+    return renderUnlockForm({ host, vault, onUnlocked: render });
+  }
+  if (status === "none") {
+    return app().replaceChildren(el("h1", "Parakh"), el("p", "Create a passphrase in settings to get started."), settings);
+  }
+
   const children = [el("h1", "Parakh"), el("p", `Version ${version}`), el("p", await ping())];
   if (await onLinkedInProfile()) children.push(...captureControls());
-  const settings = el("a", "Settings", { href: "../settings/settings.html", target: "_blank" });
-  app().append(...children, settings);
+  app().replaceChildren(...children, settings);
 }
 
 render();

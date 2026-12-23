@@ -9,6 +9,9 @@ export function memoryStorage(initial = {}) {
     async set(key, value) {
       data[key] = value;
     },
+    async has(key) {
+      return key in data;
+    },
     async remove(key) {
       delete data[key];
     },

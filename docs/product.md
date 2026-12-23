@@ -36,7 +36,9 @@ This comes from Trustpilot, Firefox add-on reviews and review roundups. Several 
 
 This is the wording for the settings screen. It must stay true, so any change to how the key is used changes this text in the same PR.
 
-> Your OpenAI key stays in this browser. Parakh has no server and never sees it. The extension uses it only to send your review requests to OpenAI when you click. Chrome does not encrypt extension storage, so keep your browser profile private. You can remove the key at any time.
+> Your OpenAI key stays in this browser, encrypted with your passphrase. Parakh has no server and never sees the key or your passphrase. The extension uses the key only to send your review requests to OpenAI when you click. If you forget the passphrase, Parakh cannot recover your data and you can only reset it. You can remove the key at any time.
+
+The encryption protects data stored on disk and data in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked. The settings screen says this too.
 
 The key is never written to logs, never sent anywhere but api.openai.com, and never included in an error message.
 
