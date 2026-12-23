@@ -18,6 +18,9 @@ const PASS = "correct horse battery";
 async function openSettings() {
   const page = await context.newPage();
   await page.goto(settingsUrl);
+  // isVisible() does not wait, so first wait for whichever of the three screens the page draws.
+  const screen = page.getByRole("heading", { name: /Create your passphrase|Parakh is locked/ }).or(page.getByRole("button", { name: "Lock now" }));
+  await expect(screen).toBeVisible();
   if (await page.getByRole("heading", { name: "Create your passphrase" }).isVisible()) {
     await page.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill(PASS);
     await page.getByLabel("Type it again", { exact: true }).fill(PASS);
