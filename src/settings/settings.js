@@ -7,6 +7,7 @@ import { PROFILE_KEY, normalizeProfile } from "../tools/profile.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
+import { showPinTip } from "./pin-tip.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 
 const $ = (id) => document.getElementById(id);
@@ -138,4 +139,5 @@ async function start() {
 }
 
 renderBrandBar($("app-bar"), { current: "settings" });
+showPinTip($("pin-tip"), chrome.action);
 start();

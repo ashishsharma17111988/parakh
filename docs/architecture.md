@@ -75,7 +75,7 @@ The resume page (`resume-page/`) takes one rated job from the tracker and lists 
 
 ## Job page icon
 
-On install, `toolbar-icon.js` hands Chrome the addresses in `job-sites.js`. Chrome shows the teal icon there and the grey one elsewhere (ADR 0011).
+On install, `toolbar-icon.js` hands Chrome the addresses in `job-sites.js`. Chrome shows the teal icon there and the grey one elsewhere (ADR 0011). An extension cannot pin itself, so settings shows a tip until the user pins it.
 
 ## Look
 

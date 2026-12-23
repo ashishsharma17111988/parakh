@@ -43,3 +43,11 @@ test("chrome is given the job pages on which to light the icon", async () => {
   await expect.poll(async () => (await rules()).length).toBe(1);
   expect((await rules())[0].conditions.length).toBeGreaterThan(5);
 });
+
+test("settings asks to be pinned while it is not on the toolbar", async () => {
+  const page = await extension.context.newPage();
+  await page.goto(extension.settingsUrl);
+  await expect(page.getByText("Pin Parakh to your toolbar.")).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/pin-tip.png` });
+  await page.close();
+});
