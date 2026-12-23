@@ -5,7 +5,7 @@ Each iteration is one branch and one PR. The owner merges. Status values: planne
 | # | Iteration | Status |
 | --- | --- | --- |
 | 0 | Plan and context files | done |
-| 1 | Project skeleton, tooling, CI | in progress |
+| 1 | Project skeleton, tooling, CI | in review |
 | 2 | Agent core with a fake model | planned |
 | 3 | Tools: match skills, experience, profile | planned |
 | 4 | OpenAI client, page reader, settings | planned |
