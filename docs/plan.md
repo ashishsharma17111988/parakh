@@ -78,6 +78,8 @@ Mockup first: approval prompt and fill report.
 Tests: tool never triggers a submit control (static and e2e), approval denied means nothing is filled, unknown fields are reported not guessed.
 Done when: on the fixture form the agent reviews, asks approval, fills, and the form is still unsubmitted.
 
+Added: remembered answers. On an application form the user presses "Remember my answers". Parakh reads the fields they filled (label, type, value) and shows a checklist. Only ticked items are saved, locally, and the list is editable in settings. Never saved: passwords, card or bank numbers, government ID numbers, one time codes, anything the user does not tick. Later forms are matched by the normalised question text and field type (dropdowns by option text). Sensitive questions (salary, visa, notice period, relocation, demographics) fill only from an answer saved for that exact question. Mockup first: the remember checklist.
+
 ## 8. Polish, docs, demo, release
 
 Goal: ready to submit.
