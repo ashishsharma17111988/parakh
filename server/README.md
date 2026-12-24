@@ -46,14 +46,42 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 
 ## How it is put together
 
-`main.py` picks the real parts and passes them in: the model client, the job store and the queue (`ports.py` says what each must do). Tests pass fakes. `agent.py` is the loop, `tools/` holds the five tools and `llm.py` is the only file that calls OpenAI.
+`main.py` picks the real parts and passes them in: the model client, the job store and the queue (`ports.py` says what each must do). Tests pass fakes. `agent.py` is the loop, `tools/` holds the five tools and `llm.py` is the only file that speaks the OpenAI chat API.
 
 ## Privacy and limits
 
-A review sends your resume and the job text to this server, which sends what the model asks for to OpenAI. Jobs stay in memory and are dropped ten minutes after they finish. The server refuses requests from web pages and from other host names. Any program on your computer, or another extension you installed with access to this address, can still call it. It has no sign-in, so do not put it on the internet as it is.
+A review sends your resume and the job text to this server, which sends what the model asks for to the model service you chose in `.env`. Jobs stay in memory and are dropped ten minutes after they finish. The server refuses requests from web pages and from other host names. Any program on your computer, or another extension you installed with access to this address, can still call it. It has no sign-in, so do not put it on the internet as it is.
 
 ## Using Claude instead of OpenAI
 
 In `.env` set `PARAKH_PROVIDER=claude` and `ANTHROPIC_API_KEY`, then restart the server. Run `pip install -r requirements.txt` first if you installed before this was added. The default model is `claude-opus-5-6`. `PARAKH_CLAUDE_MODEL=claude-haiku-5-5` costs much less.
 
 Prompt caching is on, so the parts each call repeats are billed at a lower price when Claude reads them back within five minutes. Writing them to the cache costs a little more than normal input. The server log shows how many tokens came from the cache.
+
+## Using Ollama or another service
+
+Parakh works with any service that offers the OpenAI chat API with tool calling. The model must support tools, or it cannot read the job or produce a score.
+
+For a model on your own computer, [install Ollama](https://ollama.com), pull a model, and set in `.env`:
+
+```
+PARAKH_PROVIDER=ollama
+PARAKH_MODEL=llama3.2
+```
+
+Then `ollama pull llama3.2` and restart the server. Meta's Llama models run this way. Nothing leaves your computer.
+
+Give Ollama a larger context. On smaller graphics cards it starts at 4,000 tokens, which is too little for a resume and a job page, and it drops the rest without saying. Raise the context length in the Ollama app's settings to 32,000 or more, or set `OLLAMA_CONTEXT_LENGTH` before starting it. Small models may also call tools badly. Drafting a resume line stops after 25 seconds, so a slow model can miss that.
+
+For a hosted service, use its address and key:
+
+```
+PARAKH_PROVIDER=compatible
+PARAKH_BASE_URL=https://the-service.example/v1
+PARAKH_MODEL=the-model-name
+PARAKH_API_KEY=your-key
+```
+
+Your resume and the job text then go to that service. The OpenAI and Anthropic keys are never sent to it.
+
+To check a setup without the extension, run `python -m parakh.debug` in this folder. It reviews a made up job with a made up resume and prints every model call. If the model never calls a tool, the review ends with an error that says so.

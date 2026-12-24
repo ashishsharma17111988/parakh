@@ -14,6 +14,9 @@ class Settings:
     anthropic_api_key: str | None = None
     provider: str = "openai"
     claude_model: str = CLAUDE_MODEL
+    base_url: str = ""
+    model: str = ""
+    api_key: str | None = None
     log_llm: bool = False
     workers: int = 2
     max_waiting: int = 20
@@ -26,5 +29,8 @@ def load_settings():
         anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY"),
         provider=os.environ.get("PARAKH_PROVIDER", "").strip().lower() or "openai",
         claude_model=os.environ.get("PARAKH_CLAUDE_MODEL", "").strip() or CLAUDE_MODEL,
+        base_url=os.environ.get("PARAKH_BASE_URL", "").strip(),
+        model=os.environ.get("PARAKH_MODEL", "").strip(),
+        api_key=os.environ.get("PARAKH_API_KEY", "").strip() or None,
         log_llm=os.environ.get("PARAKH_LOG_LLM") == "1",
     )

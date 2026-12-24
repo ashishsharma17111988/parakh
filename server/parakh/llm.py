@@ -1,4 +1,5 @@
-"""The only file that talks to OpenAI. The key is sent only in the
+"""The only file that speaks the OpenAI chat API, to OpenAI itself or to any
+service that copies it, such as Ollama. The key is sent only in the
 Authorization header and never put into an error message or a log."""
 
 import asyncio
@@ -13,6 +14,9 @@ MODEL = "gpt-6-luna"
 # This model accepts function tools on chat completions only with reasoning off.
 REASONING_EFFORT = "none"
 TIMEOUT_SECONDS = 60
+# A model on your own computer can take minutes to answer.
+COMPATIBLE_TIMEOUT_SECONDS = 300
+OPENAI_URL = "https://api.openai.com/v1"
 RETRY_DEFAULT_SECONDS = 2
 RETRY_CAP_SECONDS = 10
 
@@ -38,6 +42,13 @@ def _retry_delay(response):
 
 
 class OpenAiClient:
+    service = "OpenAI"
+    model = MODEL
+    base_url = OPENAI_URL
+    timeout = TIMEOUT_SECONDS
+    extra_body = {"reasoning_effort": REASONING_EFFORT}
+    status_messages = STATUS_MESSAGES
+
     def __init__(self, api_key, *, log_messages=False, transport=None, sleep=asyncio.sleep):
         self._api_key = api_key
         self._log_messages = log_messages
@@ -46,40 +57,68 @@ class OpenAiClient:
         self._calls = 0
 
     async def _post(self, body):
+        headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
         try:
-            async with httpx.AsyncClient(transport=self._transport, timeout=TIMEOUT_SECONDS) as http:
-                return await http.post("https://api.openai.com/v1/chat/completions", json=body, headers={"Authorization": f"Bearer {self._api_key}"})
+            async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as http:
+                return await http.post(f"{self.base_url}/chat/completions", json=body, headers=headers)
         except httpx.TimeoutException:
-            raise LlmError(f"OpenAI did not answer within {TIMEOUT_SECONDS} seconds. Try again.") from None
+            raise LlmError(f"{self.service} did not answer within {self.timeout} seconds. Try again.") from None
         except httpx.HTTPError:
-            raise LlmError("Could not reach OpenAI. Check the server's connection.") from None
+            raise LlmError(f"{self.service} could not be reached. Check that it is running and the server's connection.") from None
 
-    async def chat(self, messages, tools):
+    def _check_key(self):
         if not self._api_key:
             raise LlmError("No OpenAI key is set. Add OPENAI_API_KEY to the server's .env file.")
+
+    async def chat(self, messages, tools):
+        self._check_key()
         self._calls += 1
         log.info("Model call %d: sending %d messages", self._calls, len(messages))
         if self._log_messages:
             log.info("Request:\n%s", json.dumps(messages, indent=2))
 
-        body = {"model": MODEL, "reasoning_effort": REASONING_EFFORT, "messages": messages, "tools": tools}
+        body = {"model": self.model, **self.extra_body, "messages": messages, "tools": tools}
         response = await self._post(body)
         if response.status_code == 429:
             await self._sleep(_retry_delay(response))
             response = await self._post(body)
         if response.status_code != 200:
-            fallback = "OpenAI had a problem on its side. Try again in a minute." if response.status_code >= 500 else f"OpenAI answered with status {response.status_code}."
-            raise LlmError(STATUS_MESSAGES.get(response.status_code, fallback))
+            fallback = f"{self.service} had a problem on its side. Try again in a minute." if response.status_code >= 500 else f"{self.service} answered with status {response.status_code}."
+            raise LlmError(self.status_messages.get(response.status_code, fallback))
 
         try:
             data = response.json()
             message = data["choices"][0]["message"]
             assert message["role"] == "assistant"
         except (ValueError, LookupError, TypeError, AssertionError):
-            raise LlmError("OpenAI sent a reply without a message. Try again.") from None
+            raise LlmError(f"{self.service} sent a reply without a message. Try again.") from None
 
         asked = [(call.get("function") or {}).get("name") for call in message.get("tool_calls") or []]
         log.info("Reply %d: %s. Tokens: %s", self._calls, f"asks for {', '.join(map(str, asked))}" if asked else "final answer", (data.get("usage") or {}).get("total_tokens", "not given"))
         if self._log_messages:
             log.info("Reply:\n%s", json.dumps(message, indent=2))
         return message
+
+
+class CompatibleClient(OpenAiClient):
+    """Any other service with the same API. It needs an address and a model, and
+    a key only if the service asks for one."""
+
+    service = "The model service"
+    timeout = COMPATIBLE_TIMEOUT_SECONDS
+    extra_body = {}
+
+    def __init__(self, api_key, *, base_url, model, **options):
+        super().__init__(api_key, **options)
+        self.base_url = base_url.rstrip("/")
+        self.model = model
+        self.status_messages = {
+            400: "The model service could not accept the request. Check that the model in PARAKH_MODEL supports tool calling.",
+            401: "The model service rejected the key. Check PARAKH_API_KEY in the server's .env file.",
+            403: "The model service did not allow this request. Check PARAKH_API_KEY in the server's .env file.",
+            404: f"The model service has no model called {model}, or PARAKH_BASE_URL is wrong. With Ollama, run: ollama pull {model}",
+            429: "The model service says requests are too fast or the key is out of quota. Try again in a minute.",
+        }
+
+    def _check_key(self):
+        pass
