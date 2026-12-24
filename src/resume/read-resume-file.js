@@ -12,15 +12,19 @@ export async function readResumeFile(file, readers = {}) {
   const extension = extensionOf(file.name);
 
   if (extension === "txt" || extension === "md") return finish({ ok: true, text: await file.text() });
-  if (extension === "docx") return finish(await (await import("./docx-text.js")).readDocxText(await file.arrayBuffer()));
-  if (extension === "pdf") return finish(await (readers.pdf ?? (await import("./pdf-text.js")).readPdfText)(await file.arrayBuffer()));
-  if (extension === "doc") return fail("Old .doc files are not supported. Save the file as .docx or PDF, or paste the text.");
+  if (extension === "docx")
+    return finish(await (await import("./docx-text.js")).readDocxText(await file.arrayBuffer()));
+  if (extension === "pdf")
+    return finish(await (readers.pdf ?? (await import("./pdf-text.js")).readPdfText)(await file.arrayBuffer()));
+  if (extension === "doc")
+    return fail("Old .doc files are not supported. Save the file as .docx or PDF, or paste the text.");
   return fail("Parakh reads PDF, Word (.docx) and plain text files. Choose one of those, or paste the text.");
 }
 
 function finish(result) {
   if (!result.ok) return result;
   const text = result.text.replace(/\r\n?/g, "\n").trim();
-  if (text.length < 20) return fail("That file has almost no text. Check that it is the right file, or paste the text.");
+  if (text.length < 20)
+    return fail("That file has almost no text. Check that it is the right file, or paste the text.");
   return { ok: true, text };
 }

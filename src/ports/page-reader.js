@@ -18,16 +18,21 @@ export function createPageReader({ chromeApi }) {
     }
     if (!tab || tab.id === undefined) return fail(NO_TAB);
     if (!READABLE.test(tab.url ?? "")) {
-      return fail("Parakh can only read normal web pages (http or https). Open the job page, or paste the job text into Parakh.");
+      return fail(
+        "Parakh can only read normal web pages (http or https). Open the job page, or paste the job text into Parakh.",
+      );
     }
 
     try {
       const [injection] = await chromeApi.scripting.executeScript({ target: { tabId: tab.id }, func: extractPageText });
       const page = injection?.result;
-      if (!page || typeof page.text !== "string") return fail("The page returned no text. Try again, or paste the job text into Parakh.");
+      if (!page || typeof page.text !== "string")
+        return fail("The page returned no text. Try again, or paste the job text into Parakh.");
       return { ok: true, data: { title: String(page.title ?? ""), url: String(page.url ?? ""), text: page.text } };
     } catch {
-      return fail("Parakh could not read this page. Click the Parakh icon while the job page is open, or paste the job text into Parakh.");
+      return fail(
+        "Parakh could not read this page. Click the Parakh icon while the job page is open, or paste the job text into Parakh.",
+      );
     }
   };
 }

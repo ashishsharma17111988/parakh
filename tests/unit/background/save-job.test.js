@@ -7,16 +7,33 @@ const run = (card) => ({ id: "r1", card });
 const card = {
   job: { title: "Job page", url: "javascript:alert(1)" },
   posting: { title: "Dev", company: "" },
-  match: { score: 40, matched: [{ skill: "node" }], missing: [{ skill: "rust", importance: "required", evidence: "x" }, { skill: "go" }] },
-  requirements: [{ check: "experience", status: "pass" }, { check: "noticePeriod", status: "fail" }],
+  match: {
+    score: 40,
+    matched: [{ skill: "node" }],
+    missing: [{ skill: "rust", importance: "required", evidence: "x" }, { skill: "go" }],
+  },
+  requirements: [
+    { check: "experience", status: "pass" },
+    { check: "noticePeriod", status: "fail" },
+  ],
 };
 const save = (current, storage = memoryStorage(), choice = "saved") =>
-  createSaveJob({ currentRun: async () => current, storage, clock: { now: () => new Date("2026-01-01T00:00:00Z") } })(choice);
+  createSaveJob({ currentRun: async () => current, storage, clock: { now: () => new Date("2026-01-01T00:00:00Z") } })(
+    choice,
+  );
 
 test("saves what the worker recorded, keeping only web addresses", async () => {
   const { data } = await save(run(card));
   assert.deepEqual(
-    [data.saved.id, data.saved.title, data.saved.score, data.saved.matched, data.saved.missing, data.saved.url, data.saved.notMet],
+    [
+      data.saved.id,
+      data.saved.title,
+      data.saved.score,
+      data.saved.matched,
+      data.saved.missing,
+      data.saved.url,
+      data.saved.notMet,
+    ],
     ["r1", "Dev", 40, 1, 2, null, ["noticePeriod"]],
   );
 });

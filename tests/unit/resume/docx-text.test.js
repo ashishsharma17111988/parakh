@@ -14,12 +14,17 @@ test("reads a stored (uncompressed) entry", async () => {
 });
 
 test("xmlToText handles tabs, breaks, entities and ignores other markup", () => {
-  const xml = '<w:p><w:r><w:t>A</w:t><w:tab/><w:t>B &#169; &lt;x&gt;</w:t><w:br/><w:t>C</w:t></w:r></w:p><w:p><w:instrText>HIDDEN</w:instrText></w:p>';
+  const xml =
+    "<w:p><w:r><w:t>A</w:t><w:tab/><w:t>B &#169; &lt;x&gt;</w:t><w:br/><w:t>C</w:t></w:r></w:p><w:p><w:instrText>HIDDEN</w:instrText></w:p>";
   assert.equal(xmlToText(xml), "A\tB \u00a9 <x>\nC");
 });
 
 test("files that are not docx give a helpful error", async () => {
-  for (const bytes of [new TextEncoder().encode("plain text").buffer, makeZip({ "other.xml": "<a/>" }), new ArrayBuffer(0)]) {
+  for (const bytes of [
+    new TextEncoder().encode("plain text").buffer,
+    makeZip({ "other.xml": "<a/>" }),
+    new ArrayBuffer(0),
+  ]) {
     const r = await readDocxText(bytes);
     assert.equal(r.ok, false);
     assert.match(r.error, /\.docx/);

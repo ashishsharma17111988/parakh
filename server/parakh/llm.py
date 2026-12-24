@@ -64,11 +64,15 @@ class OpenAiClient:
         except httpx.TimeoutException:
             raise LlmError(f"{self.service} did not answer within {self.timeout} seconds. Try again.") from None
         except httpx.HTTPError:
-            raise LlmError(f"{self.service} could not be reached. Check that it is running and the server's connection.") from None
+            raise LlmError(
+                f"{self.service} could not be reached. Check that it is running and the server's connection."
+            ) from None
 
     def _check_key(self):
         if not self._api_key:
-            raise LlmError("No OpenAI key is set. Add it in Parakh settings, or OPENAI_API_KEY in the server's .env file.")
+            raise LlmError(
+                "No OpenAI key is set. Add it in Parakh settings, or OPENAI_API_KEY in the server's .env file."
+            )
 
     async def chat(self, messages, tools):
         self._check_key()
@@ -83,7 +87,11 @@ class OpenAiClient:
             await self._sleep(_retry_delay(response))
             response = await self._post(body)
         if response.status_code != 200:
-            fallback = f"{self.service} had a problem on its side. Try again in a minute." if response.status_code >= 500 else f"{self.service} answered with status {response.status_code}."
+            fallback = (
+                f"{self.service} had a problem on its side. Try again in a minute."
+                if response.status_code >= 500
+                else f"{self.service} answered with status {response.status_code}."
+            )
             raise LlmError(self.status_messages.get(response.status_code, fallback))
 
         try:
@@ -94,7 +102,12 @@ class OpenAiClient:
             raise LlmError(f"{self.service} sent a reply without a message. Try again.") from None
 
         asked = [(call.get("function") or {}).get("name") for call in message.get("tool_calls") or []]
-        log.info("Reply %d: %s. Tokens: %s", self._calls, f"asks for {', '.join(map(str, asked))}" if asked else "final answer", (data.get("usage") or {}).get("total_tokens", "not given"))
+        log.info(
+            "Reply %d: %s. Tokens: %s",
+            self._calls,
+            f"asks for {', '.join(map(str, asked))}" if asked else "final answer",
+            (data.get("usage") or {}).get("total_tokens", "not given"),
+        )
         if self._log_messages:
             log.info("Reply:\n%s", json.dumps(message, indent=2))
         return message

@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { IDLE_LIMIT_MS, SESSION_KEY, VAULT_KEY, VaultLockedError, createVaultService } from "../../../src/vault/vault.js";
+import {
+  IDLE_LIMIT_MS,
+  SESSION_KEY,
+  VAULT_KEY,
+  VaultLockedError,
+  createVaultService,
+} from "../../../src/vault/vault.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const PASS = "correct horse battery";
@@ -11,7 +17,15 @@ function make() {
   let now = 1_000_000;
   const clock = { now: () => new Date(now) };
   let wiped = 0;
-  const vault = createVaultService({ local, session, clock, kdf: { iterations: 1000 }, onReset: async () => { wiped++; } });
+  const vault = createVaultService({
+    local,
+    session,
+    clock,
+    kdf: { iterations: 1000 },
+    onReset: async () => {
+      wiped++;
+    },
+  });
   return { vault, local, session, advance: (ms) => (now += ms), wiped: () => wiped };
 }
 
@@ -92,7 +106,10 @@ test("decrypting damaged data gives a plain error without the contents", async (
   const { vault } = make();
   await vault.create(PASS);
   const blob = await vault.encrypt("profile", "secret text");
-  await assert.rejects(vault.decrypt("profile", { ...blob, ct: "AAAA" }), (e) => /could not be decrypted/.test(e.message) && !/secret/.test(e.message));
+  await assert.rejects(
+    vault.decrypt("profile", { ...blob, ct: "AAAA" }),
+    (e) => /could not be decrypted/.test(e.message) && !/secret/.test(e.message),
+  );
 });
 
 test("an optional hint is stored in plain text, trimmed, and shown while locked", async () => {

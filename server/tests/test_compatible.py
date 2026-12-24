@@ -36,17 +36,26 @@ def test_ollama_needs_only_a_model_and_gets_no_other_services_key():
 
 
 def test_a_compatible_service_gets_its_own_key():
-    settings = Settings(provider="compatible", base_url="https://models.example/v1/", model="m", api_key="own", openai_api_key="sk-openai")
+    settings = Settings(
+        provider="compatible",
+        base_url="https://models.example/v1/",
+        model="m",
+        api_key="own",
+        openai_api_key="sk-openai",
+    )
     request = ask(create_llm(settings))
     assert str(request.url) == "https://models.example/v1/chat/completions"
     assert request.headers["authorization"] == "Bearer own"
 
 
-@pytest.mark.parametrize("settings", [
-    Settings(provider="ollama"),
-    Settings(provider="compatible", model="m"),
-    Settings(provider="compatible", model="m", base_url="http://models.example/v1"),
-])
+@pytest.mark.parametrize(
+    "settings",
+    [
+        Settings(provider="ollama"),
+        Settings(provider="compatible", model="m"),
+        Settings(provider="compatible", model="m", base_url="http://models.example/v1"),
+    ],
+)
 def test_missing_or_unsafe_settings_stop_the_server(settings):
     with pytest.raises(ValueError):
         create_llm(settings)

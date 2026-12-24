@@ -7,8 +7,20 @@ function fakeChrome({ tabs = [{ id: 7, url: "https://jobs.example/1" }], inject 
   const calls = [];
   return {
     calls,
-    tabs: { query: async (q) => { calls.push(q); return tabs; } },
-    scripting: { executeScript: inject ?? (async (o) => { calls.push(o); return [{ result: { title: "T", url: "https://jobs.example/1", text: "hello" } }]; }) },
+    tabs: {
+      query: async (q) => {
+        calls.push(q);
+        return tabs;
+      },
+    },
+    scripting: {
+      executeScript:
+        inject ??
+        (async (o) => {
+          calls.push(o);
+          return [{ result: { title: "T", url: "https://jobs.example/1", text: "hello" } }];
+        }),
+    },
   };
 }
 
@@ -31,7 +43,11 @@ test("refuses pages that are not http or https", async () => {
 
 test("helpful errors when there is no tab or injection fails", async () => {
   assert.match((await createPageReader({ chromeApi: fakeChrome({ tabs: [] }) })()).error, /current tab/);
-  const failing = fakeChrome({ inject: async () => { throw new Error("Cannot access contents of the page"); } });
+  const failing = fakeChrome({
+    inject: async () => {
+      throw new Error("Cannot access contents of the page");
+    },
+  });
   const r = await createPageReader({ chromeApi: failing })();
   assert.equal(r.ok, false);
   assert.match(r.error, /Click the Parakh icon/);

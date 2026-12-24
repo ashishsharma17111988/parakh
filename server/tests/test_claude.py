@@ -29,15 +29,26 @@ class FakeApi:
         reply = self.replies.pop(0)
         calls = reply.get("tool_calls") or []
         content = [Block(type="thinking", thinking="", signature="sig")]
-        content += [Block(type="tool_use", id=c["id"], name=c["function"]["name"], input=json.loads(c["function"]["arguments"])) for c in calls]
+        content += [
+            Block(type="tool_use", id=c["id"], name=c["function"]["name"], input=json.loads(c["function"]["arguments"]))
+            for c in calls
+        ]
         if not calls:
             content.append(Block(type="text", text=reply["content"]))
-        return SimpleNamespace(content=content, stop_reason=self.stop_reason or ("tool_use" if calls else "end_turn"), usage=SimpleNamespace(input_tokens=1, output_tokens=1, cache_read_input_tokens=5, cache_creation_input_tokens=None))
+        return SimpleNamespace(
+            content=content,
+            stop_reason=self.stop_reason or ("tool_use" if calls else "end_turn"),
+            usage=SimpleNamespace(
+                input_tokens=1, output_tokens=1, cache_read_input_tokens=5, cache_creation_input_tokens=None
+            ),
+        )
 
 
 def review(api):
     llm = ClaudeClient("key", client=api)
-    return asyncio.run(run_review(page=dict(SAMPLE_PAGE), profile=dict(SAMPLE_PROFILE), llm=llm, on_step=lambda event: None))
+    return asyncio.run(
+        run_review(page=dict(SAMPLE_PAGE), profile=dict(SAMPLE_PROFILE), llm=llm, on_step=lambda event: None)
+    )
 
 
 def test_a_whole_review_runs_on_claude_with_the_same_score_from_code():
@@ -55,7 +66,15 @@ def test_a_whole_review_runs_on_claude_with_the_same_score_from_code():
 
 def test_results_of_one_turn_share_one_message_and_failures_are_marked():
     tool = lambda i, ok: {"role": "tool", "tool_call_id": i, "content": json.dumps({"ok": ok})}
-    _, turns = to_claude([{"role": "system", "content": "s"}, {"role": "user", "content": "u"}, {"role": "assistant", "content": None, BLOCKS: []  or [{"type": "text", "text": "x"}]}, tool("a", True), tool("b", False)])
+    _, turns = to_claude(
+        [
+            {"role": "system", "content": "s"},
+            {"role": "user", "content": "u"},
+            {"role": "assistant", "content": None, BLOCKS: [] or [{"type": "text", "text": "x"}]},
+            tool("a", True),
+            tool("b", False),
+        ]
+    )
     assert [block["tool_use_id"] for block in turns[2]["content"]] == ["a", "b"]
     assert turns[2]["content"][1]["is_error"] is True
 

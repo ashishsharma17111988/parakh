@@ -12,8 +12,15 @@ test("a saved key stays only while it would go to the same place", () => {
 });
 
 test("fields a service does not use are dropped, and bad ones are named", () => {
-  assert.deepEqual(formToChoice({ provider: "ollama", model: " llama3.2 ", apiKey: "x", baseUrl: "https://evil.example" }, null).choice, { provider: "ollama", model: "llama3.2", baseUrl: "", apiKey: "" });
-  assert.deepEqual(formToChoice({ provider: "compatible", baseUrl: "http://models.example/v1" }, null).errors, ["Enter the model name.", "The service address must start with https:// unless it is on this computer."]);
+  assert.deepEqual(
+    formToChoice({ provider: "ollama", model: " llama3.2 ", apiKey: "x", baseUrl: "https://evil.example" }, null)
+      .choice,
+    { provider: "ollama", model: "llama3.2", baseUrl: "", apiKey: "" },
+  );
+  assert.deepEqual(formToChoice({ provider: "compatible", baseUrl: "http://models.example/v1" }, null).errors, [
+    "Enter the model name.",
+    "The service address must start with https:// unless it is on this computer.",
+  ]);
   assert.deepEqual(formToChoice({ provider: "" }, null), { ok: true, choice: null });
 });
 

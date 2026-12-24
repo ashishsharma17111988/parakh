@@ -31,6 +31,10 @@ test("update calls in a row do not overwrite each other", async () => {
 
 test("a failing update does not block later ones", async () => {
   const storage = createStorage(fakeArea());
-  await assert.rejects(storage.update("k", () => { throw new Error("boom"); }));
+  await assert.rejects(
+    storage.update("k", () => {
+      throw new Error("boom");
+    }),
+  );
   assert.equal(await storage.update("k", () => 5), 5);
 });

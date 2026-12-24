@@ -27,7 +27,8 @@ const TOO_SHORT = `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few rando
 function hintProblem(hint, passphrase) {
   if (hint === "") return null;
   if (hint.length > MAX_HINT_LENGTH) return `Keep the hint under ${MAX_HINT_LENGTH} characters.`;
-  if (hint.toLowerCase().includes(passphrase.toLowerCase())) return "The hint contains your passphrase. Write something that only jogs your memory.";
+  if (hint.toLowerCase().includes(passphrase.toLowerCase()))
+    return "The hint contains your passphrase. Write something that only jogs your memory.";
   return null;
 }
 const cleanHint = (hint) => (typeof hint === "string" ? hint.trim() : "");
@@ -56,7 +57,8 @@ export function createVaultService({ local, session, clock, kdf = {}, onReset = 
   }
 
   async function requireDek() {
-    if ((await local.get(VAULT_KEY)) === undefined) throw new VaultLockedError("Parakh is not set up yet. Open Parakh settings and create a passphrase.");
+    if ((await local.get(VAULT_KEY)) === undefined)
+      throw new VaultLockedError("Parakh is not set up yet. Open Parakh settings and create a passphrase.");
     const dek = await currentDek();
     if (!dek) throw new VaultLockedError("Parakh is locked. Enter your passphrase in Parakh settings or the popup.");
     return dek;
@@ -79,7 +81,8 @@ export function createVaultService({ local, session, clock, kdf = {}, onReset = 
         const hint = cleanHint(hintText);
         const problem = hintProblem(hint, passphrase);
         if (problem) return fail(problem);
-        if ((await local.get(VAULT_KEY)) !== undefined) return fail("A passphrase is already set. Unlock instead, or reset Parakh.");
+        if ((await local.get(VAULT_KEY)) !== undefined)
+          return fail("A passphrase is already set. Unlock instead, or reset Parakh.");
         const { record, dek } = await createVault(passphrase, kdf);
         await local.set(VAULT_KEY, record);
         if (hint) await local.set(HINT_KEY, hint);
@@ -133,7 +136,9 @@ export function createVaultService({ local, session, clock, kdf = {}, onReset = 
         return await decryptItem(await requireDek(), name, blob);
       } catch (error) {
         if (error instanceof VaultLockedError) throw error;
-        throw new Error(`Saved data "${name}" could not be decrypted. Reset Parakh in settings if this keeps happening.`);
+        throw new Error(
+          `Saved data "${name}" could not be decrypted. Reset Parakh in settings if this keeps happening.`,
+        );
       }
     },
   };

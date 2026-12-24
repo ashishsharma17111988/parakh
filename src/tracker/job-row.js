@@ -6,7 +6,12 @@ import { el, withChildren } from "../ui/dom.js";
 import { scoreRing } from "../ui/score-ring.js";
 import { matchBand } from "./summary.js";
 
-const REQUIREMENT_NAMES = { experience: "Experience", location: "Location", workMode: "Work mode", noticePeriod: "Notice period" };
+const REQUIREMENT_NAMES = {
+  experience: "Experience",
+  location: "Location",
+  workMode: "Work mode",
+  noticePeriod: "Notice period",
+};
 // What a person can do with a job. Apply opens the posting and marks it applying.
 // Applied is not here: only an application sets it (apply assist, iteration 7),
 // and an applied job has no buttons.
@@ -35,10 +40,18 @@ export function jobRow(job, { onStatus, onRemove }) {
   const url = cleanUrl(job.url);
   const title = url ? el("a", job.title, { href: url, target: "_blank", rel: "noreferrer" }) : el("span", job.title);
 
-  const remove = el("button", "×", { type: "button", class: "remove", "aria-label": `Remove ${job.title}`, title: "Remove" });
+  const remove = el("button", "×", {
+    type: "button",
+    class: "remove",
+    "aria-label": `Remove ${job.title}`,
+    title: "Remove",
+  });
   remove.addEventListener("click", () => onRemove(job));
 
-  const offered = job.status === "applied" ? [] : Object.keys(MOVES).filter((status) => status !== job.status && (status !== "applying" || url));
+  const offered =
+    job.status === "applied"
+      ? []
+      : Object.keys(MOVES).filter((status) => status !== job.status && (status !== "applying" || url));
   const moves = offered.map((status) => {
     const button = el("button", MOVES[status], { type: "button", "aria-label": `${MOVES[status]}: ${job.title}` });
     button.addEventListener("click", () => {
@@ -52,7 +65,13 @@ export function jobRow(job, { onStatus, onRemove }) {
   return withChildren(
     el("li"),
     scoreRing(job.score),
-    withChildren(el("div"), withChildren(el("p", "", { class: "title" }), title), el("p", describeJob(job), { class: "meta" }), tags(job), ...improveLink(job)),
+    withChildren(
+      el("div"),
+      withChildren(el("p", "", { class: "title" }), title),
+      el("p", describeJob(job), { class: "meta" }),
+      tags(job),
+      ...improveLink(job),
+    ),
     withChildren(el("div", "", { class: "side" }), state, withChildren(el("div", "", { class: "moves" }), ...moves)),
     remove,
   );

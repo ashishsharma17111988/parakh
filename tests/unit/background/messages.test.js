@@ -8,17 +8,28 @@ const fakeRuns = () => ({
   cancel: async () => ({ ok: true }),
   current: async () => ({ id: "r1" }),
 });
-const deps = () => ({ captureLinkedIn: async () => ({ ok: true, data: { characters: 5 } }), runs: fakeRuns(), saveJob: async (choice) => ({ ok: true, data: choice }), suggestLine: async (input) => ({ ok: true, data: input }) });
+const deps = () => ({
+  captureLinkedIn: async () => ({ ok: true, data: { characters: 5 } }),
+  runs: fakeRuns(),
+  saveJob: async (choice) => ({ ok: true, data: choice }),
+  suggestLine: async (input) => ({ ok: true, data: input }),
+});
 
 test("run actions reach the run controller, and only the pasted text is passed on", async () => {
   const ask = (m) => handleMessage(m, { id: self }, self, deps());
-  assert.deepEqual(await ask({ action: ACTIONS.START_RUN, pastedText: "job", extra: 1 }), { ok: true, data: { pastedText: "job" } });
+  assert.deepEqual(await ask({ action: ACTIONS.START_RUN, pastedText: "job", extra: 1 }), {
+    ok: true,
+    data: { pastedText: "job" },
+  });
   assert.deepEqual(await ask({ action: ACTIONS.CANCEL_RUN }), { ok: true });
   assert.deepEqual(await ask({ action: ACTIONS.GET_RUN }), { ok: true, data: { run: { id: "r1" } } });
   assert.deepEqual(await ask({ action: ACTIONS.SAVE_JOB, score: 100 }), { ok: true, data: "saved" });
   assert.deepEqual(await ask({ action: ACTIONS.SKIP_JOB }), { ok: true, data: "skipped" });
   assert.deepEqual(await ask({ action: ACTIONS.APPLY_JOB }), { ok: true, data: "applying" });
-  assert.deepEqual(await ask({ action: ACTIONS.SUGGEST_LINE, jobId: "j", skill: "rust", done: "d", extra: 1 }), { ok: true, data: { jobId: "j", skill: "rust", done: "d" } });
+  assert.deepEqual(await ask({ action: ACTIONS.SUGGEST_LINE, jobId: "j", skill: "rust", done: "d", extra: 1 }), {
+    ok: true,
+    data: { jobId: "j", skill: "rust", done: "d" },
+  });
 });
 
 test("a message from another extension is rejected", async () => {
@@ -58,7 +69,13 @@ test("capture_linkedin runs the capture and returns its result", async () => {
 });
 
 test("a locked vault gives a locked reply instead of an error", async () => {
-  const locked = { saveJob: async () => { const e = new Error("Parakh is locked."); e.code = "vault_locked"; throw e; } };
+  const locked = {
+    saveJob: async () => {
+      const e = new Error("Parakh is locked.");
+      e.code = "vault_locked";
+      throw e;
+    },
+  };
   const reply = await handleMessage({ action: ACTIONS.SAVE_JOB }, { id: self }, self, locked);
   assert.deepEqual(reply, { ok: false, locked: true, error: "Parakh is locked." });
 });

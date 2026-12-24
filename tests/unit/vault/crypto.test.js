@@ -46,5 +46,6 @@ test("changing the passphrase keeps the same data key", async () => {
 });
 
 test("isBlob rejects other shapes", () => {
-  for (const value of [null, undefined, "x", {}, { v: 2, iv: "a", ct: "b" }, { v: 1, iv: 1, ct: "b" }]) assert.equal(isBlob(value), false);
+  for (const value of [null, undefined, "x", {}, { v: 2, iv: "a", ct: "b" }, { v: 1, iv: 1, ct: "b" }])
+    assert.equal(isBlob(value), false);
 });

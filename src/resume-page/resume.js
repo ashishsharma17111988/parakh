@@ -25,7 +25,9 @@ async function send(message) {
 function drawLines(total) {
   const lines = [...drafts.values()];
   $("line-count").textContent = `${lines.length} of ${total} missing skills`;
-  $("lines").replaceChildren(...lines.map(({ line, employer }) => withChildren(el("li"), el("strong", employer), line)));
+  $("lines").replaceChildren(
+    ...lines.map(({ line, employer }) => withChildren(el("li"), el("strong", employer), line)),
+  );
   $("copy-all").hidden = lines.length === 0;
   $("copy-all").textContent = "Copy all lines";
 }
@@ -39,7 +41,12 @@ async function show(job) {
   ];
   $("job-summary").replaceChildren(
     scoreRing(job.score),
-    withChildren(el("div"), el("p", job.title, { class: "title" }), el("p", describeJob(job), { class: "note" }), withChildren(el("ul", "", { class: "tags" }), ...skills)),
+    withChildren(
+      el("div"),
+      el("p", job.title, { class: "title" }),
+      el("p", describeJob(job), { class: "note" }),
+      withChildren(el("ul", "", { class: "tags" }), ...skills),
+    ),
   );
   const actions = {
     draft: (skill, done) => send({ action: "suggest_line", jobId: job.id, skill, done }),
@@ -50,7 +57,8 @@ async function show(job) {
       drawLines(job.missingSkills.length);
     },
   };
-  const card = (item, index) => skillCard(item, index, { ...actions, note: notes.find((note) => note.skill === item.skill) });
+  const card = (item, index) =>
+    skillCard(item, index, { ...actions, note: notes.find((note) => note.skill === item.skill) });
   $("skills").replaceChildren(...job.missingSkills.map(card));
   drawLines(job.missingSkills.length);
 }
@@ -64,14 +72,20 @@ async function load() {
   if (status === "locked") renderUnlockForm({ host: $("gate"), vault, onUnlocked: load });
   if (!unlocked) return;
 
-  jobs = (await listApplications(storage)).filter((job) => job.missingSkills?.length).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+  jobs = (await listApplications(storage))
+    .filter((job) => job.missingSkills?.length)
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   $("empty").hidden = jobs.length > 0;
   $("work").hidden = jobs.length === 0;
   if (jobs.length === 0) return;
   // The job asked for, or the one rated last.
   const wanted = new URLSearchParams(location.search).get("job");
   const job = jobs.find((entry) => entry.id === wanted) ?? jobs[0];
-  $("job-pick").replaceChildren(...jobs.map((entry) => el("option", entry.company ? `${entry.title}, ${entry.company}` : entry.title, { value: entry.id })));
+  $("job-pick").replaceChildren(
+    ...jobs.map((entry) =>
+      el("option", entry.company ? `${entry.title}, ${entry.company}` : entry.title, { value: entry.id }),
+    ),
+  );
   $("job-pick").value = job.id;
   await show(job);
 }

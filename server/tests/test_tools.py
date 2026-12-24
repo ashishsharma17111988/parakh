@@ -7,12 +7,22 @@ from parakh.tools.skills import canonical_skill, searchable_forms
 from parakh.tools.text import contains_term, text_norm, verify_evidence
 
 PAGE = "Senior Backend Engineer at Acme, Bengaluru. We need 5+ years of experience. Strong Node.js and TypeScript required. Hybrid role."
-PROFILE = {"resumeText": "Backend engineer. PostgreSQL.", "linkedinText": "Skills: Kubernetes", "skills": ["Node"], "preferences": {}}
+PROFILE = {
+    "resumeText": "Backend engineer. PostgreSQL.",
+    "linkedinText": "Skills: Kubernetes",
+    "skills": ["Node"],
+    "preferences": {},
+}
 
 
 def tools(profile=PROFILE, page=PAGE, years=None):
     state = RunState(page_text=page, experience_years=years)
-    built = create_tools(page={"title": "", "url": "", "text": page or ""}, profile=normalize_profile(profile), now=lambda: datetime(2026, 6, 15, tzinfo=timezone.utc), state=state)
+    built = create_tools(
+        page={"title": "", "url": "", "text": page or ""},
+        profile=normalize_profile(profile),
+        now=lambda: datetime(2026, 6, 15, tzinfo=timezone.utc),
+        state=state,
+    )
     return {tool.name: tool.run for tool in built}
 
 
@@ -35,33 +45,53 @@ def test_skill_aliases_and_city_aliases():
 
 def test_profiles_are_tidied_and_empty_ones_rejected():
     assert normalize_profile({"resumeText": "  ", "skills": []}) is None
-    tidy = normalize_profile({"skills": [" a ", "a", 3, ""], "preferences": {"workModes": ["Remote"], "noticePeriodDays": -1}})
+    tidy = normalize_profile(
+        {"skills": [" a ", "a", 3, ""], "preferences": {"workModes": ["Remote"], "noticePeriodDays": -1}}
+    )
     assert tidy["skills"] == ["a"]
     assert tidy["preferences"] == {"locations": [], "workModes": ["remote"], "noticePeriodDays": None}
 
 
 def test_duplicate_skills_collapse_and_required_wins():
     quote = "Strong Node.js and TypeScript required"
-    data = tools()["match_skills"]({"skills": [{"skill": "Node", "evidence": quote, "importance": "preferred"}, {"skill": "node.js", "evidence": quote}]})["data"]
+    data = tools()["match_skills"](
+        {
+            "skills": [
+                {"skill": "Node", "evidence": quote, "importance": "preferred"},
+                {"skill": "node.js", "evidence": quote},
+            ]
+        }
+    )["data"]
     assert [item["importance"] for item in data["matched"]] == ["required"]
 
 
 def test_a_quote_must_mention_the_skill_and_linkedin_text_counts():
     run = tools(page="Experience with Kubernetes is needed. Hybrid role.")["match_skills"]
-    data = run({"skills": [{"skill": "Kubernetes", "evidence": "Experience with Kubernetes is needed"}, {"skill": "Python", "evidence": "Kubernetes is needed"}]})["data"]
+    data = run(
+        {
+            "skills": [
+                {"skill": "Kubernetes", "evidence": "Experience with Kubernetes is needed"},
+                {"skill": "Python", "evidence": "Kubernetes is needed"},
+            ]
+        }
+    )["data"]
     assert data["matched"][0]["via"] == "resume or profile text"
     assert "does not mention" in data["unverified"][0]["reason"]
 
 
 def test_job_title_and_company_are_kept_only_when_the_job_text_has_them():
     skills = [{"skill": "Node.js", "evidence": "Strong Node.js and TypeScript required"}]
-    data = tools()["match_skills"]({"skills": skills, "jobTitle": "Senior Backend Engineer", "company": "Initech"})["data"]
+    data = tools()["match_skills"]({"skills": skills, "jobTitle": "Senior Backend Engineer", "company": "Initech"})[
+        "data"
+    ]
     assert data["posting"] == {"title": "Senior Backend Engineer", "company": ""}
 
 
 def test_requirements_without_a_saved_preference_or_a_real_quote():
     check = tools()["check_dealbreakers"]
-    assert check({"workMode": {"mode": "hybrid", "evidence": "Hybrid role"}})["data"]["results"][0]["status"] == "unknown"
+    assert (
+        check({"workMode": {"mode": "hybrid", "evidence": "Hybrid role"}})["data"]["results"][0]["status"] == "unknown"
+    )
     unverified = check({"workMode": {"mode": "onsite", "evidence": "Fully onsite in the office"}})["data"]
     assert unverified["results"][0]["status"] == "unverified" and unverified["allClear"]
     assert "calculate_experience" in check({"experience": {"minYears": 5, "evidence": "We need 5+ years"}})["error"]
@@ -70,5 +100,10 @@ def test_requirements_without_a_saved_preference_or_a_real_quote():
 def test_experience_uses_today_and_explains_bad_dates():
     run = tools()["calculate_experience"]
     assert run({"roles": [{"start": "2026-01", "end": "present"}]})["data"]["months"] == 6
-    for start, end, words in [("2020-5", "2021-01", "2019-06"), ("2021-01", "2020-01", "after end"), ("2020-01", "2027-01", "future"), ("2020-01", "soon", "present")]:
+    for start, end, words in [
+        ("2020-5", "2021-01", "2019-06"),
+        ("2021-01", "2020-01", "after end"),
+        ("2020-01", "2027-01", "future"),
+        ("2020-01", "soon", "present"),
+    ]:
         assert words in run({"roles": [{"start": start, "end": end}]})["error"]

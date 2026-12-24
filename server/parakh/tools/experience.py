@@ -23,9 +23,16 @@ PARAMETERS = {
                 "required": ["start", "end"],
                 "additionalProperties": False,
                 "properties": {
-                    "title": {"type": "string", "maxLength": 120, "description": "Job title, used only in error messages."},
+                    "title": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "Job title, used only in error messages.",
+                    },
                     "start": {"type": "string", "description": "Start month as YYYY-MM, for example 2019-06."},
-                    "end": {"type": "string", "description": "End month as YYYY-MM, or the word present for a current role."},
+                    "end": {
+                        "type": "string",
+                        "description": "End month as YYYY-MM, or the word present for a current role.",
+                    },
                 },
             },
         }

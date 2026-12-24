@@ -17,9 +17,24 @@ EXAMPLE = Path(__file__).resolve().parents[2] / "contract" / "review-example.jso
 def build():
     events = []
     result = asyncio.run(
-        run_review(page=SAMPLE_PAGE, profile=SAMPLE_PROFILE, llm=ScriptedLlm(sample_replies()), on_step=events.append, now=lambda: datetime(2026, 1, 1, tzinfo=timezone.utc))
+        run_review(
+            page=SAMPLE_PAGE,
+            profile=SAMPLE_PROFILE,
+            llm=ScriptedLlm(sample_replies()),
+            on_step=events.append,
+            now=lambda: datetime(2026, 1, 1, tzinfo=timezone.utc),
+        )
     )
-    return {"request": {"page": SAMPLE_PAGE, "profile": SAMPLE_PROFILE}, "response": {"id": "example", "status": result["status"], "events": events, "match": result["match"], "error": None}}
+    return {
+        "request": {"page": SAMPLE_PAGE, "profile": SAMPLE_PROFILE},
+        "response": {
+            "id": "example",
+            "status": result["status"],
+            "events": events,
+            "match": result["match"],
+            "error": None,
+        },
+    }
 
 
 def test_the_example_matches_what_the_server_answers():

@@ -7,7 +7,14 @@ export const MAX_LINKEDIN_CHARS = 20000;
 
 const clean = (list) =>
   Array.isArray(list)
-    ? [...new Set(list.filter((item) => typeof item === "string").map((item) => item.trim()).filter(Boolean))]
+    ? [
+        ...new Set(
+          list
+            .filter((item) => typeof item === "string")
+            .map((item) => item.trim())
+            .filter(Boolean),
+        ),
+      ]
     : [];
 
 export function normalizeProfile(raw) {

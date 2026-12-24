@@ -6,7 +6,12 @@ import { el, withChildren } from "../ui/dom.js";
 
 export function skillCard({ skill, importance = "required" }, index, { note, draft, forget, onDrafted }) {
   const id = `done-${index}`;
-  const input = el("textarea", "", { id, rows: "2", maxlength: String(MAX_DONE_CHARS), placeholder: `For example: how you used ${skill}, and at which company` });
+  const input = el("textarea", "", {
+    id,
+    rows: "2",
+    maxlength: String(MAX_DONE_CHARS),
+    placeholder: `For example: how you used ${skill}, and at which company`,
+  });
   const button = el("button", "Draft a resume line", { type: "button", class: "primary" });
   const unused = el("button", "I have not used it", { type: "button" });
   const result = el("div", "", { role: "status" });
@@ -20,7 +25,11 @@ export function skillCard({ skill, importance = "required" }, index, { note, dra
   );
   const tone = importance === "preferred" ? "quiet" : "low";
   const title = withChildren(el("div"), el("h2", skill), el("span", importance, { class: `tag ${tone}` }));
-  const card = withChildren(el("section", "", { class: "card", "aria-label": skill }), withChildren(el("div", "", { class: "skill-head" }), title, state), form);
+  const card = withChildren(
+    el("section", "", { class: "card", "aria-label": skill }),
+    withChildren(el("div", "", { class: "skill-head" }), title, state),
+    form,
+  );
 
   if (note) {
     input.value = note.done;

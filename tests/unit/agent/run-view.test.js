@@ -10,8 +10,14 @@ const ok = (data) => ({ ok: true, data });
 const match = (score) => ok({ score, basis: "", matched: [], missing: [], unverified: [] });
 
 test("a model event keeps its text, the tools it asked for and the history size", () => {
-  const message = { role: "assistant", content: "Reading.", tool_calls: [{ id: "a", function: { name: "get_job_page" } }] };
-  assert.deepEqual(play([{ type: "model", step: 1, sent: 2, message }]).steps, [{ kind: "model", step: 1, sent: 2, text: "Reading.", asked: ["get_job_page"] }]);
+  const message = {
+    role: "assistant",
+    content: "Reading.",
+    tool_calls: [{ id: "a", function: { name: "get_job_page" } }],
+  };
+  assert.deepEqual(play([{ type: "model", step: 1, sent: 2, message }]).steps, [
+    { kind: "model", step: 1, sent: 2, text: "Reading.", asked: ["get_job_page"] },
+  ]);
 });
 
 test("a tool step runs, then shows its result", () => {
@@ -29,7 +35,11 @@ test("page and resume text never enter the record", () => {
     call("a", "get_job_page"),
     result("a", "get_job_page", ok({ title: "Job", url: "", truncated: false, untrustedPageText: "SECRET PAGE" })),
     call("b", "get_my_profile"),
-    result("b", "get_my_profile", ok({ resumeText: "SECRET RESUME", linkedinText: "SECRET LINKEDIN", skills: ["SQL"], preferences: {} })),
+    result(
+      "b",
+      "get_my_profile",
+      ok({ resumeText: "SECRET RESUME", linkedinText: "SECRET LINKEDIN", skills: ["SQL"], preferences: {} }),
+    ),
   ]);
   assert.doesNotMatch(JSON.stringify(run), /SECRET/);
   assert.match(run.steps[0].output, /11 characters, not shown/);
@@ -37,14 +47,24 @@ test("page and resume text never enter the record", () => {
 });
 
 test("a failed tool shows its error and leaves the card alone", () => {
-  const run = play([call("a", "match_skills"), result("a", "match_skills", match(40)), call("b", "match_skills"), result("b", "match_skills", { ok: false, error: "No quotes." })]);
+  const run = play([
+    call("a", "match_skills"),
+    result("a", "match_skills", match(40)),
+    call("b", "match_skills"),
+    result("b", "match_skills", { ok: false, error: "No quotes." }),
+  ]);
   assert.equal(run.steps[1].status, "error");
   assert.equal(run.steps[1].summary, "No quotes.");
   assert.equal(run.card.match.score, 40);
 });
 
 test("a later successful match replaces the earlier one", () => {
-  const run = play([call("a", "match_skills"), result("a", "match_skills", match(40)), call("b", "match_skills"), result("b", "match_skills", match(70))]);
+  const run = play([
+    call("a", "match_skills"),
+    result("a", "match_skills", match(40)),
+    call("b", "match_skills"),
+    result("b", "match_skills", match(70)),
+  ]);
   assert.equal(run.card.match.score, 70);
 });
 

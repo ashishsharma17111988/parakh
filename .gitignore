@@ -6,3 +6,6 @@ dist/
 Thumbs.db
 test-results/
 playwright-report/
+coverage/
+coverage.txt
+changed-lines.md

@@ -7,7 +7,9 @@ def get_my_profile_tool(profile):
         if profile is None:
             return fail(NO_PROFILE_ERROR)
         resume = profile["resumeText"]
-        return ok({**profile, "resumeText": resume[:MAX_RESUME_CHARS], "resumeTruncated": len(resume) > MAX_RESUME_CHARS})
+        return ok(
+            {**profile, "resumeText": resume[:MAX_RESUME_CHARS], "resumeTruncated": len(resume) > MAX_RESUME_CHARS}
+        )
 
     return (
         "get_my_profile",

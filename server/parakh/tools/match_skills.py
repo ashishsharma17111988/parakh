@@ -29,9 +29,23 @@ PARAMETERS = {
                 "required": ["skill", "evidence"],
                 "additionalProperties": False,
                 "properties": {
-                    "skill": {"type": "string", "minLength": 1, "maxLength": 60, "description": "One skill or tool, for example Node.js."},
-                    "evidence": {"type": "string", "minLength": 8, "maxLength": 300, "description": "A short quote copied from the job text that asks for this skill."},
-                    "importance": {"type": "string", "enum": ["required", "preferred"], "description": "required for must haves (the default), preferred for nice to haves."},
+                    "skill": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60,
+                        "description": "One skill or tool, for example Node.js.",
+                    },
+                    "evidence": {
+                        "type": "string",
+                        "minLength": 8,
+                        "maxLength": 300,
+                        "description": "A short quote copied from the job text that asks for this skill.",
+                    },
+                    "importance": {
+                        "type": "string",
+                        "enum": ["required", "preferred"],
+                        "description": "required for must haves (the default), preferred for nice to haves.",
+                    },
                 },
             },
         },
@@ -59,7 +73,11 @@ def _found_in_profile(skill, profile, resume_norm):
 
 
 def _classify(item, page_text, profile, resume_norm):
-    base = {"skill": canonical_skill(item["skill"])[1], "importance": item.get("importance", "required"), "evidence": item["evidence"].strip()}
+    base = {
+        "skill": canonical_skill(item["skill"])[1],
+        "importance": item.get("importance", "required"),
+        "evidence": item["evidence"].strip(),
+    }
 
     problem = verify_evidence(page_text, item["evidence"])
     if problem:
@@ -81,7 +99,9 @@ def _from_page(page_text, value):
 def match_skills_tool(profile, state):
     def run(arguments):
         if not state.page_text:
-            return fail("No job text has been read in this run. Call get_job_page first, then pass skills with quotes from it.")
+            return fail(
+                "No job text has been read in this run. Call get_job_page first, then pass skills with quotes from it."
+            )
         if profile is None:
             return fail(NO_PROFILE_ERROR)
 
@@ -92,7 +112,9 @@ def match_skills_tool(profile, state):
 
         if not counted:
             reasons = "; ".join(f"{item['skill']}: {item['reason']}" for item in unverified)
-            return fail(f"None of the skills could be verified against the job text ({reasons}). Copy the exact words from the job text as the quote for each skill.")
+            return fail(
+                f"None of the skills could be verified against the job text ({reasons}). Copy the exact words from the job text as the quote for each skill."
+            )
 
         matched = [item for item in counted if item["status"] == "matched"]
         missing = [item for item in counted if item["status"] == "missing"]

@@ -37,7 +37,14 @@ class Jobs:
 
     def add(self, page, profile, llm):
         self._forget_old()
-        job = {"id": str(uuid.uuid4()), "status": "queued", "events": [], "match": None, "error": None, "finished_at": None}
+        job = {
+            "id": str(uuid.uuid4()),
+            "status": "queued",
+            "events": [],
+            "match": None,
+            "error": None,
+            "finished_at": None,
+        }
         try:
             self._queue.put_nowait((job["id"], page, profile, llm))
         except asyncio.QueueFull:
@@ -73,7 +80,9 @@ class Jobs:
             if job is None or job["status"] == "cancelled":
                 continue
             self._update(job, status="running")
-            task = self._running[job_id] = asyncio.create_task(self._run(page, profile, llm, lambda event, job=job: self._update(job, events=[*job["events"], event])))
+            task = self._running[job_id] = asyncio.create_task(
+                self._run(page, profile, llm, lambda event, job=job: self._update(job, events=[*job["events"], event]))
+            )
             # wait() does not raise when the job is cancelled, so the worker lives on.
             await asyncio.wait([task])
             del self._running[job_id]
@@ -81,7 +90,15 @@ class Jobs:
                 continue
             if task.exception():
                 log.error("Review failed", exc_info=task.exception())
-                self._update(job, status="error", error="The review stopped unexpectedly. Try again.", finished_at=self._clock())
+                self._update(
+                    job, status="error", error="The review stopped unexpectedly. Try again.", finished_at=self._clock()
+                )
             else:
                 result = task.result()
-                self._update(job, status=result["status"], match=result["match"], error=result.get("error"), finished_at=self._clock())
+                self._update(
+                    job,
+                    status=result["status"],
+                    match=result["match"],
+                    error=result.get("error"),
+                    finished_at=self._clock(),
+                )

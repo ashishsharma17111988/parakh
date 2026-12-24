@@ -12,7 +12,9 @@ export async function listSkillNotes(storage) {
 }
 
 export async function saveSkillNote(storage, note) {
-  await storage.update(SKILL_NOTES_KEY, (current) => [note, ...asList(current).filter((item) => item.skill !== note.skill)].slice(0, MAX_NOTES));
+  await storage.update(SKILL_NOTES_KEY, (current) =>
+    [note, ...asList(current).filter((item) => item.skill !== note.skill)].slice(0, MAX_NOTES),
+  );
 }
 
 export async function removeSkillNote(storage, skill) {

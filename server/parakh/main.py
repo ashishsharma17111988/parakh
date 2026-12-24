@@ -1,6 +1,6 @@
 """Where the real parts are chosen and wired together.
 
-    uvicorn parakh.main:app
+uvicorn parakh.main:app
 """
 
 import asyncio
@@ -17,7 +17,9 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 settings = load_settings()
 create_llm(settings)  # a wrong provider name should stop the server at once
 app = create_app(
-    llm_factory=lambda choice=None: create_llm(settings_for(settings, choice) if choice else settings, log_messages=settings.log_llm),
+    llm_factory=lambda choice=None: create_llm(
+        settings_for(settings, choice) if choice else settings, log_messages=settings.log_llm
+    ),
     store=MemoryJobStore(),
     queue=asyncio.Queue(maxsize=settings.max_waiting),
     workers=settings.workers,

@@ -22,12 +22,20 @@ async function aesKey(raw, usage) {
 
 async function seal(rawKey, aad, bytes) {
   const iv = random(12);
-  const ct = await subtle.encrypt({ name: "AES-GCM", iv, additionalData: encoder.encode(aad) }, await aesKey(rawKey, "encrypt"), bytes);
+  const ct = await subtle.encrypt(
+    { name: "AES-GCM", iv, additionalData: encoder.encode(aad) },
+    await aesKey(rawKey, "encrypt"),
+    bytes,
+  );
   return { iv: toB64(iv), ct: toB64(ct) };
 }
 
 async function open(rawKey, aad, { iv, ct }) {
-  const plain = await subtle.decrypt({ name: "AES-GCM", iv: fromB64(iv), additionalData: encoder.encode(aad) }, await aesKey(rawKey, "decrypt"), fromB64(ct));
+  const plain = await subtle.decrypt(
+    { name: "AES-GCM", iv: fromB64(iv), additionalData: encoder.encode(aad) },
+    await aesKey(rawKey, "decrypt"),
+    fromB64(ct),
+  );
   return new Uint8Array(plain);
 }
 
@@ -42,7 +50,11 @@ const itemAad = (name) => `parakh:item:v1:${name}`;
 async function wrap(dek, passphrase, iterations) {
   const salt = random(16);
   const wrapping = await deriveWrappingKey(passphrase, salt, iterations);
-  return { v: 1, kdf: { name: "PBKDF2-SHA-256", iterations, salt: toB64(salt) }, wrapped: await seal(wrapping, WRAP_AAD, dek) };
+  return {
+    v: 1,
+    kdf: { name: "PBKDF2-SHA-256", iterations, salt: toB64(salt) },
+    wrapped: await seal(wrapping, WRAP_AAD, dek),
+  };
 }
 
 // Makes a brand new vault: a random data key wrapped by the passphrase.
@@ -73,4 +85,9 @@ export async function decryptItem(dek, name, blob) {
   return JSON.parse(decoder.decode(await open(fromB64(dek), itemAad(name), blob)));
 }
 
-export const isBlob = (value) => value !== null && typeof value === "object" && value.v === 1 && typeof value.iv === "string" && typeof value.ct === "string";
+export const isBlob = (value) =>
+  value !== null &&
+  typeof value === "object" &&
+  value.v === 1 &&
+  typeof value.iv === "string" &&
+  typeof value.ct === "string";

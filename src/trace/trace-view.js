@@ -4,7 +4,11 @@ import { el, withChildren } from "../ui/dom.js";
 
 function modelStep({ step, sent, text, asked }) {
   const decision = asked.length > 0 ? `Asked for ${asked.join(", ")}` : "Wrote the answer";
-  const item = withChildren(el("li"), el("p", `Model call ${step}`, { class: "what" }), el("p", `${decision}. ${sent} messages of history sent.`, { class: "note" }));
+  const item = withChildren(
+    el("li"),
+    el("p", `Model call ${step}`, { class: "what" }),
+    el("p", `${decision}. ${sent} messages of history sent.`, { class: "note" }),
+  );
   if (text) item.append(el("p", text, { class: "said" }));
   return item;
 }
@@ -12,8 +16,18 @@ function modelStep({ step, sent, text, asked }) {
 const TOOL_TONE = { ok: "good", error: "bad" };
 
 function toolStep({ name, status, summary, input, output }) {
-  const details = withChildren(el("details"), el("summary", "Input and result"), el("pre", input), ...(output ? [el("pre", output)] : []));
-  return withChildren(el("li"), withChildren(el("p", "Tool ", { class: "what" }), el("code", name)), el("p", summary, { class: TOOL_TONE[status] ?? "note" }), details);
+  const details = withChildren(
+    el("details"),
+    el("summary", "Input and result"),
+    el("pre", input),
+    ...(output ? [el("pre", output)] : []),
+  );
+  return withChildren(
+    el("li"),
+    withChildren(el("p", "Tool ", { class: "what" }), el("code", name)),
+    el("p", summary, { class: TOOL_TONE[status] ?? "note" }),
+    details,
+  );
 }
 
 const drawn = new WeakMap(); // row element to the step it shows

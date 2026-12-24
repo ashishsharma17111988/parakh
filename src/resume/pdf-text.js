@@ -17,7 +17,12 @@ export async function readPdfText(buffer, { load = loadVendored } = {}) {
   try {
     const { pdfjs, workerUrl } = await load();
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-    doc = await pdfjs.getDocument({ data: new Uint8Array(buffer), isEvalSupported: false, useSystemFonts: false, verbosity: 0 }).promise;
+    doc = await pdfjs.getDocument({
+      data: new Uint8Array(buffer),
+      isEvalSupported: false,
+      useSystemFonts: false,
+      verbosity: 0,
+    }).promise;
   } catch (error) {
     if (error?.name === "PasswordException") {
       return { ok: false, error: "This PDF is password protected. Save an unprotected copy, or paste the text." };
@@ -31,9 +36,16 @@ export async function readPdfText(buffer, { load = loadVendored } = {}) {
       const content = await (await doc.getPage(n)).getTextContent();
       pages.push(content.items.map((item) => item.str + (item.hasEOL ? "\n" : "")).join(" "));
     }
-    const text = pages.join("\n\n").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    const text = pages
+      .join("\n\n")
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
     if (text.length < 20) {
-      return { ok: false, error: "This PDF has no selectable text, so it may be a scan. Export a text based PDF, or paste the text." };
+      return {
+        ok: false,
+        error: "This PDF has no selectable text, so it may be a scan. Export a text based PDF, or paste the text.",
+      };
     }
     return { ok: true, text };
   } catch {

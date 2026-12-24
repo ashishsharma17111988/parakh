@@ -52,7 +52,9 @@ def _on_step(event):
 
 
 async def main(argv, settings):
-    parser = argparse.ArgumentParser(prog="python -m parakh.debug", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        prog="python -m parakh.debug", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--fake", action="store_true")
     parser.add_argument("--pdb", action="store_true")
     parser.add_argument("--job", type=Path)

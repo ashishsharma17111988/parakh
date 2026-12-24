@@ -70,7 +70,10 @@ export function xmlToText(xml) {
     else if (match[0].startsWith("<w:tab")) out += "\t";
     else out += "\n";
   }
-  return out.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return out
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 export async function readDocxText(buffer) {

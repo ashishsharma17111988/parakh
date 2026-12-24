@@ -87,7 +87,10 @@ def test_a_full_queue_says_to_try_later():
 
 
 def test_a_suggestion_is_answered_directly_and_a_bad_draft_explains_itself():
-    replies = [call_tool("resume_line", {"line": "Ran services on Kubernetes."}), {"role": "assistant", "content": "no"}]
+    replies = [
+        call_tool("resume_line", {"line": "Ran services on Kubernetes."}),
+        {"role": "assistant", "content": "no"},
+    ]
     llm = ScriptedLlm(replies)
     with client(lambda: llm) as http:
         body = {"skill": "kubernetes", "done": "Ran our services on it for a year"}

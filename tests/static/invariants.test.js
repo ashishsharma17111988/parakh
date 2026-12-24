@@ -76,7 +76,9 @@ test("vendored pdf.js matches the recorded hashes and has an ADR", () => {
   const dir = join(root, "src", "vendor", "pdfjs");
   const record = JSON.parse(read(join(dir, "VENDORED.json")));
   for (const [name, expected] of Object.entries(record.sha256)) {
-    const actual = createHash("sha256").update(readFileSync(join(dir, name))).digest("hex");
+    const actual = createHash("sha256")
+      .update(readFileSync(join(dir, name)))
+      .digest("hex");
     assert.equal(actual, expected, `${name} changed. Run npm run vendor:pdfjs and update ADR 0007.`);
   }
   assert.ok(walk(join(root, "docs", "decisions"), (f) => /0007.*\.md$/.test(f)).length === 1, "ADR 0007 is missing");

@@ -6,7 +6,12 @@ import { memoryStorage } from "../../helpers/memory-storage.js";
 
 async function make() {
   const local = memoryStorage();
-  const vault = createVaultService({ local, session: memoryStorage(), clock: { now: () => new Date(0) }, kdf: { iterations: 1000 } });
+  const vault = createVaultService({
+    local,
+    session: memoryStorage(),
+    clock: { now: () => new Date(0) },
+    kdf: { iterations: 1000 },
+  });
   await vault.create("correct horse battery");
   const storage = createVaultStorage({ storage: local, vault, protectedKeys: ["profile", "apiKey"] });
   return { local, vault, storage };
@@ -44,7 +49,12 @@ test("update is serialised and encrypts", async () => {
 
 test("sealExisting encrypts plain values saved before the vault", async () => {
   const local = memoryStorage({ profile: { resumeText: "old plain" }, apiKey: "sk-old" });
-  const vault = createVaultService({ local, session: memoryStorage(), clock: { now: () => new Date(0) }, kdf: { iterations: 1000 } });
+  const vault = createVaultService({
+    local,
+    session: memoryStorage(),
+    clock: { now: () => new Date(0) },
+    kdf: { iterations: 1000 },
+  });
   await vault.create("correct horse battery");
   const storage = createVaultStorage({ storage: local, vault, protectedKeys: ["profile", "apiKey"] });
   assert.deepEqual(await storage.get("profile"), { resumeText: "old plain" });

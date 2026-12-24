@@ -19,7 +19,9 @@ async function openSettings(section = "") {
   const page = await context.newPage();
   await page.goto(settingsUrl);
   // isVisible() does not wait, so first wait for whichever of the three screens the page draws.
-  const screen = page.getByRole("heading", { name: /Create your passphrase|Parakh is locked/ }).or(page.getByRole("button", { name: "Lock now" }));
+  const screen = page
+    .getByRole("heading", { name: /Create your passphrase|Parakh is locked/ })
+    .or(page.getByRole("button", { name: "Lock now" }));
   await expect(screen).toBeVisible();
   if (await page.getByRole("heading", { name: "Create your passphrase" }).isVisible()) {
     await page.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill(PASS);
@@ -41,10 +43,14 @@ test("uploading a PDF, a Word file and a text file fills the resume box", async 
   const page = await openSettings("resume");
   const resume = page.getByLabel(/Resume text/);
 
-  await page.getByLabel(/Upload a PDF/).setInputFiles(asFile("cv.pdf", makePdf(["Asha Rao", "Backend engineer with Node.js"])));
+  await page
+    .getByLabel(/Upload a PDF/)
+    .setInputFiles(asFile("cv.pdf", makePdf(["Asha Rao", "Backend engineer with Node.js"])));
   await expect(resume).toHaveValue(/Backend engineer with Node\.js/);
 
-  await page.getByLabel(/Upload a PDF/).setInputFiles(asFile("cv.docx", makeDocx(["Word resume: Kubernetes and Docker"])));
+  await page
+    .getByLabel(/Upload a PDF/)
+    .setInputFiles(asFile("cv.docx", makeDocx(["Word resume: Kubernetes and Docker"])));
   await expect(resume).toHaveValue(/Kubernetes and Docker/);
 
   await page.getByLabel(/Upload a PDF/).setInputFiles(asFile("cv.txt", "Plain text resume with SQL and Python"));

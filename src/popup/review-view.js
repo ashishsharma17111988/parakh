@@ -4,7 +4,12 @@
 import { el, withChildren } from "../ui/dom.js";
 import { scoreRing } from "../ui/score-ring.js";
 
-const REQUIREMENT_NAMES = { experience: "Experience", location: "Location", workMode: "Work mode", noticePeriod: "Notice period" };
+const REQUIREMENT_NAMES = {
+  experience: "Experience",
+  location: "Location",
+  workMode: "Work mode",
+  noticePeriod: "Notice period",
+};
 const REQUIREMENT_WORDS = { pass: ["met", "good"], fail: ["not met", "low"] };
 const NOT_CHECKED = ["not checked", "quiet"];
 
@@ -17,7 +22,11 @@ const STATUS_TEXT = {
 
 export const statusText = (run) => (run.status === "error" ? run.error : STATUS_TEXT[run.status]);
 
-const tagList = (items) => withChildren(el("ul", "", { class: "tags" }), ...items.map(([text, tone]) => el("li", text, { class: `tag ${tone}` })));
+const tagList = (items) =>
+  withChildren(
+    el("ul", "", { class: "tags" }),
+    ...items.map(([text, tone]) => el("li", text, { class: `tag ${tone}` })),
+  );
 
 function skillTags({ matched, missing }) {
   const label = (item) => (item.importance === "preferred" ? `${item.skill} (preferred)` : item.skill);
@@ -25,10 +34,12 @@ function skillTags({ matched, missing }) {
 }
 
 const requirementTags = (requirements) =>
-  tagList(requirements.map(({ check, status }) => {
-    const [word, tone] = REQUIREMENT_WORDS[status] ?? NOT_CHECKED;
-    return [`${REQUIREMENT_NAMES[check]} ${word}`, tone];
-  }));
+  tagList(
+    requirements.map(({ check, status }) => {
+      const [word, tone] = REQUIREMENT_WORDS[status] ?? NOT_CHECKED;
+      return [`${REQUIREMENT_NAMES[check]} ${word}`, tone];
+    }),
+  );
 
 // The quotes and the reasons, for someone who wants to check the rating.
 function details(match, requirements = []) {
@@ -37,7 +48,9 @@ function details(match, requirements = []) {
     return el("li", `${item.skill}: "${item.evidence}"${note}`, { class: "note" });
   };
   const quotes = match ? [...match.matched, ...match.missing, ...match.unverified].map(quote) : [];
-  const reasons = requirements.map(({ check, detail }) => el("li", `${REQUIREMENT_NAMES[check]}. ${detail}`, { class: "note" }));
+  const reasons = requirements.map(({ check, detail }) =>
+    el("li", `${REQUIREMENT_NAMES[check]}. ${detail}`, { class: "note" }),
+  );
   return withChildren(el("details"), el("summary", "Why this rating"), withChildren(el("ul"), ...reasons, ...quotes));
 }
 
@@ -50,8 +63,16 @@ export function renderCard(host, { status, card }) {
 
   const title = posting?.title || job?.title;
   const found = match ? `${match.matched.length} of ${match.matched.length + match.missing.length} skills` : "";
-  const heading = withChildren(el("div"), el("p", title ?? "", { class: "job" }), el("p", [posting?.company, found].filter(Boolean).join(" · "), { class: "note" }));
-  const summary = withChildren(el("div", "", { class: "summary" }), ...(match ? [scoreRing(match.score, { spoken: "out of 100" })] : []), heading);
+  const heading = withChildren(
+    el("div"),
+    el("p", title ?? "", { class: "job" }),
+    el("p", [posting?.company, found].filter(Boolean).join(" · "), { class: "note" }),
+  );
+  const summary = withChildren(
+    el("div", "", { class: "summary" }),
+    ...(match ? [scoreRing(match.score, { spoken: "out of 100" })] : []),
+    heading,
+  );
 
   const children = [summary];
   if (match) children.push(skillTags(match));

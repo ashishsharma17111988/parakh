@@ -29,7 +29,11 @@ export function createAgentServer({ baseUrl = SERVER_URL, fetchFn = globalThis.f
     }
     // 502 carries the server's own plain sentence about why there is no draft.
     if (response.status === 502) throw new Error((await response.json()).detail);
-    if (!response.ok) throw new Error(STATUS_MESSAGES[response.status] ?? `The Parakh server answered with status ${response.status}. Check its window for the reason.`);
+    if (!response.ok)
+      throw new Error(
+        STATUS_MESSAGES[response.status] ??
+          `The Parakh server answered with status ${response.status}. Check its window for the reason.`,
+      );
     return response.json();
   }
 

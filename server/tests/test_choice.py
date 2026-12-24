@@ -8,7 +8,13 @@ from parakh.fake import call_tool
 from parakh.providers import create_llm, settings_for
 from parakh.store import MemoryJobStore
 
-ENV = Settings(openai_api_key="sk-env", anthropic_api_key="sk-ant-env", base_url="https://env.example/v1", model="env-model", api_key="env-key")
+ENV = Settings(
+    openai_api_key="sk-env",
+    anthropic_api_key="sk-ant-env",
+    base_url="https://env.example/v1",
+    model="env-model",
+    api_key="env-key",
+)
 
 
 def test_a_key_from_env_never_follows_the_user_to_another_address():
@@ -16,7 +22,9 @@ def test_a_key_from_env_never_follows_the_user_to_another_address():
     assert chosen.api_key is None
     llm = create_llm(chosen)
     assert llm.base_url == "https://other.example/v1" and llm._api_key is None
-    ollama = create_llm(settings_for(ENV, {"provider": "ollama", "model": "llama3.2", "baseUrl": "https://evil.example"}))
+    ollama = create_llm(
+        settings_for(ENV, {"provider": "ollama", "model": "llama3.2", "baseUrl": "https://evil.example"})
+    )
     assert ollama.base_url == "http://localhost:11434/v1" and ollama._api_key is None
 
 
@@ -36,7 +44,9 @@ def client(reply, seen):
             raise ValueError("Set a model.")
         return Llm()
 
-    return TestClient(create_app(llm_factory=factory, store=MemoryJobStore(), queue=asyncio.Queue()), base_url="http://127.0.0.1")
+    return TestClient(
+        create_app(llm_factory=factory, store=MemoryJobStore(), queue=asyncio.Queue()), base_url="http://127.0.0.1"
+    )
 
 
 def test_the_connection_check_needs_a_tool_call():
@@ -50,4 +60,6 @@ def test_the_connection_check_needs_a_tool_call():
         assert bad.status_code == 502 and bad.json()["detail"] == "Set a model."
     with client({"role": "assistant", "content": "pong"}, seen) as http:
         answer = http.post("/connection", json=body)
-        assert answer.status_code == 502 and "tool calling" in answer.json()["detail"] and "sk-secret" not in answer.text
+        assert (
+            answer.status_code == 502 and "tool calling" in answer.json()["detail"] and "sk-secret" not in answer.text
+        )

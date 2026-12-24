@@ -7,8 +7,16 @@ export const SERVICES = Object.freeze({
   "": { label: "Use the server's .env file", fields: [], goesTo: "" },
   openai: { label: "OpenAI", fields: ["apiKey"], goesTo: "Your resume and the job text go to OpenAI." },
   claude: { label: "Claude", fields: ["apiKey", "model"], goesTo: "Your resume and the job text go to Anthropic." },
-  ollama: { label: "Ollama (on this computer)", fields: ["model"], goesTo: "No key needed. Your resume stays on this computer." },
-  compatible: { label: "Other (OpenAI-compatible)", fields: ["baseUrl", "model", "apiKey"], goesTo: "Your resume and the job text go to this address." },
+  ollama: {
+    label: "Ollama (on this computer)",
+    fields: ["model"],
+    goesTo: "No key needed. Your resume stays on this computer.",
+  },
+  compatible: {
+    label: "Other (OpenAI-compatible)",
+    fields: ["baseUrl", "model", "apiKey"],
+    goesTo: "Your resume and the job text go to this address.",
+  },
 });
 
 const THIS_COMPUTER = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -34,7 +42,8 @@ export function formToChoice(form, saved) {
   if (!choice.apiKey && samePlace && service.fields.includes("apiKey")) choice.apiKey = saved.apiKey;
 
   const errors = [];
-  if ((form.provider === "ollama" || form.provider === "compatible") && !choice.model) errors.push("Enter the model name.");
+  if ((form.provider === "ollama" || form.provider === "compatible") && !choice.model)
+    errors.push("Enter the model name.");
   if (form.provider === "compatible") {
     const problem = addressError(choice.baseUrl);
     if (problem) errors.push(problem);
@@ -44,7 +53,8 @@ export function formToChoice(form, saved) {
 
 export const readModelChoice = async (storage) => (await storage.get(MODEL_KEY)) ?? null;
 
-export const saveModelChoice = (storage, choice) => (choice ? storage.set(MODEL_KEY, choice) : storage.remove(MODEL_KEY));
+export const saveModelChoice = (storage, choice) =>
+  choice ? storage.set(MODEL_KEY, choice) : storage.remove(MODEL_KEY);
 
 // The extra field a request to the server carries, if any.
 export async function modelField(storage) {

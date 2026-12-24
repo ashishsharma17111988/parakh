@@ -9,7 +9,9 @@ from parakh.review import run_review
 
 def review(replies, **changes):
     llm, events = ScriptedLlm(replies), []
-    result = asyncio.run(run_review(page=SAMPLE_PAGE, profile=changes.get("profile", SAMPLE_PROFILE), llm=llm, on_step=events.append))
+    result = asyncio.run(
+        run_review(page=SAMPLE_PAGE, profile=changes.get("profile", SAMPLE_PROFILE), llm=llm, on_step=events.append)
+    )
     return llm, result, events
 
 
@@ -58,7 +60,11 @@ def test_the_loop_stops_at_the_step_limit():
 
 def test_experience_merges_overlaps_and_a_missing_profile_is_explained():
     roles = {"roles": [{"start": "2018-01", "end": "2019-12"}, {"start": "2019-06", "end": "2020-12"}]}
-    replies = [call_tool("calculate_experience", roles), call_tool("get_my_profile", {}), {"role": "assistant", "content": "done"}]
+    replies = [
+        call_tool("calculate_experience", roles),
+        call_tool("get_my_profile", {}),
+        {"role": "assistant", "content": "done"},
+    ]
     _, _, events = review(replies, profile={})
     assert results_of(events)["calculate_experience"]["data"]["years"] == 3
     assert "settings" in results_of(events)["get_my_profile"]["error"]

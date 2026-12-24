@@ -55,7 +55,10 @@ test("the server's events become the card, with the score from code", async () =
   assert.doesNotMatch(JSON.stringify(run.card), /100/);
   assert.equal(run.card.match.score, REVIEW_SCORE);
   assert.equal(run.card.match.unverified[0].skill, "Rust");
-  assert.deepEqual(run.card.requirements.map((item) => item.status), ["pass", "fail"]);
+  assert.deepEqual(
+    run.card.requirements.map((item) => item.status),
+    ["pass", "fail"],
+  );
   assert.equal(run.steps.filter((step) => step.kind === "model").length, 6);
   assert.equal(seen.keepAlive, 0, "the worker is let go once the review ends");
   assert.deepEqual(seen.finished, ["done"]);
@@ -79,7 +82,10 @@ test("a failed check or an unreadable page starts nothing, and the next start wo
   assert.equal(seen.pages.length, 1);
 
   const unreadable = { ok: false, error: "Cannot read" };
-  assert.deepEqual(await setup({ readPage: async () => unreadable }).runs.start({}), { ...unreadable, offerPaste: true });
+  assert.deepEqual(await setup({ readPage: async () => unreadable }).runs.start({}), {
+    ...unreadable,
+    offerPaste: true,
+  });
   const empty = { ok: true, data: { title: "Job", url: "", text: "Loading" } };
   assert.equal((await setup({ readPage: async () => empty }).runs.start({})).offerPaste, true);
 });
@@ -136,7 +142,11 @@ test("a cancelled review cannot write over the next one", async () => {
 });
 
 test("a crash in the review ends it with a plain message", async () => {
-  const { runs } = setup({ runReview: async () => { throw new Error("internal detail"); } });
+  const { runs } = setup({
+    runReview: async () => {
+      throw new Error("internal detail");
+    },
+  });
   await runs.start({});
   await settle();
   const run = await runs.current();
