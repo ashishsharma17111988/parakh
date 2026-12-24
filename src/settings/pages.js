@@ -4,6 +4,7 @@
 const TITLES = {
   home: "Settings",
   model: "AI model",
+  details: "Your details",
   resume: "Your resume",
   linkedin: "LinkedIn profile",
   preferences: "Skills and preferences",

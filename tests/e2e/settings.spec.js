@@ -79,6 +79,33 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
   await page.close();
 });
 
+test("details are drafted once after the first resume save, checked and saved", async () => {
+  let sent;
+  await context.route("http://127.0.0.1:8000/details", (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({
+      json: { details: { email: "asha@example.com" }, answers: { "Tell us about yourself": "I build services." } },
+    });
+  });
+  const page = await openSettings("resume");
+  await page.getByLabel(/Resume text/).fill("Asha Rao, asha@example.com, backend engineer.");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your details");
+  await expect(page.getByLabel("Email")).toHaveValue("asha@example.com");
+  await expect(page.getByText("From resume")).toBeVisible();
+  expect(sent.profile.resumeText).toContain("Asha Rao");
+  await page.getByLabel("City").fill("Pune");
+  if (process.env.PARAKH_SHOTS)
+    await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/details.png`, fullPage: true });
+  await page.getByRole("button", { name: "Approve and save" }).click();
+  await expect(page.getByText("Saved on this computer.", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("City")).toHaveValue("Pune");
+  const [worker] = context.serviceWorkers();
+  expect(JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)))).not.toContain("Pune");
+  await page.close();
+});
+
 test("only a linkedin profile address can be opened", async () => {
   const page = await openSettings("linkedin");
   await page.getByLabel("Profile address").fill("https://example.com/in/someone");

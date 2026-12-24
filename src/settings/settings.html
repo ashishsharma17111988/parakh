@@ -11,7 +11,7 @@
     <header id="app-bar"></header>
     <main>
       <div class="pagehead">
-        <a class="back" href="#" data-page="model resume linkedin preferences notes security about" aria-label="All settings">&#8249;</a>
+        <a class="back" href="#" data-page="model details resume linkedin preferences notes security about" aria-label="All settings">&#8249;</a>
         <h1 id="page-title">Settings</h1>
         <button id="lock-now" type="button" hidden>Lock now</button>
       </div>
@@ -40,6 +40,7 @@
         <a href="#model"><strong>AI model</strong><span id="sum-model" class="note"></span></a>
         <a href="#resume"><strong>Your resume</strong><span id="sum-resume" class="note"></span></a>
         <a href="#linkedin"><strong>LinkedIn profile</strong><span id="sum-linkedin" class="note"></span></a>
+        <a href="#details"><strong>Your details</strong><span id="sum-details" class="note"></span></a>
         <a href="#preferences"><strong>Skills and preferences</strong><span id="sum-preferences" class="note"></span></a>
         <a href="#notes"><strong>What you wrote about skills</strong><span id="sum-notes" class="note"></span></a>
         <a href="#security"><strong>Security and privacy</strong><span class="note">Passphrase, where your data goes</span></a>
@@ -70,6 +71,13 @@
         <p id="model-status" class="note" role="status"></p>
       </form>
 
+      <form id="details-form" class="card" data-page="details" novalidate>
+        <p class="note">The AI model drafts these from your resume and LinkedIn profile. Check and correct them. Parakh keeps only what you approve, for filling application forms.</p>
+        <div id="details-fields"></div>
+        <p id="details-status" class="note" role="status"></p>
+        <p class="actions"><button type="submit">Approve and save</button><button id="details-draft" class="secondary" type="button">Draft with AI</button></p>
+      </form>
+
       <details class="card" data-page="security">
         <summary>Change passphrase</summary>
         <form id="change-form" novalidate>
@@ -87,7 +95,7 @@
       <section class="card" data-page="security" aria-labelledby="server-h">
         <h2 id="server-h">Review server</h2>
         <p class="note">
-          Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
+          Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. After you save your resume or LinkedIn text for the first time, or when you press Draft with AI, your profile is sent the same way to draft your details. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
         </p>
       </section>
 
