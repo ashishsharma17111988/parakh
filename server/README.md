@@ -83,3 +83,5 @@ PARAKH_API_KEY=your-key
 ```
 
 Your resume and the job text then go to that service. The OpenAI and Anthropic keys are never sent to it.
+
+To check a setup without the extension, run `python -m parakh.debug` in this folder. It reviews a made up job with a made up resume and prints every model call. If the model never calls a tool, the review ends with an error that says so.

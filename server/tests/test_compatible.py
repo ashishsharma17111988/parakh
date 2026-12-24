@@ -6,7 +6,9 @@ import pytest
 
 from parakh.config import Settings
 from parakh.llm import CompatibleClient, LlmError
+from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE
 from parakh.providers import create_llm, has_key
+from parakh.review import NO_TOOLS_ERROR, run_review
 
 REPLY = {"choices": [{"message": {"role": "assistant", "content": "ok"}}]}
 
@@ -53,3 +55,14 @@ def test_missing_or_unsafe_settings_stop_the_server(settings):
 def test_a_missing_model_says_how_to_get_it():
     with pytest.raises(LlmError, match="ollama pull llama3.2"):
         ask(CompatibleClient(None, base_url="http://localhost:11434/v1", model="llama3.2"), status=404)
+
+
+def test_a_model_that_ignores_the_tools_is_an_error_that_says_what_to_change():
+    class TextOnly:
+        async def chat(self, messages, tools):
+            return {"role": "assistant", "content": "Looks like a great match!"}
+
+    events = []
+    result = asyncio.run(run_review(page=SAMPLE_PAGE, profile=SAMPLE_PROFILE, llm=TextOnly(), on_step=events.append))
+    assert result["status"] == "error" and result["error"] == NO_TOOLS_ERROR
+    assert events[-1]["type"] == "error"
