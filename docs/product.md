@@ -42,6 +42,10 @@ The encryption protects data stored on disk and data in a copied browser profile
 
 The OpenAI key lives only in the server's `.env` file. It is plain text there, is never written to logs, never sent anywhere but api.openai.com, and never included in an error message.
 
+## Contact
+
+The developer is UVAS Solutions. The About page and Security and privacy give support@uvassolutions.com for anything, including questions about data.
+
 ## Sources
 
 - https://www.trustpilot.com/review/lazyapply.com

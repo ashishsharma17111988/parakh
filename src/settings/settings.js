@@ -234,5 +234,6 @@ async function start() {
 }
 
 renderBrandBar($("app-bar"), { current: "settings" });
+$("version").textContent = chrome.runtime.getManifest().version;
 showPage();
 start();

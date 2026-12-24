@@ -52,6 +52,20 @@ test("settings says what the two icon colours mean", async () => {
   await page.close();
 });
 
+test("About and privacy pages give the support address", async () => {
+  const page = await extension.context.newPage();
+  const mail = page.getByRole("link", { name: "support@uvassolutions.com" });
+  await page.goto(`${extension.settingsUrl}#about`);
+  await expect(page.getByText("Built by UVAS Solutions.")).toBeVisible();
+  await expect(page.getByText(/Version \d+\.\d+\.\d+\./)).toBeVisible();
+  await expect(mail).toHaveAttribute("href", "mailto:support@uvassolutions.com");
+  await page.goto(`${extension.settingsUrl}#security`);
+  await expect(mail).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/contact.png`, fullPage: true });
+  await page.goto(`${extension.settingsUrl}#about`);
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/about.png`, fullPage: true });
+});
+
 test("the chosen model is saved encrypted and its key is never shown again", async () => {
   const page = await extension.context.newPage();
   await page.goto(extension.settingsUrl);
