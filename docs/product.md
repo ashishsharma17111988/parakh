@@ -36,7 +36,7 @@ This comes from Trustpilot, Firefox add-on reviews and review roundups. Several 
 
 This is the wording for the settings screen. It must stay true, so any change to where data goes changes this text in the same PR.
 
-> Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you configured in its .env file, such as OpenAI, Claude, Ollama or another compatible service. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
+> Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
 
 The encryption protects data stored on disk and data in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked. The settings screen says this too.
 

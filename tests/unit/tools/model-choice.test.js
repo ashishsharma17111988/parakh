@@ -1,0 +1,27 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { formToChoice, modelField, saveModelChoice } from "../../../src/tools/model-choice.js";
+import { memoryStorage } from "../../helpers/memory-storage.js";
+
+test("a saved key stays only while it would go to the same place", () => {
+  const saved = { provider: "compatible", baseUrl: "https://a.example/v1", model: "m", apiKey: "secret" };
+  const form = { provider: "compatible", baseUrl: "https://a.example/v1", model: "other", apiKey: "" };
+  assert.equal(formToChoice(form, saved).choice.apiKey, "secret");
+  assert.equal(formToChoice({ ...form, baseUrl: "https://b.example/v1" }, saved).choice.apiKey, "");
+  assert.equal(formToChoice({ provider: "openai" }, saved).choice.apiKey, "");
+});
+
+test("fields a service does not use are dropped, and bad ones are named", () => {
+  assert.deepEqual(formToChoice({ provider: "ollama", model: " llama3.2 ", apiKey: "x", baseUrl: "https://evil.example" }, null).choice, { provider: "ollama", model: "llama3.2", baseUrl: "", apiKey: "" });
+  assert.deepEqual(formToChoice({ provider: "compatible", baseUrl: "http://models.example/v1" }, null).errors, ["Enter the model name.", "The service address must start with https:// unless it is on this computer."]);
+  assert.deepEqual(formToChoice({ provider: "" }, null), { ok: true, choice: null });
+});
+
+test("a request carries the choice only when one is saved", async () => {
+  const storage = memoryStorage({});
+  assert.deepEqual(await modelField(storage), {});
+  await saveModelChoice(storage, { provider: "claude" });
+  assert.deepEqual(await modelField(storage), { model: { provider: "claude" } });
+  await saveModelChoice(storage, null);
+  assert.deepEqual(await modelField(storage), {});
+});

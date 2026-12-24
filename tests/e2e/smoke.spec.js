@@ -46,8 +46,33 @@ test("chrome is given the job pages on which to light the icon", async () => {
 
 test("settings says what the two icon colours mean", async () => {
   const page = await extension.context.newPage();
-  await page.goto(extension.settingsUrl);
+  await page.goto(`${extension.settingsUrl}#about`);
   await expect(page.getByRole("heading", { name: "What the toolbar icon means" })).toBeVisible();
   if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-note.png`, fullPage: true });
+  await page.close();
+});
+
+test("the chosen model is saved encrypted and its key is never shown again", async () => {
+  const page = await extension.context.newPage();
+  await page.goto(extension.settingsUrl);
+  await expect(page.getByRole("link", { name: /AI model Set by/ })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/settings-list.png` });
+  await page.getByRole("link", { name: /AI model/ }).click();
+  await page.getByLabel("Service", { exact: true }).selectOption("claude");
+  await page.getByLabel("API key").fill("sk-ant-distinctive");
+  await page.getByRole("button", { name: "Save model" }).click();
+  await expect(page.getByText("Saved. The next review uses it.")).toBeVisible();
+  await expect(page.getByLabel("API key")).toHaveValue("");
+  const [worker] = extension.context.serviceWorkers();
+  expect(JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)))).not.toContain("sk-ant-distinctive");
+  let sent;
+  await extension.context.route("http://127.0.0.1:8000/connection", (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.getByRole("button", { name: "Test connection" }).click();
+  await expect(page.getByText("It works.")).toBeVisible();
+  expect(sent.model).toMatchObject({ provider: "claude", apiKey: "sk-ant-distinctive" });
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/settings-model.png` });
   await page.close();
 });

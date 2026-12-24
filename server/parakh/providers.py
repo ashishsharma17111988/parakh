@@ -1,6 +1,7 @@
 """Picks the model service the settings name. Claude has its own client. The
 rest speak the OpenAI chat API."""
 
+from dataclasses import replace
 from urllib.parse import urlsplit
 
 from .claude import ClaudeClient
@@ -34,6 +35,20 @@ def _compatible(settings, log_messages):
         raise ValueError("PARAKH_BASE_URL must start with https:// unless the service is on this computer.")
     # Only PARAKH_API_KEY goes here, never the OpenAI or Anthropic key.
     return CompatibleClient(settings.api_key, base_url=base_url, model=settings.model, log_messages=log_messages)
+
+
+def settings_for(settings, choice):
+    """The server's settings with the user's choice from the extension on top.
+    A key from .env only ever goes to the official service it was written for."""
+    provider, model, key = choice.get("provider"), choice.get("model", ""), choice.get("apiKey") or None
+    chosen = replace(settings, provider=provider, base_url="", model="", api_key=None)
+    if provider == "openai":
+        return replace(chosen, openai_api_key=key or settings.openai_api_key)
+    if provider == "claude":
+        return replace(chosen, anthropic_api_key=key or settings.anthropic_api_key, claude_model=model or settings.claude_model)
+    if provider == "compatible":
+        return replace(chosen, base_url=choice.get("baseUrl", ""), model=model, api_key=key)
+    return replace(chosen, model=model)
 
 
 def create_llm(settings, *, log_messages=False):

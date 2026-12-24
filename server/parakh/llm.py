@@ -22,7 +22,7 @@ RETRY_CAP_SECONDS = 10
 
 STATUS_MESSAGES = {
     400: "OpenAI could not accept the request. Try again, or review a shorter job text.",
-    401: "OpenAI rejected the key. Check OPENAI_API_KEY in the server's .env file.",
+    401: "OpenAI rejected the key. Check it in Parakh settings, or OPENAI_API_KEY in the server's .env file.",
     403: "This key is not allowed to use the model Parakh needs. Check the key's limits at platform.openai.com.",
     404: "OpenAI does not offer the model Parakh uses to this key.",
     429: "OpenAI says the key is out of quota or sending too fast. Check your OpenAI billing and try again in a minute.",
@@ -68,7 +68,7 @@ class OpenAiClient:
 
     def _check_key(self):
         if not self._api_key:
-            raise LlmError("No OpenAI key is set. Add OPENAI_API_KEY to the server's .env file.")
+            raise LlmError("No OpenAI key is set. Add it in Parakh settings, or OPENAI_API_KEY in the server's .env file.")
 
     async def chat(self, messages, tools):
         self._check_key()
@@ -114,8 +114,8 @@ class CompatibleClient(OpenAiClient):
         self.model = model
         self.status_messages = {
             400: "The model service could not accept the request. Check that the model in PARAKH_MODEL supports tool calling.",
-            401: "The model service rejected the key. Check PARAKH_API_KEY in the server's .env file.",
-            403: "The model service did not allow this request. Check PARAKH_API_KEY in the server's .env file.",
+            401: "The model service rejected the key. Check it in Parakh settings, or PARAKH_API_KEY in the server's .env file.",
+            403: "The model service did not allow this request. Check the key in Parakh settings or the server's .env file.",
             404: f"The model service has no model called {model}, or PARAKH_BASE_URL is wrong. With Ollama, run: ollama pull {model}",
             429: "The model service says requests are too fast or the key is out of quota. Try again in a minute.",
         }

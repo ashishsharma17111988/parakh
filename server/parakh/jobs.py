@@ -18,7 +18,7 @@ class QueueFull(Exception):
 
 class Jobs:
     def __init__(self, run, *, store, queue, workers, clock):
-        """run(page, profile, on_step) is the coroutine that does one review."""
+        """run(page, profile, llm, on_step) is the coroutine that does one review."""
         self._run = run
         self._store = store
         self._queue = queue
@@ -35,11 +35,11 @@ class Jobs:
             task.cancel()
         await asyncio.gather(*self._workers, return_exceptions=True)
 
-    def add(self, page, profile):
+    def add(self, page, profile, llm):
         self._forget_old()
         job = {"id": str(uuid.uuid4()), "status": "queued", "events": [], "match": None, "error": None, "finished_at": None}
         try:
-            self._queue.put_nowait((job["id"], page, profile))
+            self._queue.put_nowait((job["id"], page, profile, llm))
         except asyncio.QueueFull:
             raise QueueFull from None
         self._store.save(job)
@@ -68,12 +68,12 @@ class Jobs:
 
     async def _work(self):
         while True:
-            job_id, page, profile = await self._queue.get()
+            job_id, page, profile, llm = await self._queue.get()
             job = self._store.get(job_id)
             if job is None or job["status"] == "cancelled":
                 continue
             self._update(job, status="running")
-            task = self._running[job_id] = asyncio.create_task(self._run(page, profile, lambda event, job=job: self._update(job, events=[*job["events"], event])))
+            task = self._running[job_id] = asyncio.create_task(self._run(page, profile, llm, lambda event, job=job: self._update(job, events=[*job["events"], event])))
             # wait() does not raise when the job is cancelled, so the worker lives on.
             await asyncio.wait([task])
             del self._running[job_id]

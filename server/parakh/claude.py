@@ -23,7 +23,7 @@ BLOCKS = "claude_content"
 
 STATUS_MESSAGES = {
     400: "Anthropic could not accept the request. Try again, or review a shorter job text.",
-    401: "Anthropic rejected the key. Check ANTHROPIC_API_KEY in the server's .env file.",
+    401: "Anthropic rejected the key. Check it in Parakh settings, or ANTHROPIC_API_KEY in the server's .env file.",
     403: "This key is not allowed to use the model Parakh needs. Check the key's limits in the Claude Console.",
     404: "Anthropic does not offer the model Parakh uses to this key.",
     429: "Anthropic says the key is out of quota or sending too fast. Check your billing and try again in a minute.",
@@ -77,7 +77,7 @@ class ClaudeClient:
 
     async def chat(self, messages, tools):
         if not self._api_key:
-            raise LlmError("No Anthropic key is set. Add ANTHROPIC_API_KEY to the server's .env file.")
+            raise LlmError("No Anthropic key is set. Add it in Parakh settings, or ANTHROPIC_API_KEY in the server's .env file.")
         self._client = self._client or anthropic.AsyncAnthropic(api_key=self._api_key, timeout=TIMEOUT_SECONDS, max_retries=1)
         self._calls += 1
         log.info("Model call %d: sending %d messages", self._calls, len(messages))
