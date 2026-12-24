@@ -38,12 +38,13 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 | Request | Does |
 | --- | --- |
 | `POST /reviews` with `{"page": {"title", "url", "text"}, "profile": {"resumeText", "linkedinText", "skills", "preferences"}}` | Queues a review. Answers `202 {"id"}`, or `429` when too many wait |
+| `POST /details` with `{"profile"}` | Drafts details and standard answers with the agent loop. Answers `{"details", "answers"}`, or `502 {"detail"}` |
 | `POST /connection` with `{"model"}` | Checks that the model answers and calls a tool. Answers `{"ok": true}` or `502 {"detail"}` |
 | `GET /reviews/{id}` | `{"id", "status", "events", "match", "error"}`. Status is queued, running, done, error, step_limit or cancelled |
 | `DELETE /reviews/{id}` | Cancels it |
 | `POST /suggestions` with `{"skill", "done"}` | Drafts one resume line for something the user says they did. Answers `{"line", "employer", "place"}`, or `502 {"detail"}` when there is no usable draft. One model call, not queued |
 
-`POST /reviews`, `/suggestions` and `/connection` also take an optional `model`: `{"provider", "model", "apiKey", "baseUrl"}`, the choice made in the extension's settings. Without it, `.env` decides.
+`POST /reviews`, `/suggestions`, `/details` and `/connection` also take an optional `model`: `{"provider", "model", "apiKey", "baseUrl"}`, the choice made in the extension's settings. Without it, `.env` decides.
 
 `events` lists what happened so far: `model`, `tool_call`, `tool_result`, `final`, `error`, `step_limit`. `preferences` holds `locations`, `workModes` and `noticePeriodDays`. With the server running, `/docs` shows the request shapes. `../contract/review-example.json` is one full answer.
 
