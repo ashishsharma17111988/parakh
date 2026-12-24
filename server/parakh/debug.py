@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .config import load_settings
 from .fake import SAMPLE_PAGE, SAMPLE_PROFILE, ScriptedLlm, sample_replies
-from .llm import OpenAiClient
+from .providers import create_llm, has_key, key_name
 from .review import run_review
 
 
@@ -60,9 +60,8 @@ async def main(argv, settings):
     parser.add_argument("--skills")
     args = parser.parse_args(argv)
 
-    key = settings.openai_api_key
-    if not args.fake and not key:
-        print("Set OPENAI_API_KEY in server/.env, or add --fake.")
+    if not args.fake and not has_key(settings):
+        print(f"Set {key_name(settings)} in server/.env, or add --fake.")
         return 1
 
     page, profile = dict(SAMPLE_PAGE), dict(SAMPLE_PROFILE)
@@ -73,7 +72,7 @@ async def main(argv, settings):
     if args.skills:
         profile["skills"] = args.skills.split(",")
 
-    llm = ScriptedLlm(sample_replies()) if args.fake else OpenAiClient(key)
+    llm = ScriptedLlm(sample_replies()) if args.fake else create_llm(settings)
     result = await run_review(page=page, profile=profile, llm=Traced(llm, args.pdb), on_step=_on_step)
 
     print(f"\n=== Run ended: {result['status']} ===")

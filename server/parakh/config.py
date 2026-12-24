@@ -5,10 +5,15 @@ from dataclasses import dataclass
 
 from dotenv import load_dotenv
 
+from .claude import MODEL as CLAUDE_MODEL
+
 
 @dataclass(frozen=True)
 class Settings:
     openai_api_key: str | None = None
+    anthropic_api_key: str | None = None
+    provider: str = "openai"
+    claude_model: str = CLAUDE_MODEL
     log_llm: bool = False
     workers: int = 2
     max_waiting: int = 20
@@ -16,4 +21,10 @@ class Settings:
 
 def load_settings():
     load_dotenv()
-    return Settings(openai_api_key=os.environ.get("OPENAI_API_KEY"), log_llm=os.environ.get("PARAKH_LOG_LLM") == "1")
+    return Settings(
+        openai_api_key=os.environ.get("OPENAI_API_KEY"),
+        anthropic_api_key=os.environ.get("ANTHROPIC_API_KEY"),
+        provider=os.environ.get("PARAKH_PROVIDER", "").strip().lower() or "openai",
+        claude_model=os.environ.get("PARAKH_CLAUDE_MODEL", "").strip() or CLAUDE_MODEL,
+        log_llm=os.environ.get("PARAKH_LOG_LLM") == "1",
+    )
