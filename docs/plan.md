@@ -2,6 +2,17 @@
 
 Each iteration is one branch and one PR. The owner merges. Status values: planned, in progress, in review, done.
 
+## The goal
+
+Parakh is a job application assistant in a Chrome extension. As the owner put it on 2026-12-24:
+
+1. You upload your resume and add your LinkedIn profile.
+2. Parakh collates the details and you check them once.
+3. It uses them to fill job application forms. You press Submit.
+4. Answers you type that Parakh did not already have go into a question and answer bank, saved only when you agree, and suggested next time.
+
+Rating a job against your resume comes before applying: a free check in the browser, then an AI review only if you ask (the assignment's agent loop).
+
 Who it is for, what other tools get wrong and the two phase plan are in `docs/product.md`.
 
 | # | Iteration | Status |
@@ -64,12 +75,12 @@ Done when: one click on a fixture page produces a rating with at least 4 model c
 
 ## 6. Tracker and enhancements
 
-Status: tracker in review. Resume suggestions are the next pull request, as drawn in the approved mockup. The cover note gets its own mockup after that.
+Status: tracker in review. Resume suggestions are the next pull request, as drawn in the approved mockup.
 
 Added: gap coaching. For each missing skill, the rating card suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched. The card does not show free model text (ADR 0004), so suggestions need their own tool whose fields code can check.
 
 Goal: make it useful past the demo.
-Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rated jobs start as Skipped) changed with Apply, Save and Skip buttons, plus Applying until a submission is confirmed, gap fixes (suggested honest resume lines for missing skills), tailored cover note draft. Each enhancement is its own PR if it grows.
+Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rated jobs start as Skipped) changed with Apply, Save and Skip buttons, plus Applying until a submission is confirmed, gap fixes (suggested honest resume lines for missing skills). Each enhancement is its own PR if it grows.
 Mockup first: tracker.
 Done when: two reviewed jobs appear in the tracker and sort correctly.
 
@@ -88,7 +99,14 @@ Ollama and other OpenAI-compatible services work through the server's `.env` (AD
 ## 7. Apply assist
 
 Goal: after a review, the agent prepares the application and the user presses Submit.
-Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. The popup asks for approval before the tool runs (see ADR 0005). Sensitive fields (salary, visa and sponsorship, notice period, relocation, demographic questions) stay empty unless the user saved an answer for that exact question, and the fill report lists them as needing the user's answer. A tailored cover note is drafted by the model and shown before it is filled in.
+
+Decided on 2026-12-24, and it replaces anything below that says otherwise:
+
+- After a resume or LinkedIn profile is saved, the model drafts your details and a few standard answers, with tool calls, and you check them once.
+- An application page offers "Fill this form?". Open questions are drafted when the form asks them, and you edit them.
+- New answers go to the question bank when you tick them.
+- The separate answer helper and the cover note are dropped.
+Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. The popup asks for approval before the tool runs (see ADR 0005). Sensitive fields (salary, visa and sponsorship, notice period, relocation, demographic questions) stay empty unless the user saved an answer for that exact question, and the fill report lists them as needing the user's answer.
 Scope: tested on a fixture form only. Real sites come after the assignment, one at a time, after reading each site's terms. LinkedIn is the riskiest and comes last, if at all.
 Marking applied (chosen by the owner): a job becomes Applied only when an application really goes out, never by hand. Until then Apply only opens the posting and shows the job as Applying. After filling, Parakh watches that tab for the user's submit and then marks the job. It will not always see it: a site may submit in steps or without a normal form, or move to another address, where `activeTab` access ends. When it cannot tell, the popup asks "Did you submit this application?" the next time it opens. Jobs applied to without Parakh stay as they were.
 Mockup first: approval prompt and fill report.
