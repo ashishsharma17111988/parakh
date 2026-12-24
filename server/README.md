@@ -56,6 +56,8 @@ A review sends your resume and the job text to this server, which sends what the
 
 In `.env` set `PARAKH_PROVIDER=claude` and `ANTHROPIC_API_KEY`, then restart the server. Run `pip install -r requirements.txt` first if you installed before this was added. The default model is `claude-opus-5-6`. `PARAKH_CLAUDE_MODEL=claude-haiku-5-5` costs much less.
 
+Prompt caching is on, so the parts each call repeats are billed at a lower price when Claude reads them back within five minutes. Writing them to the cache costs a little more than normal input. The server log shows how many tokens came from the cache.
+
 ## Using Ollama or another service
 
 Parakh works with any service that offers the OpenAI chat API with tool calling. The model must support tools, or it cannot read the job or produce a score.
@@ -81,4 +83,3 @@ PARAKH_API_KEY=your-key
 ```
 
 Your resume and the job text then go to that service. The OpenAI and Anthropic keys are never sent to it.
-

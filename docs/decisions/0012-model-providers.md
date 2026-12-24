@@ -8,7 +8,7 @@ Not everyone has an OpenAI key.
 
 ## Decision
 
-The server picks a client from `PARAKH_PROVIDER` (`providers.py`). The loop keeps the OpenAI message shape, and `claude.py` translates at the edge using the official `anthropic` SDK. Claude's default model is `claude-opus-5-6` at low effort, changeable with `PARAKH_CLAUDE_MODEL`, with the server-side fallback on for declined requests.
+The server picks a client from `PARAKH_PROVIDER` (`providers.py`). The loop keeps the OpenAI message shape, and `claude.py` translates at the edge using the official `anthropic` SDK. Claude's default model is `claude-opus-5-6` at low effort, changeable with `PARAKH_CLAUDE_MODEL`, with the server-side fallback on for declined requests. Prompt caching is on, because every step of a review sends the earlier ones again.
 
 ## Consequences
 

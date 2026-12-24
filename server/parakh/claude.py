@@ -93,6 +93,9 @@ class ClaudeClient:
                 messages=turns,
                 tools=to_claude_tools(tools),
                 output_config={"effort": EFFORT},
+                # Each call repeats the tools, the instructions and the history,
+                # so let Claude cache them and read them back at a lower price.
+                cache_control={"type": "ephemeral"},
                 betas=[FALLBACK_BETA],
                 fallbacks="default",
             )
@@ -110,8 +113,10 @@ class ClaudeClient:
 
         message = from_claude([block.to_dict() for block in reply.content])
         asked = [call["function"]["name"] for call in message.get("tool_calls", [])]
-        tokens = reply.usage.input_tokens + reply.usage.output_tokens
-        log.info("Reply %d: %s. Tokens: %d", self._calls, f"asks for {', '.join(asked)}" if asked else "final answer", tokens)
+        usage = reply.usage
+        read, written = usage.cache_read_input_tokens or 0, usage.cache_creation_input_tokens or 0
+        tokens = usage.input_tokens + read + written + usage.output_tokens
+        log.info("Reply %d: %s. Tokens: %d (%d read from cache)", self._calls, f"asks for {', '.join(asked)}" if asked else "final answer", tokens, read)
         if self._log_messages:
             log.info("Reply:\n%s", json.dumps(message, indent=2))
         return message

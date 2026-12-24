@@ -32,7 +32,7 @@ class FakeApi:
         content += [Block(type="tool_use", id=c["id"], name=c["function"]["name"], input=json.loads(c["function"]["arguments"])) for c in calls]
         if not calls:
             content.append(Block(type="text", text=reply["content"]))
-        return SimpleNamespace(content=content, stop_reason=self.stop_reason or ("tool_use" if calls else "end_turn"), usage=SimpleNamespace(input_tokens=1, output_tokens=1))
+        return SimpleNamespace(content=content, stop_reason=self.stop_reason or ("tool_use" if calls else "end_turn"), usage=SimpleNamespace(input_tokens=1, output_tokens=1, cache_read_input_tokens=5, cache_creation_input_tokens=None))
 
 
 def review(api):
@@ -47,6 +47,7 @@ def test_a_whole_review_runs_on_claude_with_the_same_score_from_code():
     last = api.requests[-1]
     assert last["model"] == "claude-opus-5-6" and last["fallbacks"] == "default"
     assert last["system"] and last["tools"][0]["input_schema"]
+    assert all(request["cache_control"] == {"type": "ephemeral"} for request in api.requests)
     # Claude's own blocks go back unchanged, and tool results follow them.
     assert last["messages"][1]["content"][0] == {"type": "thinking", "thinking": "", "signature": "sig"}
     assert last["messages"][2]["content"][0]["type"] == "tool_result"
@@ -70,3 +71,9 @@ def test_the_settings_pick_the_provider():
     assert isinstance(create_llm(Settings(provider="claude")), ClaudeClient)
     with pytest.raises(ValueError, match="openai, claude"):
         create_llm(Settings(provider="other"))
+
+
+def test_the_log_counts_cached_tokens(caplog):
+    with caplog.at_level("INFO", logger="parakh"):
+        review(FakeApi(sample_replies()))
+    assert "Tokens: 7 (5 read from cache)" in caplog.text
