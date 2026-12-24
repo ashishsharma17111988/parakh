@@ -55,3 +55,5 @@ A review sends your resume and the job text to this server, which sends what the
 ## Using Claude instead of OpenAI
 
 In `.env` set `PARAKH_PROVIDER=claude` and `ANTHROPIC_API_KEY`, then restart the server. Run `pip install -r requirements.txt` first if you installed before this was added. The default model is `claude-opus-5-6`. `PARAKH_CLAUDE_MODEL=claude-haiku-5-5` costs much less.
+
+Prompt caching is on, so the parts each call repeats are billed at a lower price when Claude reads them back within five minutes. Writing them to the cache costs a little more than normal input. The server log shows how many tokens came from the cache.
