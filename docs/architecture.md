@@ -10,7 +10,7 @@ popup (UI)  <-messages->  service worker  --HTTP on 127.0.0.1-->  Parakh server 
                                           +-- scripting.executeScript on the active tab
 ```
 
-The popup only shows state. It sends four messages about a review: start, cancel, get the current one, and save it. The service worker sends the review to the server and asks for progress every second (`remote-review.js`). After every step the worker writes the run record to session storage, and the popup redraws when that record changes. If the popup closes mid run, the worker keeps going, so reopening the popup shows the review still running or its rating.
+The popup only shows state. Review this job first runs a free check in the worker, with no model (`tools/quick-check.js`, ADR 0014). Review with AI starts the agent. About that review the popup sends four messages: start, cancel, get the current one, and save it. The service worker sends the review to the server and asks for progress every second (`remote-review.js`). After every step the worker writes the run record to session storage, and the popup redraws when that record changes. If the popup closes mid run, the worker keeps going, so reopening the popup shows the review still running or its rating.
 
 ## The agent
 

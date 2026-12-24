@@ -11,6 +11,7 @@ export const ACTIONS = Object.freeze({
   SKIP_JOB: "skip_job",
   APPLY_JOB: "apply_job",
   SUGGEST_LINE: "suggest_line",
+  QUICK_CHECK: "quick_check",
 });
 
 const allowedList = Object.values(ACTIONS).join(", ");
@@ -25,7 +26,7 @@ export async function handleMessage(message, sender, selfId, deps) {
   }
 }
 
-async function route(message, sender, selfId, { captureLinkedIn, runs, saveJob, suggestLine }) {
+async function route(message, sender, selfId, { captureLinkedIn, quickCheck, runs, saveJob, suggestLine }) {
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
@@ -33,6 +34,8 @@ async function route(message, sender, selfId, { captureLinkedIn, runs, saveJob, 
   switch (message.action) {
     case ACTIONS.CAPTURE_LINKEDIN:
       return captureLinkedIn();
+    case ACTIONS.QUICK_CHECK:
+      return quickCheck({ pastedText: message.pastedText });
     case ACTIONS.START_RUN:
       return runs.start({ pastedText: message.pastedText });
     case ACTIONS.CANCEL_RUN:

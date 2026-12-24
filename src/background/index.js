@@ -6,8 +6,10 @@ import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
+import { createJobPage } from "./job-page.js";
 import { JOB_PAGES } from "./job-sites.js";
 import { handleMessage } from "./messages.js";
+import { createQuickCheck } from "./quick-check.js";
 import { createReadyCheck } from "./ready-check.js";
 import { createRemoteReview } from "./remote-review.js";
 import { createRunController } from "./run-controller.js";
@@ -22,6 +24,8 @@ const captureLinkedIn = createCaptureLinkedIn({ readPage, storage });
 const server = createAgentServer();
 const clock = { now: () => new Date() };
 const newId = () => crypto.randomUUID();
+const jobPage = createJobPage(readPage);
+const quickCheck = createQuickCheck({ storage, jobPage });
 
 // Any extension API call resets the idle timer. It stops with the review.
 function keepAlive() {
@@ -32,7 +36,7 @@ function keepAlive() {
 const runs = createRunController({
   store: createStorage(chrome.storage.session),
   checkReady: createReadyCheck({ storage }),
-  readPage,
+  jobPage,
   runReview: createRemoteReview({ server, storage }),
   clock,
   newId,
@@ -46,7 +50,7 @@ const suggestLine = createSuggestLine({ storage, server, clock });
 chrome.runtime.onInstalled.addListener(() => void lightUpOn(chrome, JOB_PAGES));
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  handleMessage(message, sender, chrome.runtime.id, { captureLinkedIn, runs, saveJob, suggestLine })
+  handleMessage(message, sender, chrome.runtime.id, { captureLinkedIn, quickCheck, runs, saveJob, suggestLine })
     .then(sendResponse)
     .catch(() => sendResponse({ ok: false, error: "Something went wrong in the background worker. Try again." }));
   return true; // the answer arrives later

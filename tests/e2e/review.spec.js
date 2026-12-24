@@ -32,7 +32,13 @@ test.beforeAll(async () => {
     const request = route.request();
     if (request.url().endsWith("/suggestions")) {
       suggested.push(request.postDataJSON());
-      return route.fulfill({ json: { line: "Ran the payment service on Kubernetes.", employer: "Globex", place: "Add it under your Globex role." } });
+      return route.fulfill({
+        json: {
+          line: "Ran the payment service on Kubernetes.",
+          employer: "Globex",
+          place: "Add it under your Globex role.",
+        },
+      });
     }
     if (request.method() === "POST") sent.push(request.postDataJSON());
     if (request.method() === "DELETE") cancelled += 1;
@@ -80,7 +86,17 @@ async function reviewJobPage(popup) {
   await job.goto(JOB_URL);
   await job.bringToFront();
   await popup.locator("#start").evaluate((button) => button.click());
+  await popup.getByRole("region", { name: "Quick check" }).waitFor();
+  expect(sent).toHaveLength(0); // the free check asks no model
+  if (process.env.PARAKH_SHOTS)
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/quick.png`, fullPage: true });
+  await popup.getByRole("button", { name: "Review with AI" }).evaluate((button) => button.click());
   return job;
+}
+
+async function reviewPasted(popup) {
+  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await popup.getByRole("button", { name: "Review with AI" }).click();
 }
 
 test("one click gives a rating from code, traces every step, and survives reopening", async () => {
@@ -102,7 +118,13 @@ test("one click gives a rating from code, traces every step, and survives reopen
   await expect(trace.getByText("Status: done")).toBeVisible();
   await expect(trace.getByText(/^Model call \d$/)).toHaveCount(6);
   await expect(trace.getByText(WRONG_CLAIM)).toBeVisible();
-  await expect(trace.locator("#steps code")).toHaveText(["get_job_page", "get_my_profile", "match_skills", "calculate_experience", "check_dealbreakers"]);
+  await expect(trace.locator("#steps code")).toHaveText([
+    "get_job_page",
+    "get_my_profile",
+    "match_skills",
+    "calculate_experience",
+    "check_dealbreakers",
+  ]);
 
   // The page and profile are what was sent.
   expect(sent).toHaveLength(1);
@@ -154,7 +176,7 @@ test("the paste box appears when the page cannot be read, and its text is review
   await expect(popup.getByText(/Paste the whole job description/)).toBeVisible();
 
   await popup.getByLabel("Paste the job text here").fill(jobText);
-  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await reviewPasted(popup);
   await expect(popup.getByText("Review finished.")).toBeVisible();
   await expect(popup.locator(".job")).toHaveText("Senior Backend Engineer");
   await expect(popup.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
@@ -164,7 +186,9 @@ test("the paste box appears when the page cannot be read, and its text is review
 test("a reviewed job is saved once, listed by score, and can be updated and removed", async () => {
   // Earlier tests rated jobs too, and every rated job is listed. Their run is
   // cleared as well, so "Review finished." can only come from this one.
-  await context.serviceWorkers()[0].evaluate(() => Promise.all([chrome.storage.local.remove("applications"), chrome.storage.session.remove("run")]));
+  await context
+    .serviceWorkers()[0]
+    .evaluate(() => Promise.all([chrome.storage.local.remove("applications"), chrome.storage.session.remove("run")]));
   const popup = await openPopup();
   const job = await reviewJobPage(popup);
   await expect(popup.getByText("Review finished.")).toBeVisible();
@@ -183,7 +207,10 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await expect(row).toContainText("Acme · saved");
   await expect(row).toContainText("Partial match");
   await expect(row).toContainText("Notice period not met");
-  await expect(row.getByRole("link", { name: "Senior Backend Engineer", exact: true })).toHaveAttribute("href", JOB_URL);
+  await expect(row.getByRole("link", { name: "Senior Backend Engineer", exact: true })).toHaveAttribute(
+    "href",
+    JOB_URL,
+  );
 
   await expect(tracker.getByRole("button", { name: "Saved 1" })).toBeVisible();
   await tracker.getByRole("button", { name: "Skipped 0" }).click();
@@ -191,7 +218,8 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await expect(tracker.getByText("No jobs with this status.")).toBeVisible();
   await tracker.getByRole("button", { name: "All 1" }).click();
   await expect(row).toHaveCount(1);
-  const stored = async () => JSON.stringify(await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.get("applications")));
+  const stored = async () =>
+    JSON.stringify(await context.serviceWorkers()[0].evaluate(() => chrome.storage.local.get("applications")));
   expect(await stored()).not.toContain("Acme");
 
   // Saving the same job again keeps one row.
@@ -210,7 +238,10 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await expect(status).toHaveText("Saved");
 
   // Apply opens the posting and marks the job applying, never applied.
-  const [posting] = await Promise.all([context.waitForEvent("page"), row.getByRole("button", { name: "Apply: Senior Backend Engineer" }).click()]);
+  const [posting] = await Promise.all([
+    context.waitForEvent("page"),
+    row.getByRole("button", { name: "Apply: Senior Backend Engineer" }).click(),
+  ]);
   await expect(posting).toHaveURL(JOB_URL);
   await expect(status).toHaveText("Applying");
   await posting.close();
@@ -226,9 +257,12 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
 test("a missing skill can be turned into a resume line", async () => {
   const popup = await openPasteBox();
   await popup.getByLabel("Paste the job text here").fill(jobText);
-  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await reviewPasted(popup);
   await expect(popup.getByRole("region", { name: "Improve your resume" })).toContainText("2 skills missing");
-  const [page] = await Promise.all([context.waitForEvent("page"), popup.getByRole("link", { name: "Improve resume" }).click()]);
+  const [page] = await Promise.all([
+    context.waitForEvent("page"),
+    popup.getByRole("link", { name: "Improve resume" }).click(),
+  ]);
   await page.setViewportSize({ width: 1100, height: 800 });
   const kubernetes = page.getByRole("region", { name: "kubernetes" });
   await kubernetes.getByLabel(/What did you do with it/).fill("Ran our payment service on Kubernetes at Globex");
@@ -248,7 +282,9 @@ test("a missing skill can be turned into a resume line", async () => {
   }
   // What was written comes back next time, and can be deleted.
   await page.reload();
-  await expect(kubernetes.getByLabel(/What did you do with it/)).toHaveValue("Ran our payment service on Kubernetes at Globex");
+  await expect(kubernetes.getByLabel(/What did you do with it/)).toHaveValue(
+    "Ran our payment service on Kubernetes at Globex",
+  );
   await expect(kubernetes).toContainText("You wrote this on");
   const settings2 = await context.newPage();
   await settings2.goto(`${extension.settingsUrl}#notes`);
@@ -268,7 +304,7 @@ test("markup in the model's answer is shown as text", async () => {
   answer = () => finished([{ type: "model", step: 1, sent: 2, message: { role: "assistant", content } }]);
   const popup = await openPasteBox();
   await popup.getByLabel("Paste the job text here").fill(jobText);
-  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await reviewPasted(popup);
   await expect(popup.getByText(/No score, because the skills could not be compared/)).toBeVisible();
   await expect(popup.getByText("onerror")).toHaveCount(0);
 

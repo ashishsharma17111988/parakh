@@ -96,6 +96,8 @@ OpenAI or Claude: the server can use either, chosen in `.env` (ADR 0012). Choosi
 
 Ollama and other OpenAI-compatible services work through the server's `.env` (ADR 0012). The service, model and key can be chosen in settings, which is now a short list with a page for each task (ADR 0013).
 
+A free check in the browser now comes before the AI review, which runs only when asked (ADR 0014).
+
 ## 7. Apply assist
 
 Goal: after a review, the agent prepares the application and the user presses Submit.

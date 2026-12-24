@@ -4,33 +4,13 @@
 
 import { RUN_KEY, applyEvent, finishRun, newRun } from "../agent/run-view.js";
 
-// The server refuses shorter pages for the same reason.
-export const MIN_PAGE_CHARS = 80;
-export const MAX_PASTED_CHARS = 50_000;
 const INTERRUPTED = "Chrome stopped the review before it finished. Start it again.";
 const fail = (error) => ({ ok: false, error });
-
-// offerPaste tells the popup to show the box for pasting the job text.
-const unreadable = (error) => ({ ok: false, error, offerPaste: true });
-
-function pastedPage(text) {
-  if (typeof text !== "string" || text.trim().length < MIN_PAGE_CHARS) {
-    return fail(`Paste the whole job description, at least ${MIN_PAGE_CHARS} characters.`);
-  }
-  if (text.length > MAX_PASTED_CHARS) return fail(`That text is too long. Paste only the job description, at most ${MAX_PASTED_CHARS} characters.`);
-  return { ok: true, data: { title: "Pasted job text", url: "", text } };
-}
 
 // runReview({ page, onStep, signal }) runs the agent and resolves to its result.
 // onFinished(run) gets the final record of a review that was not cancelled.
 // keepAlive() stops Chrome from idling the worker out and returns a stop function.
-export function createRunController({ store, checkReady, readPage, runReview, clock, newId, keepAlive, onFinished }) {
-  async function openPage() {
-    const page = await readPage();
-    if (!page.ok) return unreadable(page.error);
-    return page.data.text.trim().length < MIN_PAGE_CHARS ? unreadable("This page has almost no text Parakh can read. Paste the job text below.") : page;
-  }
-
+export function createRunController({ store, checkReady, jobPage, runReview, clock, newId, keepAlive, onFinished }) {
   let live = null; // { abort, run } while a review is starting or running
 
   // Late events from a cancelled review are dropped here.
@@ -76,7 +56,7 @@ export function createRunController({ store, checkReady, readPage, runReview, cl
       try {
         const ready = await checkReady();
         // Read the page now: it is the one the user clicked on, even if they switch tabs later.
-        const page = !ready.ok ? ready : pastedText === undefined ? await openPage() : pastedPage(pastedText);
+        const page = ready.ok ? await jobPage({ pastedText }) : ready;
         if (!page.ok) {
           live = null;
           return page;

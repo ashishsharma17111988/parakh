@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createJobPage } from "../../../src/background/job-page.js";
 import { createRunController } from "../../../src/background/run-controller.js";
 import { jobText, memoryStorage } from "../../helpers/memory-storage.js";
 import { REVIEW_SCORE, WRONG_CLAIM, example } from "../../helpers/review-example.js";
@@ -13,7 +14,6 @@ function setup(overrides = {}) {
   const deps = {
     store,
     checkReady: async () => ({ ok: true }),
-    readPage: async () => page,
     runReview: async ({ page: given }) => {
       seen.pages.push(given);
       return { status: "done", answer: "ok", messages: [] };
@@ -27,6 +27,7 @@ function setup(overrides = {}) {
     onFinished: async (run) => void seen.finished.push(run.status),
     ...overrides,
   };
+  deps.jobPage = createJobPage(overrides.readPage ?? (async () => page));
   return { runs: createRunController(deps), store, seen };
 }
 
