@@ -49,6 +49,7 @@
       <form id="model-form" class="card" data-page="model" novalidate>
         <label for="model-provider">Service</label>
         <select id="model-provider"></select>
+        <ol id="model-steps" class="how" hidden></ol>
         <div data-field="baseUrl">
           <label for="model-baseUrl">Service address</label>
           <input id="model-baseUrl" type="url" autocomplete="off" placeholder="https://the-service.example/v1" />
@@ -56,7 +57,7 @@
         <div data-field="apiKey">
           <label for="model-apiKey">API key</label>
           <input id="model-apiKey" type="password" autocomplete="off" />
-          <p class="note">Stored in this browser, encrypted with your passphrase, and passed to the Parakh server on this computer. Leave it empty to use the key in the server's .env file, if it has one.</p>
+          <p class="note">Stored in this browser, encrypted with your passphrase, and passed to the Parakh server on this computer.</p>
         </div>
         <div data-field="model">
           <label for="model-model">Model name</label>

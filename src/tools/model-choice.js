@@ -4,11 +4,26 @@
 export const MODEL_KEY = "modelChoice";
 
 export const SERVICES = Object.freeze({
-  "": { label: "Use the server's .env file", fields: [], goesTo: "" },
-  openai: { label: "OpenAI", fields: ["apiKey"], goesTo: "Your resume and the job text go to OpenAI." },
-  claude: { label: "Claude", fields: ["apiKey", "model"], goesTo: "Your resume and the job text go to Anthropic." },
-  ollama: { label: "Ollama (on this computer)", fields: ["model"], goesTo: "No key needed. Your resume stays on this computer." },
-  compatible: { label: "Other (OpenAI-compatible)", fields: ["baseUrl", "model", "apiKey"], goesTo: "Your resume and the job text go to this address." },
+  "": { label: "Choose a service", fields: [], goesTo: "", steps: [] },
+  openai: { label: "OpenAI", fields: ["apiKey"], goesTo: "Your resume and the job text go to OpenAI.", steps: [
+    "Sign in at platform.openai.com and add billing. A ChatGPT subscription does not include this.",
+    "Create a key under API keys.",
+    "Paste it below, press Save model, then Test connection.",
+  ] },
+  claude: { label: "Claude", fields: ["apiKey", "model"], goesTo: "Your resume and the job text go to Anthropic.", steps: [
+    "Sign in at platform.claude.com and add credit. A Claude.ai subscription does not include this.",
+    "Create a key under API keys.",
+    "Paste it below, press Save model, then Test connection.",
+  ] },
+  ollama: { label: "Ollama (on this computer)", fields: ["model"], goesTo: "No key needed. Your resume stays on this computer.", steps: [
+    "Install Ollama from ollama.com and keep it running.",
+    "Download a model that supports tools, for example: ollama pull llama3.2",
+    "Enter its name below, press Save model, then Test connection. The Parakh server on this computer talks to Ollama at localhost:11434.",
+  ] },
+  compatible: { label: "Other (OpenAI-compatible)", fields: ["baseUrl", "model", "apiKey"], goesTo: "Your resume and the job text go to this address.", steps: [
+    "Enter the service's address, the model name and its key if it needs one.",
+    "Press Save model, then Test connection. The model must support tools.",
+  ] },
 });
 
 const THIS_COMPUTER = new Set(["localhost", "127.0.0.1", "[::1]"]);
