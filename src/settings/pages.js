@@ -1,7 +1,20 @@
 // Settings is a short list of rows. Each opens its own page, named in the
 // address after the #, so Back works and a page can be linked to.
 
-export const PAGES = ["model", "resume", "linkedin", "preferences", "notes", "security", "about"];
+const TITLES = {
+  home: "Settings",
+  model: "AI model",
+  resume: "Your resume",
+  linkedin: "LinkedIn profile",
+  preferences: "Skills and preferences",
+  notes: "What you wrote about skills",
+  security: "Security and privacy",
+  about: "About",
+};
+
+export const PAGES = Object.keys(TITLES).filter((page) => page !== "home");
+
+export const pageTitle = (page) => TITLES[page];
 
 export const pageFromHash = (hash) => (PAGES.includes(hash.slice(1)) ? hash.slice(1) : "home");
 

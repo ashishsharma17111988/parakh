@@ -11,7 +11,7 @@ import { MODEL_KEY, SERVICES, formToChoice, readModelChoice, saveModelChoice } f
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
-import { pageFromHash, showPages } from "./pages.js";
+import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 import { summaries } from "./summaries.js";
 
@@ -30,6 +30,7 @@ async function refresh() {
   const status = await vault.status();
   $("gate").hidden = status === "unlocked";
   $("content").hidden = status !== "unlocked";
+  $("lock-now").hidden = status !== "unlocked";
   $("setup-form").hidden = status !== "none";
   $("unlock-host").hidden = status !== "locked";
   if (status === "locked") renderUnlockForm({ host: $("unlock-host"), vault, onUnlocked: start, onReset: refresh });
@@ -92,8 +93,8 @@ async function loadSummaries() {
 }
 
 const MODEL_HINTS = {
-  claude: "Leave it empty for the server's usual Claude model.",
-  ollama: "For example llama3.2. Install Ollama and download the model first.",
+  claude: "Optional. Leave it empty to use the usual Claude model.",
+  ollama: "For example llama3.2",
 };
 
 // Only the fields the chosen service uses are shown.
@@ -102,6 +103,9 @@ function showModelFields() {
   for (const part of document.querySelectorAll("[data-field]")) part.hidden = !SERVICES[provider].fields.includes(part.dataset.field);
   say("model-hint", MODEL_HINTS[provider] ?? "");
   say("model-goes-to", SERVICES[provider].goesTo);
+  const { steps } = SERVICES[provider];
+  $("model-steps").replaceChildren(...steps.map((step) => el("li", step)));
+  $("model-steps").hidden = steps.length === 0;
 }
 
 // The saved key is never put back into the page.
@@ -137,7 +141,7 @@ $("model-form").addEventListener("submit", guard(async (event) => {
   if (!result.ok) return;
   await saveModelChoice(storage, result.choice);
   await loadModel();
-  say("model-status", "Saved. The next review uses it.");
+  say("model-status", result.choice ? "Saved. The next review uses it." : "Saved. No service is chosen.");
 }));
 
 $("model-test").addEventListener("click", guard(async () => {
@@ -153,7 +157,9 @@ $("model-test").addEventListener("click", guard(async () => {
 }));
 
 function showPage() {
-  showPages($("content"), pageFromHash(location.hash));
+  const page = pageFromHash(location.hash);
+  showPages(document.querySelector("main"), page);
+  say("page-title", pageTitle(page));
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", showPage);

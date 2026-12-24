@@ -69,10 +69,11 @@ test("About and privacy pages give the support address", async () => {
 test("the chosen model is saved encrypted and its key is never shown again", async () => {
   const page = await extension.context.newPage();
   await page.goto(extension.settingsUrl);
-  await expect(page.getByRole("link", { name: /AI model Set by/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /AI model Not chosen yet/ })).toBeVisible();
   if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/settings-list.png` });
   await page.getByRole("link", { name: /AI model/ }).click();
   await page.getByLabel("Service", { exact: true }).selectOption("claude");
+  await expect(page.getByText("Sign in at platform.claude.com")).toBeVisible();
   await page.getByLabel("API key").fill("sk-ant-distinctive");
   await page.getByRole("button", { name: "Save model" }).click();
   await expect(page.getByText("Saved. The next review uses it.")).toBeVisible();
