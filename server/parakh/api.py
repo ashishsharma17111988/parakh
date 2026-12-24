@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .connection import ConnectionCheckError, check_model
+from .cover import CoverNoteError, cover_note
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
 from .review import run_review
@@ -39,6 +40,14 @@ class SuggestionRequest(BaseModel):
     model: ModelChoice | None = None
     skill: str = Field(min_length=1, max_length=60)
     done: str = Field(min_length=10, max_length=500)
+
+
+class CoverNoteRequest(BaseModel):
+    model: ModelChoice | None = None
+    title: str = Field("", max_length=500)
+    company: str = Field("", max_length=200)
+    resume: str = Field(min_length=10, max_length=20_000)
+    missing: list[str] = Field(default_factory=list, max_length=50)
 
 
 class ReviewRequest(BaseModel):
@@ -94,6 +103,13 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):
         try:
             return await suggest_line(skill=body.skill, done=body.done, llm=llm_for(body.model))
         except (LlmError, SuggestionError) as error:
+            raise HTTPException(502, str(error)) from None
+
+    @app.post("/cover-notes")
+    async def add_cover_note(body: CoverNoteRequest):
+        try:
+            return await cover_note(title=body.title, company=body.company, resume=body.resume, missing=body.missing, llm=llm_for(body.model))
+        except (LlmError, CoverNoteError) as error:
             raise HTTPException(502, str(error)) from None
 
     @app.post("/connection")

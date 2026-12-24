@@ -41,7 +41,7 @@ class SuggestionError(Exception):
     pass
 
 
-def _numbers(text):
+def numbers(text):
     return set(re.findall(r"\d+", text))
 
 
@@ -61,7 +61,7 @@ async def suggest_line(*, skill, done, llm):
         raise SuggestionError("The draft was empty or too long. Try again.")
     if not any(contains_term(text_norm(line), form) for form in skill_forms(skill)):
         raise SuggestionError(f"The draft did not mention {skill}. Say how you used it and try again.")
-    if _numbers(line) - _numbers(done) - _numbers(skill):
+    if numbers(line) - numbers(done) - numbers(skill):
         raise SuggestionError("The draft added a number you did not give, so it was dropped. Try again.")
 
     known = employer and contains_term(text_norm(done), text_norm(employer))
