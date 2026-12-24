@@ -45,7 +45,7 @@
         <a href="#preferences"><strong>Skills and preferences</strong><span id="sum-preferences" class="note"></span></a>
         <a href="#notes"><strong>What you wrote about skills</strong><span id="sum-notes" class="note"></span></a>
         <a href="#security"><strong>Security and privacy</strong><span class="note">Passphrase, where your data goes</span></a>
-        <a href="#about"><strong>About</strong><span class="note">Toolbar icon, troubleshooting</span></a>
+        <a href="#about"><strong>About</strong><span class="note">Developer, support, toolbar icon</span></a>
       </nav>
 
       <form id="model-form" class="card" data-page="model" novalidate>
@@ -91,6 +91,11 @@
         <p class="note">
           Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
         </p>
+      </section>
+
+      <section class="card" data-page="security" aria-labelledby="contact-h">
+        <h2 id="contact-h">Questions about your data</h2>
+        <p>Email <a href="mailto:support@uvassolutions.com">support@uvassolutions.com</a>. Parakh has no analytics, and nothing is sent to the developer.</p>
       </section>
 
       <form id="profile-form" novalidate>
@@ -147,6 +152,13 @@
         <h2 id="notes-h">What you wrote about skills</h2>
         <p id="notes-empty" class="note">Nothing yet. It is saved when you ask for a resume line.</p>
         <ul id="notes"></ul>
+      </section>
+      <section class="card" data-page="about">
+        <h2>About Parakh</h2>
+        <p>Parakh rates how well a job posting matches your resume. Version <span id="version"></span>.</p>
+        <h2>Developer</h2>
+        <p>Built by UVAS Solutions.</p>
+        <p>For anything (questions, bugs, ideas or your data), email <a href="mailto:support@uvassolutions.com">support@uvassolutions.com</a>.</p>
       </section>
       <section class="card" data-page="about">
         <h2>What the toolbar icon means</h2>
