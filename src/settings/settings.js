@@ -7,10 +7,13 @@ import { renderBrandBar } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
 import { PROFILE_KEY, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
+import { DETAILS_KEY, mergeDraft, readDetails, saveDetails } from "../tools/details.js";
+import { modelField } from "../tools/model-choice.js";
 import { MODEL_KEY, SERVICES, formToChoice, readModelChoice, saveModelChoice } from "../tools/model-choice.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
+import { readDetailsForm, renderDetails } from "./details-view.js";
 import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 import { summaries } from "./summaries.js";
@@ -104,8 +107,34 @@ async function loadSummaries() {
     profile: normalizeProfile(await storage.get(PROFILE_KEY)),
     notes: await listSkillNotes(storage),
     choice: await readModelChoice(storage),
+    details: await readDetails(storage),
   });
   for (const [page, line] of Object.entries(lines)) say(`sum-${page}`, line);
+}
+
+async function loadDetails() {
+  const saved = await readDetails(storage);
+  renderDetails(
+    $("details-fields"),
+    saved ?? { details: {}, answers: {} },
+    normalizeProfile(await storage.get(PROFILE_KEY)),
+  );
+}
+
+async function draftDetails() {
+  const profile = normalizeProfile(await storage.get(PROFILE_KEY));
+  if (!profile) return say("details-status", "Save your resume first.");
+  $("details-draft").disabled = true;
+  say("details-status", "Drafting from your profile. A local model can take a minute.");
+  try {
+    const draft = await server.draftDetails({ profile, ...(await modelField(storage)) });
+    renderDetails($("details-fields"), mergeDraft(readDetailsForm($("details-fields")), draft), profile);
+    say("details-status", "Check these, then press Approve and save.");
+  } catch (error) {
+    say("details-status", error.message);
+  } finally {
+    $("details-draft").disabled = false;
+  }
 }
 
 const MODEL_HINTS = {
@@ -230,6 +259,29 @@ $("profile-form").addEventListener(
     }
     await storage.set(PROFILE_KEY, result.profile);
     say("profile-status", "Profile saved on this computer.");
+    // Once, after the first resume or LinkedIn save, the person checks their details.
+    const { resumeText, linkedinText } = result.profile;
+    if (
+      (resumeText || linkedinText) &&
+      ["#resume", "#linkedin"].includes(location.hash) &&
+      !(await readDetails(storage))
+    ) {
+      location.hash = "#details";
+      await loadDetails();
+      await draftDetails();
+    }
+  }),
+);
+
+$("details-draft").addEventListener("click", guard(draftDetails));
+
+$("details-form").addEventListener(
+  "submit",
+  guard(async (event) => {
+    event.preventDefault();
+    await saveDetails(storage, readDetailsForm($("details-fields")));
+    await loadDetails();
+    say("details-status", "Saved on this computer.");
   }),
 );
 
@@ -266,7 +318,10 @@ $("lock-now").addEventListener("click", async () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[PROFILE_KEY]) guard(loadProfile)();
   if (area === "local" && changes[SKILL_NOTES_KEY]) guard(loadNotes)();
-  if (area === "local" && (changes[PROFILE_KEY] || changes[SKILL_NOTES_KEY] || changes[MODEL_KEY]))
+  if (
+    area === "local" &&
+    (changes[PROFILE_KEY] || changes[SKILL_NOTES_KEY] || changes[MODEL_KEY] || changes[DETAILS_KEY])
+  )
     guard(loadSummaries)();
 });
 
@@ -275,6 +330,7 @@ async function start() {
   await guard(loadProfile)();
   await guard(loadNotes)();
   await guard(loadModel)();
+  await guard(loadDetails)();
   await guard(loadSummaries)();
 }
 
