@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .connection import ConnectionCheckError, check_model
+from .details import DetailsError, draft_details
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
 from .review import run_review
@@ -39,6 +40,11 @@ class SuggestionRequest(BaseModel):
     model: ModelChoice | None = None
     skill: str = Field(min_length=1, max_length=60)
     done: str = Field(min_length=10, max_length=500)
+
+
+class DetailsRequest(BaseModel):
+    model: ModelChoice | None = None
+    profile: dict
 
 
 class ReviewRequest(BaseModel):
@@ -94,6 +100,14 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):
         try:
             return await suggest_line(skill=body.skill, done=body.done, llm=llm_for(body.model))
         except (LlmError, SuggestionError) as error:
+            raise HTTPException(502, str(error)) from None
+
+    # A few model calls with tool calls. The person is waiting on the page, so it is answered directly.
+    @app.post("/details")
+    async def add_details(body: DetailsRequest):
+        try:
+            return await draft_details(profile=body.profile, llm=llm_for(body.model))
+        except (LlmError, DetailsError) as error:
             raise HTTPException(502, str(error)) from None
 
     @app.post("/connection")
