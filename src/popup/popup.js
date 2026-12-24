@@ -9,6 +9,7 @@ import { renderBrandBar } from "../ui/brand.js";
 import { el } from "../ui/dom.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
+import { renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
 
 const { vault } = createProtectedStorage(chrome);
@@ -56,6 +57,7 @@ function showImprove(run) {
 }
 
 function draw(run) {
+  $("quick").hidden = true; // the AI review takes over from the free check
   showActions(run);
   showImprove(run);
   const running = run?.status === "running";
@@ -97,16 +99,36 @@ async function showPosting(url) {
 }
 
 // The box appears only after Parakh failed to read the open page.
+async function ask(action) {
+  const pastedText = $("paste-text").value;
+  const reply = await send({ action, ...(pastedText && { pastedText }) });
+  if (!reply.ok) say(reply.error);
+  if (reply.ok || reply.offerPaste) $("paste-box").hidden = reply.ok && !pastedText;
+  if (reply.offerPaste) $("paste-text").focus();
+  return reply;
+}
+
+async function reviewWithAi(button) {
+  button.disabled = true;
+  const reply = await ask("start_run");
+  button.disabled = false;
+  if (!reply.ok) return;
+  $("quick").hidden = true;
+  $("paste-text").value = "";
+  $("paste-box").hidden = true;
+}
+
+// Pressing Review runs the free check. The model is asked only from its card.
 $("start-form").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const pastedText = $("paste-text").value;
   $("start").disabled = true;
-  const reply = await send({ action: "start_run", ...(pastedText && { pastedText }) });
+  const reply = await ask("quick_check");
   $("start").disabled = false;
-  if (!reply.ok) say(reply.error);
-  if (reply.ok) $("paste-text").value = "";
-  if (reply.ok || reply.offerPaste) $("paste-box").hidden = reply.ok;
-  if (reply.offerPaste) $("paste-text").focus();
+  if (!reply.ok) return;
+  for (const id of ["card", "job-actions", "improve"]) $(id).hidden = true;
+  say("");
+  renderQuick($("quick"), reply.data, reviewWithAi);
+  $("quick").hidden = false;
 });
 
 $("cancel").addEventListener("click", () => send({ action: "cancel_run" }));

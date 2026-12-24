@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pageFromHash, showPages } from "../../../src/settings/pages.js";
+import { pageFromHash, showPages, pageTitle, PAGES } from "../../../src/settings/pages.js";
 import { summaries } from "../../../src/settings/summaries.js";
 import { normalizeProfile } from "../../../src/tools/profile.js";
 
@@ -27,4 +27,9 @@ test("the list says what is saved", () => {
   assert.equal(lines.preferences, "1 skill");
   assert.equal(lines.notes, "2 notes");
   assert.equal(summaries({ profile: null, notes: [], choice: null }).resume, "Not saved yet");
+});
+
+test("each page is headed by its own name", () => {
+  assert.equal(pageTitle("home"), "Settings");
+  for (const page of PAGES) assert.ok(pageTitle(page) && pageTitle(page) !== "Settings", page);
 });

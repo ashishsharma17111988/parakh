@@ -120,10 +120,12 @@ nav a[aria-current] {
 }
 
 button {
-  padding: 0.4rem 0.9rem;
+  min-height: 40px;
+  padding: 0.4rem 1.15rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--card);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 6%);
   font-weight: 600;
   cursor: pointer;
 }
@@ -135,21 +137,28 @@ button.primary,
 button[type="submit"] {
   border-color: var(--brand-fill);
   background: var(--brand-fill);
+  box-shadow: 0 2px 8px rgb(15 118 110 / 30%);
   color: #fff;
 }
+button.secondary {
+  border-color: color-mix(in srgb, var(--brand-fill) 45%, transparent);
+  color: var(--brand);
+}
 button.link {
+  min-height: 0;
   padding: 0;
   border: 0;
   background: none;
+  box-shadow: none;
   color: var(--brand);
   font-weight: 500;
   text-decoration: underline;
 }
 .button {
   display: inline-block;
-  padding: 0.4rem 0.9rem;
+  padding: 0.5rem 1.15rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   font-weight: 600;
   text-decoration: none;
 }

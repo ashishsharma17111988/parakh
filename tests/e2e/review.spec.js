@@ -86,7 +86,17 @@ async function reviewJobPage(popup) {
   await job.goto(JOB_URL);
   await job.bringToFront();
   await popup.locator("#start").evaluate((button) => button.click());
+  await popup.getByRole("region", { name: "Quick check" }).waitFor();
+  expect(sent).toHaveLength(0); // the free check asks no model
+  if (process.env.PARAKH_SHOTS)
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/quick.png`, fullPage: true });
+  await popup.getByRole("button", { name: "Review with AI" }).evaluate((button) => button.click());
   return job;
+}
+
+async function reviewPasted(popup) {
+  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await popup.getByRole("button", { name: "Review with AI" }).click();
 }
 
 test("one click gives a rating from code, traces every step, and survives reopening", async () => {
@@ -166,7 +176,7 @@ test("the paste box appears when the page cannot be read, and its text is review
   await expect(popup.getByText(/Paste the whole job description/)).toBeVisible();
 
   await popup.getByLabel("Paste the job text here").fill(jobText);
-  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await reviewPasted(popup);
   await expect(popup.getByText("Review finished.")).toBeVisible();
   await expect(popup.locator(".job")).toHaveText("Senior Backend Engineer");
   await expect(popup.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
@@ -247,7 +257,7 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
 test("a missing skill can be turned into a resume line", async () => {
   const popup = await openPasteBox();
   await popup.getByLabel("Paste the job text here").fill(jobText);
-  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await reviewPasted(popup);
   await expect(popup.getByRole("region", { name: "Improve your resume" })).toContainText("2 skills missing");
   const [page] = await Promise.all([
     context.waitForEvent("page"),
@@ -294,7 +304,7 @@ test("markup in the model's answer is shown as text", async () => {
   answer = () => finished([{ type: "model", step: 1, sent: 2, message: { role: "assistant", content } }]);
   const popup = await openPasteBox();
   await popup.getByLabel("Paste the job text here").fill(jobText);
-  await popup.getByRole("button", { name: /Review this job/ }).click();
+  await reviewPasted(popup);
   await expect(popup.getByText(/No score, because the skills could not be compared/)).toBeVisible();
   await expect(popup.getByText("onerror")).toHaveCount(0);
 

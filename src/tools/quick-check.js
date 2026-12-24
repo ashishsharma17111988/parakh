@@ -1,0 +1,135 @@
+// The free first look at a job (ADR 0014): plain text matching in the browser,
+// no model. It can spot skills it knows and a few stated requirements. It cannot
+// tell a must have from a nice to have, so it gives no score.
+
+// Names that mean the same thing, the first one shown. A test keeps every group
+// the server knows (server/parakh/tools/skills.py) in this list.
+export const SKILL_GROUPS = [
+  ["javascript", "js", "ecmascript", "es6"],
+  ["typescript", "ts"],
+  ["node.js", "node", "nodejs"],
+  ["react", "reactjs", "react.js"],
+  ["vue", "vuejs", "vue.js"],
+  ["next.js", "nextjs"],
+  ["express", "express.js", "expressjs"],
+  ["c#", "csharp", "c sharp"],
+  ["c++", "cpp"],
+  ["golang", "go lang"],
+  ["postgresql", "postgres", "psql"],
+  ["mongodb", "mongo"],
+  ["sql", "structured query language"],
+  ["html", "html5"],
+  ["css", "css3"],
+  ["kubernetes", "k8s"],
+  ["amazon web services", "aws"],
+  ["google cloud platform", "gcp", "google cloud"],
+  ["microsoft azure", "azure"],
+  ["machine learning", "ml"],
+  ["natural language processing", "nlp"],
+  ["large language models", "llm", "llms"],
+  ["ci/cd", "cicd", "ci cd", "continuous integration"],
+  ["rest api", "rest", "restful", "restful api", "rest apis", "restful apis"],
+  ["scikit-learn", "sklearn", "scikit learn"],
+  ["power bi", "powerbi"],
+  // Common in postings, one name each.
+  ...[
+    "python",
+    "java",
+    "kotlin",
+    "swift",
+    "php",
+    "ruby",
+    "rust",
+    "scala",
+    "angular",
+    "django",
+    "flask",
+    "fastapi",
+    "spring boot",
+    ".net",
+    "docker",
+    "terraform",
+    "jenkins",
+    "git",
+    "linux",
+    "redis",
+    "mysql",
+    "kafka",
+    "rabbitmq",
+    "elasticsearch",
+    "graphql",
+    "microservices",
+    "snowflake",
+    "spark",
+    "airflow",
+    "tableau",
+    "excel",
+    "figma",
+    "selenium",
+    "playwright",
+    "salesforce",
+    "sap",
+    "agile",
+    "scrum",
+  ].map((name) => [name]),
+];
+
+// Ordinary words that would match almost any posting.
+const TOO_COMMON = new Set(["rest", "express"]);
+
+const squash = (name) => name.toLowerCase().replace(/[^a-z0-9+#]+/g, "");
+const GROUP_BY_KEY = new Map(SKILL_GROUPS.flatMap((group) => group.map((name) => [squash(name), group])));
+const groupOf = (skill) => GROUP_BY_KEY.get(squash(skill)) ?? [skill.toLowerCase()];
+
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function mentions(text, group) {
+  // Very short forms such as "js" are skipped: they appear inside other words.
+  const forms = group.filter((form) => (form.length >= 3 || /[+#]/.test(form)) && !TOO_COMMON.has(form));
+  return forms.some((form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`).test(text));
+}
+
+const YEARS = /(\d{1,2})\s*(?:\+|(?:-|to)\s*\d{1,2})?\s*(?:years|yrs)(?:[^.\n]{0,40}?experience)?/;
+const statedYears = (text) => Number(YEARS.exec(text)?.[1] ?? NaN);
+
+function requirements(posting, profileText, preferences) {
+  const found = [];
+  const wanted = statedYears(posting);
+  if (!Number.isNaN(wanted)) {
+    const own = statedYears(profileText);
+    if (Number.isNaN(own)) found.push({ text: `Asks for ${wanted}+ years`, tone: "quiet" });
+    else found.push({ text: `${wanted}+ years: you say ${own}`, tone: own >= wanted ? "good" : "low" });
+  }
+  const mode = /\b(remote|hybrid|on-?site)\b/.exec(posting)?.[1].replace("-", "");
+  if (mode) {
+    const mine = preferences.workModes.map((value) => value.replace("-", ""));
+    const tone = mine.length === 0 ? "quiet" : mine.includes(mode) ? "good" : "fair";
+    found.push({ text: `Mentions ${mode === "onsite" ? "on-site" : mode} work`, tone });
+  }
+  if (/notice period|immediate joiner/.test(posting)) found.push({ text: "Notice period: check", tone: "fair" });
+  return found;
+}
+
+function verdict(found, missing) {
+  if (found + missing === 0) return "Not enough to judge";
+  if (found === 0) return "Looks like a weak match";
+  return found >= missing ? "Worth a closer look" : "Some of your skills are here";
+}
+
+export function quickCheck(page, profile) {
+  const posting = page.text.toLowerCase();
+  const profileText = `${profile.resumeText}\n${profile.linkedinText}`.toLowerCase();
+  const own = profile.skills.map(groupOf);
+  const groups = [...new Set([...own, ...SKILL_GROUPS])];
+  const asked = groups.filter((group) => mentions(posting, group));
+  const has = (group) => own.includes(group) || mentions(profileText, group);
+  const found = asked.filter(has).map((group) => group[0]);
+  const missing = asked.filter((group) => !has(group)).map((group) => group[0]);
+  return {
+    title: page.title,
+    verdict: verdict(found.length, missing.length),
+    found,
+    missing,
+    requirements: requirements(posting, profileText, profile.preferences),
+  };
+}

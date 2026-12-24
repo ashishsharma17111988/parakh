@@ -9,6 +9,7 @@ const fakeRuns = () => ({
   current: async () => ({ id: "r1" }),
 });
 const deps = () => ({
+  quickCheck: async (input) => ({ ok: true, data: input }),
   captureLinkedIn: async () => ({ ok: true, data: { characters: 5 } }),
   runs: fakeRuns(),
   saveJob: async (choice) => ({ ok: true, data: choice }),
@@ -22,6 +23,10 @@ test("run actions reach the run controller, and only the pasted text is passed o
     data: { pastedText: "job" },
   });
   assert.deepEqual(await ask({ action: ACTIONS.CANCEL_RUN }), { ok: true });
+  assert.deepEqual(await ask({ action: ACTIONS.QUICK_CHECK, pastedText: "job", extra: 1 }), {
+    ok: true,
+    data: { pastedText: "job" },
+  });
   assert.deepEqual(await ask({ action: ACTIONS.GET_RUN }), { ok: true, data: { run: { id: "r1" } } });
   assert.deepEqual(await ask({ action: ACTIONS.SAVE_JOB, score: 100 }), { ok: true, data: "saved" });
   assert.deepEqual(await ask({ action: ACTIONS.SKIP_JOB }), { ok: true, data: "skipped" });

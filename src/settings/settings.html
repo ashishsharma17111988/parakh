@@ -10,7 +10,11 @@
   <body>
     <header id="app-bar"></header>
     <main>
-      <h1>Settings</h1>
+      <div class="pagehead">
+        <a class="back" href="#" data-page="model resume linkedin preferences notes security about" aria-label="All settings">&#8249;</a>
+        <h1 id="page-title">Settings</h1>
+        <button id="lock-now" type="button" hidden>Lock now</button>
+      </div>
 
       <section id="gate" hidden>
         <div id="unlock-host" hidden></div>
@@ -32,12 +36,6 @@
       </section>
 
       <div id="content" hidden>
-      <div class="row toolbar">
-        <span id="lock-state" class="tag good">Unlocked</span>
-        <button id="lock-now" type="button">Lock now</button>
-      </div>
-      <p data-page="model resume linkedin preferences notes security about"><a href="#">&#8249; All settings</a></p>
-
       <nav class="card menu" data-page="home" aria-label="Settings">
         <a href="#model"><strong>AI model</strong><span id="sum-model" class="note"></span></a>
         <a href="#resume"><strong>Your resume</strong><span id="sum-resume" class="note"></span></a>
@@ -49,9 +47,9 @@
       </nav>
 
       <form id="model-form" class="card" data-page="model" novalidate>
-        <h2>AI model</h2>
         <label for="model-provider">Service</label>
         <select id="model-provider"></select>
+        <ol id="model-steps" class="how" hidden></ol>
         <div data-field="baseUrl">
           <label for="model-baseUrl">Service address</label>
           <input id="model-baseUrl" type="url" autocomplete="off" placeholder="https://the-service.example/v1" />
@@ -59,7 +57,7 @@
         <div data-field="apiKey">
           <label for="model-apiKey">API key</label>
           <input id="model-apiKey" type="password" autocomplete="off" />
-          <p class="note">Stored in this browser, encrypted with your passphrase, and passed to the Parakh server on this computer. Leave it empty to use the key in the server's .env file, if it has one.</p>
+          <p class="note">Stored in this browser, encrypted with your passphrase, and passed to the Parakh server on this computer.</p>
         </div>
         <div data-field="model">
           <label for="model-model">Model name</label>
@@ -68,7 +66,7 @@
         </div>
         <p id="model-goes-to" class="note"></p>
         <ul id="model-errors" class="errors" role="alert"></ul>
-        <p class="row"><button id="model-save" type="submit">Save model</button><button id="model-test" type="button">Test connection</button></p>
+        <p class="actions"><button id="model-save" type="submit">Save model</button><button id="model-test" class="secondary" type="button">Test connection</button></p>
         <p id="model-status" class="note" role="status"></p>
       </form>
 
@@ -100,7 +98,6 @@
 
       <form id="profile-form" novalidate>
         <div class="card" data-page="resume">
-        <h2>Your resume</h2>
         <label for="resume-file">Upload a PDF, Word (.docx) or text file</label>
         <input id="resume-file" type="file" accept=".pdf,.docx,.txt,.md" />
         <p id="file-status" class="note" role="status"></p>
@@ -109,7 +106,6 @@
 
         </div>
         <div class="card" data-page="linkedin">
-        <h2>Your LinkedIn profile</h2>
         <p class="note">LinkedIn does not allow tools to read its pages on their own, so Parakh reads the page only while you have it open. It takes four steps:</p>
         <ol class="steps">
           <li>Enter your profile address below and press Open my profile. It opens in a new tab.</li>
@@ -128,7 +124,6 @@
 
         </div>
         <div class="card" data-page="preferences">
-        <h2>Skills and preferences</h2>
         <label for="skills">Skills, separated by commas</label>
         <input id="skills" type="text" placeholder="JavaScript, Node.js, SQL" />
         <label for="locations">Preferred locations</label>
@@ -148,13 +143,11 @@
         <p id="profile-status" class="note" role="status"></p>
         </div>
       </form>
-      <section class="card" data-page="notes" aria-labelledby="notes-h">
-        <h2 id="notes-h">What you wrote about skills</h2>
+      <section class="card" data-page="notes" aria-label="What you wrote about skills">
         <p id="notes-empty" class="note">Nothing yet. It is saved when you ask for a resume line.</p>
         <ul id="notes"></ul>
       </section>
       <section class="card" data-page="about">
-        <h2>About Parakh</h2>
         <p>Parakh rates how well a job posting matches your resume. Version <span id="version"></span>.</p>
         <h2>Developer</h2>
         <p>Built by UVAS Solutions.</p>

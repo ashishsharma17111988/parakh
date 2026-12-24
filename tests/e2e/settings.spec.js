@@ -67,7 +67,9 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
   await expect(page.getByRole("alert")).toContainText("Add your resume");
 
   await page.getByLabel(/Resume text/).fill("Backend engineer, six years of Node.js and SQL.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your resume");
   await page.getByRole("link", { name: "All settings" }).click();
+  await expect(page.getByRole("link", { name: "All settings" })).toBeHidden();
   await page.getByRole("link", { name: /Skills and preferences/ }).click();
   await page.getByLabel("Skills, separated by commas").fill("Node.js, SQL");
   await page.getByLabel("Your notice period in days").fill("60");
