@@ -20,6 +20,14 @@ export function renderQuick(host, check, onReview) {
     ...group("Your skills in this posting", tagged(check.found, "good")),
     ...group("Asked for, not seen in your profile", tagged(check.missing, "low")),
     ...group("Requirements spotted", check.requirements),
-    withChildren(el("div", "", { class: "deeper" }), review, el("p", "An AI review makes several model calls. It reads the whole posting, checks evidence and gives the score.", { class: "note" })),
+    withChildren(
+      el("div", "", { class: "deeper" }),
+      review,
+      el(
+        "p",
+        "An AI review makes several model calls. It reads the whole posting, checks evidence and gives the score.",
+        { class: "note" },
+      ),
+    ),
   );
 }

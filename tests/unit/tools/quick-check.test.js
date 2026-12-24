@@ -3,15 +3,29 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { SKILL_GROUPS, quickCheck } from "../../../src/tools/quick-check.js";
 
-const profile = { resumeText: "Backend engineer with 6 years of experience in Node.js.", linkedinText: "", skills: ["Node.js"], preferences: { workModes: ["remote"] } };
+const profile = {
+  resumeText: "Backend engineer with 6 years of experience in Node.js.",
+  linkedinText: "",
+  skills: ["Node.js"],
+  preferences: { workModes: ["remote"] },
+};
 const check = (text, own = profile) => quickCheck({ title: "Job", text }, own);
 
 test("splits the skills a posting names into seen and not seen", () => {
-  const result = check("We need NodeJS, TypeScript and K8s. Hybrid role, 5+ years of experience. Notice period under 30 days.");
+  const result = check(
+    "We need NodeJS, TypeScript and K8s. Hybrid role, 5+ years of experience. Notice period under 30 days.",
+  );
   assert.deepEqual(result.found, ["node.js"]);
   assert.deepEqual(result.missing, ["typescript", "kubernetes"]);
   assert.equal(result.verdict, "Some of your skills are here");
-  assert.deepEqual(result.requirements.map((item) => [item.text, item.tone]), [["5+ years: you say 6", "good"], ["Mentions hybrid work", "fair"], ["Notice period: check", "fair"]]);
+  assert.deepEqual(
+    result.requirements.map((item) => [item.text, item.tone]),
+    [
+      ["5+ years: you say 6", "good"],
+      ["Mentions hybrid work", "fair"],
+      ["Notice period: check", "fair"],
+    ],
+  );
 });
 
 test("ordinary words and letters inside words are not skills", () => {
@@ -34,5 +48,9 @@ test("knows every skill name the server knows", () => {
   const block = python.slice(python.indexOf("GROUPS = ["), python.indexOf("\n]"));
   const server = [...block.matchAll(/^ {4}\[(.+)\],$/gm)].map((match) => JSON.parse(`[${match[1]}]`));
   assert.ok(server.length > 20);
-  for (const group of server) assert.deepEqual(SKILL_GROUPS.find((own) => own[0] === group[0]), group);
+  for (const group of server)
+    assert.deepEqual(
+      SKILL_GROUPS.find((own) => own[0] === group[0]),
+      group,
+    );
 });
