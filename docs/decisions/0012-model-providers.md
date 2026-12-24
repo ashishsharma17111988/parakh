@@ -13,3 +13,8 @@ The server picks a client from `PARAKH_PROVIDER` (`providers.py`). The loop keep
 ## Consequences
 
 The score still comes from code, so it does not depend on the service chosen. Claude keeps its thinking blocks on each assistant message so they can be sent back unchanged. The key stays in `.env` until choosing in settings is designed.
+
+## Added later: Ollama and compatible services
+
+The owner wants any model to work, including local ones. Most services and local runners copy the OpenAI chat API, so `ollama` and `compatible` reuse `llm.py` with their own address, model and key instead of a client each. A plain `http` address is accepted only for this computer. Models without tool calling do not work, because the loop depends on it.
+

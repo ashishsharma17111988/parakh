@@ -83,7 +83,7 @@ The toolbar icon lights up on known job sites (ADR 0011).
 
 OpenAI or Claude: the server can use either, chosen in `.env` (ADR 0012). Choosing in settings is to be designed.
 
-Later: a model running on your own computer, such as Ollama or another OpenAI-compatible endpoint set by its base URL.
+Ollama and other OpenAI-compatible services work through the server's `.env` (ADR 0012). Choosing the service in settings is still to be designed.
 
 ## 7. Apply assist
 

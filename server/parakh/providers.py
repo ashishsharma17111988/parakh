@@ -1,10 +1,14 @@
-"""Picks the model service the settings name. A new one, such as a local model,
-is a client with chat(messages, tools) and one more line here."""
+"""Picks the model service the settings name. Claude has its own client. The
+rest speak the OpenAI chat API."""
+
+from urllib.parse import urlsplit
 
 from .claude import ClaudeClient
-from .llm import OpenAiClient
+from .llm import CompatibleClient, OpenAiClient
 
-PROVIDERS = ("openai", "claude")
+PROVIDERS = ("openai", "claude", "ollama", "compatible")
+OLLAMA_URL = "http://localhost:11434/v1"
+THIS_COMPUTER = ("localhost", "127.0.0.1", "::1")
 
 
 def key_name(settings):
@@ -12,7 +16,24 @@ def key_name(settings):
 
 
 def has_key(settings):
-    return bool(settings.anthropic_api_key if settings.provider == "claude" else settings.openai_api_key)
+    """False only when the chosen service cannot work without a key that is missing."""
+    if settings.provider == "claude":
+        return bool(settings.anthropic_api_key)
+    if settings.provider == "openai":
+        return bool(settings.openai_api_key)
+    return True
+
+
+def _compatible(settings, log_messages):
+    base_url = settings.base_url or (OLLAMA_URL if settings.provider == "ollama" else "")
+    if not base_url or not settings.model:
+        raise ValueError("Set PARAKH_MODEL, and PARAKH_BASE_URL unless the provider is ollama, in server/.env.")
+    address = urlsplit(base_url)
+    local = address.hostname in THIS_COMPUTER
+    if address.scheme != "https" and not (address.scheme == "http" and local):
+        raise ValueError("PARAKH_BASE_URL must start with https:// unless the service is on this computer.")
+    # Only PARAKH_API_KEY goes here, never the OpenAI or Anthropic key.
+    return CompatibleClient(settings.api_key, base_url=base_url, model=settings.model, log_messages=log_messages)
 
 
 def create_llm(settings, *, log_messages=False):
@@ -20,4 +41,6 @@ def create_llm(settings, *, log_messages=False):
         return ClaudeClient(settings.anthropic_api_key, model=settings.claude_model, log_messages=log_messages)
     if settings.provider == "openai":
         return OpenAiClient(settings.openai_api_key, log_messages=log_messages)
+    if settings.provider in ("ollama", "compatible"):
+        return _compatible(settings, log_messages)
     raise ValueError(f"PARAKH_PROVIDER must be one of {', '.join(PROVIDERS)}, not {settings.provider!r}.")
