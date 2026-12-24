@@ -1,18 +1,23 @@
 // Settings page wiring. The rules live in profile-form.js and the readers;
 // this file only connects them to the page.
 
+import { createAgentServer } from "../ports/agent-server.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { renderBrandBar } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
 import { PROFILE_KEY, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
+import { MODEL_KEY, SERVICES, formToChoice, readModelChoice, saveModelChoice } from "../tools/model-choice.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
+import { pageFromHash, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
+import { summaries } from "./summaries.js";
 
 const $ = (id) => document.getElementById(id);
 const { storage, vault } = createProtectedStorage(chrome);
+const server = createAgentServer();
 const modeBoxes = () => [...document.querySelectorAll('input[name="mode"]')];
 
 function say(id, text) {
@@ -81,6 +86,78 @@ async function loadNotes() {
   );
 }
 
+async function loadSummaries() {
+  const lines = summaries({ profile: normalizeProfile(await storage.get(PROFILE_KEY)), notes: await listSkillNotes(storage), choice: await readModelChoice(storage) });
+  for (const [page, line] of Object.entries(lines)) say(`sum-${page}`, line);
+}
+
+const MODEL_HINTS = {
+  claude: "Leave it empty for the server's usual Claude model.",
+  ollama: "For example llama3.2. Install Ollama and download the model first.",
+};
+
+// Only the fields the chosen service uses are shown.
+function showModelFields() {
+  const provider = $("model-provider").value;
+  for (const part of document.querySelectorAll("[data-field]")) part.hidden = !SERVICES[provider].fields.includes(part.dataset.field);
+  say("model-hint", MODEL_HINTS[provider] ?? "");
+  say("model-goes-to", SERVICES[provider].goesTo);
+}
+
+// The saved key is never put back into the page.
+async function loadModel() {
+  const choice = await readModelChoice(storage);
+  $("model-provider").value = choice?.provider ?? "";
+  $("model-model").value = choice?.model ?? "";
+  $("model-baseUrl").value = choice?.baseUrl ?? "";
+  $("model-apiKey").value = "";
+  $("model-apiKey").placeholder = choice?.apiKey ? "A key is saved. Type to replace it." : "";
+  showModelFields();
+}
+
+async function readModelForm() {
+  const form = Object.fromEntries(["provider", "model", "baseUrl", "apiKey"].map((name) => [name, $(`model-${name}`).value]));
+  const result = formToChoice(form, await readModelChoice(storage));
+  $("model-errors").replaceChildren(...(result.ok ? [] : result.errors.map((error) => el("li", error))));
+  say("model-status", "");
+  return result;
+}
+
+$("model-provider").append(...Object.entries(SERVICES).map(([value, { label }]) => el("option", label, { value })));
+$("model-provider").addEventListener("change", () => {
+  $("model-model").value = $("model-baseUrl").value = $("model-apiKey").value = "";
+  $("model-apiKey").placeholder = "";
+  say("model-status", "");
+  showModelFields();
+});
+
+$("model-form").addEventListener("submit", guard(async (event) => {
+  event.preventDefault();
+  const result = await readModelForm();
+  if (!result.ok) return;
+  await saveModelChoice(storage, result.choice);
+  await loadModel();
+  say("model-status", "Saved. The next review uses it.");
+}));
+
+$("model-test").addEventListener("click", guard(async () => {
+  const result = await readModelForm();
+  if (!result.ok) return;
+  say("model-status", "Testing. A local model can take a minute to start.");
+  try {
+    await server.testConnection(result.choice ? { model: result.choice } : {});
+    say("model-status", "It works. The model answered and can use Parakh's tools.");
+  } catch (error) {
+    say("model-status", error.message);
+  }
+}));
+
+function showPage() {
+  showPages($("content"), pageFromHash(location.hash));
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", showPage);
+
 $("resume-file").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   if (!file) return;
@@ -145,13 +222,17 @@ $("lock-now").addEventListener("click", async () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[PROFILE_KEY]) guard(loadProfile)();
   if (area === "local" && changes[SKILL_NOTES_KEY]) guard(loadNotes)();
+  if (area === "local" && (changes[PROFILE_KEY] || changes[SKILL_NOTES_KEY] || changes[MODEL_KEY])) guard(loadSummaries)();
 });
 
 async function start() {
   if ((await refresh()) !== "unlocked") return;
   await guard(loadProfile)();
   await guard(loadNotes)();
+  await guard(loadModel)();
+  await guard(loadSummaries)();
 }
 
 renderBrandBar($("app-bar"), { current: "settings" });
+showPage();
 start();

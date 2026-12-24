@@ -81,9 +81,9 @@ Resume suggestions: built as their own page, with the draft worded by the server
 
 The toolbar icon lights up on known job sites (ADR 0011).
 
-OpenAI or Claude: the server can use either, chosen in `.env` (ADR 0012). Choosing in settings is to be designed.
+OpenAI or Claude: the server can use either, chosen in `.env` (ADR 0012). Choosing in settings came next.
 
-Ollama and other OpenAI-compatible services work through the server's `.env` (ADR 0012). Choosing the service in settings is still to be designed.
+Ollama and other OpenAI-compatible services work through the server's `.env` (ADR 0012). The service, model and key can be chosen in settings, which is now a short list with a page for each task (ADR 0013).
 
 ## 7. Apply assist
 

@@ -47,7 +47,9 @@ test.beforeAll(async () => {
   await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
   await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
   await settings.getByRole("button", { name: "Create passphrase" }).click();
+  await settings.goto(`${extension.settingsUrl}#resume`);
   await settings.getByLabel(/Resume text/).fill(sampleProfile.resumeText);
+  await settings.goto(`${extension.settingsUrl}#preferences`);
   await settings.getByLabel("Skills, separated by commas").fill(sampleProfile.skills.join(", "));
   await settings.getByLabel("Your notice period in days").fill("60");
   await settings.getByRole("button", { name: "Save profile" }).click();
@@ -249,7 +251,7 @@ test("a missing skill can be turned into a resume line", async () => {
   await expect(kubernetes.getByLabel(/What did you do with it/)).toHaveValue("Ran our payment service on Kubernetes at Globex");
   await expect(kubernetes).toContainText("You wrote this on");
   const settings2 = await context.newPage();
-  await settings2.goto(extension.settingsUrl);
+  await settings2.goto(`${extension.settingsUrl}#notes`);
   await expect(settings2.getByRole("listitem").filter({ hasText: "kubernetes:" })).toBeVisible();
   await kubernetes.getByRole("button", { name: "Delete it" }).click();
   await expect(kubernetes.getByLabel(/What did you do with it/)).toHaveValue("");

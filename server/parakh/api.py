@@ -3,11 +3,13 @@ README.md describes it. It is meant for this computer only."""
 
 import time
 from contextlib import asynccontextmanager
+from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from .connection import ConnectionCheckError, check_model
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
 from .review import run_review
@@ -20,7 +22,21 @@ class Page(BaseModel):
     text: str = Field(min_length=1, max_length=100_000)
 
 
+class ModelChoice(BaseModel):
+    """The model picked in the extension's settings. Without one, .env decides."""
+
+    provider: Literal["openai", "claude", "ollama", "compatible"]
+    model: str = Field("", max_length=200)
+    apiKey: SecretStr = SecretStr("")  # never logged or shown
+    baseUrl: str = Field("", max_length=500)
+
+
+class ConnectionRequest(BaseModel):
+    model: ModelChoice | None = None
+
+
 class SuggestionRequest(BaseModel):
+    model: ModelChoice | None = None
     skill: str = Field(min_length=1, max_length=60)
     done: str = Field(min_length=10, max_length=500)
 
@@ -28,6 +44,7 @@ class SuggestionRequest(BaseModel):
 class ReviewRequest(BaseModel):
     page: Page
     profile: dict
+    model: ModelChoice | None = None
 
 
 def _only_the_extension(request: Request):
@@ -39,10 +56,18 @@ def _only_the_extension(request: Request):
 
 
 def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):
-    """llm_factory() gives the model for one review."""
+    """llm_factory(choice) gives the model for one request."""
 
-    async def run(page, profile, on_step):
-        return await run_review(page=page, profile=profile, llm=llm_factory(), on_step=on_step)
+    def llm_for(choice):
+        if choice is None:
+            return llm_factory()
+        try:
+            return llm_factory({**choice.model_dump(), "apiKey": choice.apiKey.get_secret_value()})
+        except ValueError as error:  # an incomplete or unsafe choice
+            raise HTTPException(502, str(error)) from None
+
+    async def run(page, profile, llm, on_step):
+        return await run_review(page=page, profile=profile, llm=llm, on_step=on_step)
 
     jobs = Jobs(run, store=store, queue=queue, workers=workers, clock=clock)
 
@@ -59,7 +84,7 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):
     @app.post("/reviews", status_code=202)
     async def add_review(body: ReviewRequest):
         try:
-            return {"id": jobs.add(body.page.model_dump(), body.profile)}
+            return {"id": jobs.add(body.page.model_dump(), body.profile, llm_for(body.model))}
         except QueueFull:
             raise HTTPException(429, "Too many reviews are waiting. Try again in a minute.") from None
 
@@ -67,9 +92,17 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):
     @app.post("/suggestions")
     async def add_suggestion(body: SuggestionRequest):
         try:
-            return await suggest_line(skill=body.skill, done=body.done, llm=llm_factory())
+            return await suggest_line(skill=body.skill, done=body.done, llm=llm_for(body.model))
         except (LlmError, SuggestionError) as error:
             raise HTTPException(502, str(error)) from None
+
+    @app.post("/connection")
+    async def test_connection(body: ConnectionRequest):
+        try:
+            await check_model(llm_for(body.model))
+        except (LlmError, ConnectionCheckError) as error:
+            raise HTTPException(502, str(error)) from None
+        return {"ok": True}
 
     @app.get("/reviews/{job_id}")
     async def get_review(job_id: str):

@@ -15,7 +15,7 @@ test.afterAll(() => extension?.close());
 
 const PASS = "correct horse battery";
 
-async function openSettings() {
+async function openSettings(section = "") {
   const page = await context.newPage();
   await page.goto(settingsUrl);
   // isVisible() does not wait, so first wait for whichever of the three screens the page draws.
@@ -31,13 +31,14 @@ async function openSettings() {
     await page.getByRole("button", { name: "Unlock" }).click();
   }
   await expect(page.getByRole("button", { name: "Lock now" })).toBeVisible();
+  if (section) await page.goto(`${settingsUrl}#${section}`);
   return page;
 }
 
 const asFile = (name, buffer) => ({ name, mimeType: "application/octet-stream", buffer: Buffer.from(buffer) });
 
 test("uploading a PDF, a Word file and a text file fills the resume box", async () => {
-  const page = await openSettings();
+  const page = await openSettings("resume");
   const resume = page.getByLabel(/Resume text/);
 
   await page.getByLabel(/Upload a PDF/).setInputFiles(asFile("cv.pdf", makePdf(["Asha Rao", "Backend engineer with Node.js"])));
@@ -55,11 +56,13 @@ test("uploading a PDF, a Word file and a text file fills the resume box", async 
 });
 
 test("the profile saves and survives a reload, and bad input shows errors", async () => {
-  const page = await openSettings();
+  const page = await openSettings("resume");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("alert")).toContainText("Add your resume");
 
   await page.getByLabel(/Resume text/).fill("Backend engineer, six years of Node.js and SQL.");
+  await page.getByRole("link", { name: "All settings" }).click();
+  await page.getByRole("link", { name: /Skills and preferences/ }).click();
   await page.getByLabel("Skills, separated by commas").fill("Node.js, SQL");
   await page.getByLabel("Your notice period in days").fill("60");
   await page.getByLabel("Remote").check();
@@ -67,14 +70,15 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
   await expect(page.getByText("Profile saved on this computer.")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByLabel(/Resume text/)).toHaveValue(/six years/);
   await expect(page.getByLabel("Skills, separated by commas")).toHaveValue("Node.js, SQL");
   await expect(page.getByLabel("Remote")).toBeChecked();
+  await page.goto(`${settingsUrl}#resume`);
+  await expect(page.getByLabel(/Resume text/)).toHaveValue(/six years/);
   await page.close();
 });
 
 test("only a linkedin profile address can be opened", async () => {
-  const page = await openSettings();
+  const page = await openSettings("linkedin");
   await page.getByLabel("Profile address").fill("https://example.com/in/someone");
   await page.getByRole("button", { name: "Open my profile" }).click();
   await expect(page.getByText(/should look like https:\/\/www\.linkedin\.com/)).toBeVisible();
@@ -82,7 +86,7 @@ test("only a linkedin profile address can be opened", async () => {
 });
 
 test("the vault encrypts what is saved, locks, rejects a wrong passphrase and resets", async () => {
-  const page = await openSettings();
+  const page = await openSettings("resume");
   await page.getByLabel(/Resume text/).fill("Distinctive resume sentence about Terraform.");
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByText("Profile saved on this computer.")).toBeVisible();

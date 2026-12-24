@@ -2,6 +2,7 @@
 // to be missing is accepted, so pages cannot use this for anything else.
 
 import { MAX_DONE_CHARS, MIN_DONE_CHARS } from "../tools/resume-lines.js";
+import { modelField } from "../tools/model-choice.js";
 import { listApplications } from "../tools/applications.js";
 import { saveSkillNote } from "../tools/skill-notes.js";
 
@@ -18,7 +19,7 @@ export function createSuggestLine({ storage, server, clock }) {
     // Saved before the call, so the words are kept even if no line comes back.
     await saveSkillNote(storage, { skill, done: text, savedAt: clock.now().toISOString() });
     try {
-      return { ok: true, data: await server.suggest({ skill, done: text }) };
+      return { ok: true, data: await server.suggest({ skill, done: text, ...(await modelField(storage)) }) };
     } catch (error) {
       return fail(error.message);
     }
