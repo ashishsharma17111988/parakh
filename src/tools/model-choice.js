@@ -5,25 +5,45 @@ export const MODEL_KEY = "modelChoice";
 
 export const SERVICES = Object.freeze({
   "": { label: "Choose a service", fields: [], goesTo: "", steps: [] },
-  openai: { label: "OpenAI", fields: ["apiKey"], goesTo: "Your resume and the job text go to OpenAI.", steps: [
-    "Sign in at platform.openai.com and add billing. A ChatGPT subscription does not include this.",
-    "Create a key under API keys.",
-    "Paste it below, press Save model, then Test connection.",
-  ] },
-  claude: { label: "Claude", fields: ["apiKey", "model"], goesTo: "Your resume and the job text go to Anthropic.", steps: [
-    "Sign in at platform.claude.com and add credit. A Claude.ai subscription does not include this.",
-    "Create a key under API keys.",
-    "Paste it below, press Save model, then Test connection.",
-  ] },
-  ollama: { label: "Ollama (on this computer)", fields: ["model"], goesTo: "No key needed. Your resume stays on this computer.", steps: [
-    "Install Ollama from ollama.com and keep it running.",
-    "Download a model that supports tools, for example: ollama pull llama3.2",
-    "Enter its name below, press Save model, then Test connection. The Parakh server on this computer talks to Ollama at localhost:11434.",
-  ] },
-  compatible: { label: "Other (OpenAI-compatible)", fields: ["baseUrl", "model", "apiKey"], goesTo: "Your resume and the job text go to this address.", steps: [
-    "Enter the service's address, the model name and its key if it needs one.",
-    "Press Save model, then Test connection. The model must support tools.",
-  ] },
+  openai: {
+    label: "OpenAI",
+    fields: ["apiKey"],
+    goesTo: "Your resume and the job text go to OpenAI.",
+    steps: [
+      "Sign in at platform.openai.com and add billing. A ChatGPT subscription does not include this.",
+      "Create a key under API keys.",
+      "Paste it below, press Save model, then Test connection.",
+    ],
+  },
+  claude: {
+    label: "Claude",
+    fields: ["apiKey", "model"],
+    goesTo: "Your resume and the job text go to Anthropic.",
+    steps: [
+      "Sign in at platform.claude.com and add credit. A Claude.ai subscription does not include this.",
+      "Create a key under API keys.",
+      "Paste it below, press Save model, then Test connection.",
+    ],
+  },
+  ollama: {
+    label: "Ollama (on this computer)",
+    fields: ["model"],
+    goesTo: "No key needed. Your resume stays on this computer.",
+    steps: [
+      "Install Ollama from ollama.com and keep it running.",
+      "Download a model that supports tools, for example: ollama pull llama3.2",
+      "Enter its name below, press Save model, then Test connection. The Parakh server on this computer talks to Ollama at localhost:11434.",
+    ],
+  },
+  compatible: {
+    label: "Other (OpenAI-compatible)",
+    fields: ["baseUrl", "model", "apiKey"],
+    goesTo: "Your resume and the job text go to this address.",
+    steps: [
+      "Enter the service's address, the model name and its key if it needs one.",
+      "Press Save model, then Test connection. The model must support tools.",
+    ],
+  },
 });
 
 const THIS_COMPUTER = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -49,7 +69,8 @@ export function formToChoice(form, saved) {
   if (!choice.apiKey && samePlace && service.fields.includes("apiKey")) choice.apiKey = saved.apiKey;
 
   const errors = [];
-  if ((form.provider === "ollama" || form.provider === "compatible") && !choice.model) errors.push("Enter the model name.");
+  if ((form.provider === "ollama" || form.provider === "compatible") && !choice.model)
+    errors.push("Enter the model name.");
   if (form.provider === "compatible") {
     const problem = addressError(choice.baseUrl);
     if (problem) errors.push(problem);
@@ -59,7 +80,8 @@ export function formToChoice(form, saved) {
 
 export const readModelChoice = async (storage) => (await storage.get(MODEL_KEY)) ?? null;
 
-export const saveModelChoice = (storage, choice) => (choice ? storage.set(MODEL_KEY, choice) : storage.remove(MODEL_KEY));
+export const saveModelChoice = (storage, choice) =>
+  choice ? storage.set(MODEL_KEY, choice) : storage.remove(MODEL_KEY);
 
 // The extra field a request to the server carries, if any.
 export async function modelField(storage) {

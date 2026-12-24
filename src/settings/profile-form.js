@@ -7,7 +7,14 @@ export const WORK_MODES = ["remote", "hybrid", "onsite"];
 export const MAX_NOTICE_DAYS = 365;
 
 export function splitList(text) {
-  return [...new Set(String(text ?? "").split(/[,\n]/).map((item) => item.trim()).filter(Boolean))];
+  return [
+    ...new Set(
+      String(text ?? "")
+        .split(/[,\n]/)
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
 }
 
 // Only a public profile address on linkedin.com, https, with /in/ in the path.
@@ -27,8 +34,10 @@ export function formToProfile(form) {
   const errors = [];
   const resumeText = String(form.resumeText ?? "").trim();
   const linkedinText = String(form.linkedinText ?? "").trim();
-  if (resumeText.length > MAX_RESUME_CHARS) errors.push(`Resume text is longer than ${MAX_RESUME_CHARS} characters. Shorten it to the last 10 or so years.`);
-  if (linkedinText.length > MAX_LINKEDIN_CHARS) errors.push(`LinkedIn text is longer than ${MAX_LINKEDIN_CHARS} characters. Keep the main sections.`);
+  if (resumeText.length > MAX_RESUME_CHARS)
+    errors.push(`Resume text is longer than ${MAX_RESUME_CHARS} characters. Shorten it to the last 10 or so years.`);
+  if (linkedinText.length > MAX_LINKEDIN_CHARS)
+    errors.push(`LinkedIn text is longer than ${MAX_LINKEDIN_CHARS} characters. Keep the main sections.`);
 
   let linkedinUrl = "";
   if (String(form.linkedinUrl ?? "").trim() !== "") {
@@ -40,7 +49,8 @@ export function formToProfile(form) {
   const notice = String(form.noticeDays ?? "").trim();
   if (notice !== "") {
     const days = Number(notice);
-    if (!Number.isInteger(days) || days < 0 || days > MAX_NOTICE_DAYS) errors.push(`Notice period must be a whole number of days from 0 to ${MAX_NOTICE_DAYS}.`);
+    if (!Number.isInteger(days) || days < 0 || days > MAX_NOTICE_DAYS)
+      errors.push(`Notice period must be a whole number of days from 0 to ${MAX_NOTICE_DAYS}.`);
     else noticePeriodDays = days;
   }
 
@@ -75,6 +85,7 @@ export function profileToForm(profile) {
     skills: (p.skills ?? []).join(", "),
     locations: (prefs.locations ?? []).join(", "),
     workModes: prefs.workModes ?? [],
-    noticeDays: prefs.noticePeriodDays === null || prefs.noticePeriodDays === undefined ? "" : String(prefs.noticePeriodDays),
+    noticeDays:
+      prefs.noticePeriodDays === null || prefs.noticePeriodDays === undefined ? "" : String(prefs.noticePeriodDays),
   };
 }

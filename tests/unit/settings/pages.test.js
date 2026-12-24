@@ -10,11 +10,18 @@ test("each address opens one page, and anything else the list", () => {
   const part = (page) => ({ dataset: { page }, hidden: false });
   const parts = [part("home"), part("resume linkedin"), part("notes")];
   showPages({ querySelectorAll: () => parts }, "linkedin");
-  assert.deepEqual(parts.map((p) => p.hidden), [true, false, true]);
+  assert.deepEqual(
+    parts.map((p) => p.hidden),
+    [true, false, true],
+  );
 });
 
 test("the list says what is saved", () => {
-  const lines = summaries({ profile: normalizeProfile({ resumeText: "abc", skills: ["SQL"] }), notes: [{}, {}], choice: { provider: "ollama", model: "llama3.2" } });
+  const lines = summaries({
+    profile: normalizeProfile({ resumeText: "abc", skills: ["SQL"] }),
+    notes: [{}, {}],
+    choice: { provider: "ollama", model: "llama3.2" },
+  });
   assert.equal(lines.model, "Ollama (on this computer), llama3.2");
   assert.equal(lines.resume, "3 characters saved");
   assert.equal(lines.preferences, "1 skill");

@@ -19,7 +19,9 @@ Put your OpenAI key in `.env`, then:
 uvicorn parakh.main:app
 ```
 
-It listens on `http://127.0.0.1:8000`, where the extension looks for it. Keep the window open while you use Parakh. Tests: `pytest`.
+It listens on `http://127.0.0.1:8000`, where the extension looks for it. Keep the window open while you use Parakh.
+
+To work on the code, run `pip install -r requirements-dev.txt`. Then `pytest --cov` runs the tests with coverage, `ruff check .` and `ruff format .` look after mistakes and style, and `mypy` checks types. CI runs all of them.
 
 ## Debug it
 

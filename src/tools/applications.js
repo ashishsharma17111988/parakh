@@ -49,7 +49,17 @@ export async function saveApplication(storage, { id, savedAt, url, ...fields }, 
     const given = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
     const status = statusAfter(existing?.status, picked);
     replaced = existing !== undefined;
-    saved = { company: "", notes: "", notMet: [], ...existing, ...given, status, id: existing?.id ?? id, url: url ?? null, savedAt };
+    saved = {
+      company: "",
+      notes: "",
+      notMet: [],
+      ...existing,
+      ...given,
+      status,
+      id: existing?.id ?? id,
+      url: url ?? null,
+      savedAt,
+    };
     return trim([saved, ...list.filter((entry) => entry !== existing)]);
   });
   return { saved, replaced };
@@ -57,7 +67,9 @@ export async function saveApplication(storage, { id, savedAt, url, ...fields }, 
 
 export async function setStatus(storage, id, status) {
   if (!STATUSES.includes(status)) return;
-  await storage.update(APPLICATIONS_KEY, (current) => asList(current).map((entry) => (entry.id === id ? { ...entry, status } : entry)));
+  await storage.update(APPLICATIONS_KEY, (current) =>
+    asList(current).map((entry) => (entry.id === id ? { ...entry, status } : entry)),
+  );
 }
 
 export async function removeApplication(storage, id) {

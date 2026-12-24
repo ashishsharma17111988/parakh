@@ -1,27 +1,106 @@
 /* The popup only. The shared look is in ../ui/theme.css. */
-body { width: 380px; }
-.bar { padding: 0.6rem 1rem; }
-nav { gap: 0.8rem; }
-main { padding: 0 1rem 1rem; }
-h3 { margin: 0.8rem 0 0.3rem; font-size: 0.85rem; }
-p { margin: 0.4rem 0; }
-ul { margin: 0; padding-left: 1.1rem; }
-.row { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
-#start { width: 100%; margin-top: 0.8rem; padding: 0.6rem; }
-#linkedin { margin-top: 0.5rem; }
-#status { color: var(--muted); }
-.summary { display: flex; gap: 0.8rem; align-items: center; }
-.summary p { margin: 0; }
-.job { font-weight: 600; overflow-wrap: anywhere; }
-#job-actions { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
-#job-actions button { flex: 1; }
-#improve { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
-#improve p { margin: 0; font-weight: 600; }
-details { margin-top: 0.6rem; }
-details li { margin: 0.4rem 0; }
-summary { cursor: pointer; }
-#quick { padding: 1.25rem; }
-#quick h2 { margin: 0.5rem 0 0; font-size: 1.15rem; }
-.group { margin: 1.1rem 0 0.4rem; color: var(--muted); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
-.deeper { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--line); text-align: center; }
-.deeper button { padding: 0.65rem; }
+body {
+  width: 380px;
+}
+.bar {
+  padding: 0.6rem 1rem;
+}
+nav {
+  gap: 0.8rem;
+}
+main {
+  padding: 0 1rem 1rem;
+}
+h3 {
+  margin: 0.8rem 0 0.3rem;
+  font-size: 0.85rem;
+}
+p {
+  margin: 0.4rem 0;
+}
+ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+}
+#start {
+  width: 100%;
+  margin-top: 0.8rem;
+  padding: 0.6rem;
+}
+#linkedin {
+  margin-top: 0.5rem;
+}
+#status {
+  color: var(--muted);
+}
+.summary {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+.summary p {
+  margin: 0;
+}
+.job {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#job-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.7rem;
+}
+#job-actions button {
+  flex: 1;
+}
+#improve {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+}
+#improve p {
+  margin: 0;
+  font-weight: 600;
+}
+details {
+  margin-top: 0.6rem;
+}
+details li {
+  margin: 0.4rem 0;
+}
+summary {
+  cursor: pointer;
+}
+#quick {
+  padding: 1.25rem;
+}
+#quick h2 {
+  margin: 0.5rem 0 0;
+  font-size: 1.15rem;
+}
+.group {
+  margin: 1.1rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.deeper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.deeper button {
+  padding: 0.65rem;
+}

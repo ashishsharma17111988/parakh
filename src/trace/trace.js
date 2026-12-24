@@ -17,7 +17,9 @@ function describe(run) {
 async function draw() {
   const unlocked = (await vault.status()) === "unlocked";
   const run = unlocked ? await store.get(RUN_KEY) : null;
-  document.getElementById("status").textContent = unlocked ? describe(run) : "Parakh is locked. Unlock it in settings, then reload this page.";
+  document.getElementById("status").textContent = unlocked
+    ? describe(run)
+    : "Parakh is locked. Unlock it in settings, then reload this page.";
   renderSteps(document.getElementById("steps"), run?.steps ?? []);
 }
 

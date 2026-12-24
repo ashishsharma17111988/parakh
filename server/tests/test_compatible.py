@@ -5,8 +5,8 @@ import httpx
 import pytest
 
 from parakh.config import Settings
-from parakh.llm import CompatibleClient, LlmError
 from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE
+from parakh.llm import CompatibleClient, LlmError
 from parakh.providers import create_llm, has_key
 from parakh.review import NO_TOOLS_ERROR, run_review
 
@@ -36,24 +36,33 @@ def test_ollama_needs_only_a_model_and_gets_no_other_services_key():
 
 
 def test_a_compatible_service_gets_its_own_key():
-    settings = Settings(provider="compatible", base_url="https://models.example/v1/", model="m", api_key="own", openai_api_key="sk-openai")
+    settings = Settings(
+        provider="compatible",
+        base_url="https://models.example/v1/",
+        model="m",
+        api_key="own",
+        openai_api_key="sk-openai",
+    )
     request = ask(create_llm(settings))
     assert str(request.url) == "https://models.example/v1/chat/completions"
     assert request.headers["authorization"] == "Bearer own"
 
 
-@pytest.mark.parametrize("settings", [
-    Settings(provider="ollama"),
-    Settings(provider="compatible", model="m"),
-    Settings(provider="compatible", model="m", base_url="http://models.example/v1"),
-])
+@pytest.mark.parametrize(
+    "settings",
+    [
+        Settings(provider="ollama"),
+        Settings(provider="compatible", model="m"),
+        Settings(provider="compatible", model="m", base_url="http://models.example/v1"),
+    ],
+)
 def test_missing_or_unsafe_settings_stop_the_server(settings):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="PARAKH_BASE_URL"):
         create_llm(settings)
 
 
 def test_a_missing_model_says_how_to_get_it():
-    with pytest.raises(LlmError, match="ollama pull llama3.2"):
+    with pytest.raises(LlmError, match=r"ollama pull llama3\.2"):
         ask(CompatibleClient(None, base_url="http://localhost:11434/v1", model="llama3.2"), status=404)
 
 

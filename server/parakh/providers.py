@@ -45,7 +45,9 @@ def settings_for(settings, choice):
     if provider == "openai":
         return replace(chosen, openai_api_key=key or settings.openai_api_key)
     if provider == "claude":
-        return replace(chosen, anthropic_api_key=key or settings.anthropic_api_key, claude_model=model or settings.claude_model)
+        return replace(
+            chosen, anthropic_api_key=key or settings.anthropic_api_key, claude_model=model or settings.claude_model
+        )
     if provider == "compatible":
         return replace(chosen, base_url=choice.get("baseUrl", ""), model=model, api_key=key)
     return replace(chosen, model=model)

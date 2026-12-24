@@ -79,7 +79,10 @@ async function showGate() {
   if (status === "none") gate.replaceChildren(el("p", "Create a passphrase in settings to get started."));
   if (status === "locked") {
     const host = el("div");
-    gate.replaceChildren(host, el("p", "Locks again after 30 minutes without use, or when the browser closes.", { class: "note" }));
+    gate.replaceChildren(
+      host,
+      el("p", "Locks again after 30 minutes without use, or when the browser closes.", { class: "note" }),
+    );
     renderUnlockForm({ host, vault, onUnlocked: start });
   }
   return status === "unlocked";

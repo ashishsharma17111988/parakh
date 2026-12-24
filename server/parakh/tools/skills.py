@@ -35,6 +35,7 @@ GROUPS = [
     ["power bi", "powerbi"],
 ]
 
+
 def _squash(name):
     return re.sub(r"[^a-z0-9+#]+", "", str(name).lower())
 

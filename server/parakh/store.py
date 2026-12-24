@@ -12,5 +12,7 @@ class MemoryJobStore:
         return self._jobs.get(job_id)
 
     def delete_finished_before(self, cutoff):
-        for job_id in [key for key, job in self._jobs.items() if job["finished_at"] is not None and job["finished_at"] < cutoff]:
+        for job_id in [
+            key for key, job in self._jobs.items() if job["finished_at"] is not None and job["finished_at"] < cutoff
+        ]:
             del self._jobs[job_id]

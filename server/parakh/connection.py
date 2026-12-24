@@ -1,7 +1,14 @@
 """Checks a model before the user relies on it: can it be reached, and does it
 call a tool when asked? Reviews need both. No user data is sent."""
 
-PING = {"type": "function", "function": {"name": "ping", "description": "Check the connection.", "parameters": {"type": "object", "properties": {}, "additionalProperties": False}}}
+PING = {
+    "type": "function",
+    "function": {
+        "name": "ping",
+        "description": "Check the connection.",
+        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+    },
+}
 MESSAGES = [
     {"role": "system", "content": "This is a connection check. Call the ping tool."},
     {"role": "user", "content": "Call ping now."},
@@ -15,4 +22,6 @@ class ConnectionCheckError(Exception):
 async def check_model(llm):
     reply = await llm.chat(list(MESSAGES), [PING])
     if not reply.get("tool_calls"):
-        raise ConnectionCheckError("The model answered but did not call the test tool, so it cannot run reviews. Pick a model that supports tool calling.")
+        raise ConnectionCheckError(
+            "The model answered but did not call the test tool, so it cannot run reviews. Pick a model that supports tool calling."
+        )

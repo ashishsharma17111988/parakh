@@ -10,7 +10,9 @@
   "scripts": {
     "test": "node --test \"tests/unit/**/*.test.js\" \"tests/static/**/*.test.js\"",
     "test:e2e": "playwright test",
-    "lint": "eslint .",
+    "coverage": "node scripts/coverage.mjs",
+    "lint": "eslint . --max-warnings 0 && prettier --check .",
+    "format": "prettier --write .",
     "build": "node scripts/build.mjs",
     "vendor:pdfjs": "node scripts/vendor-pdfjs.mjs"
   },
@@ -18,6 +20,7 @@
     "@eslint/js": "^9.0.0",
     "@playwright/test": "^1.49.0",
     "eslint": "^9.0.0",
-    "pdfjs-dist": "^5.7.284"
+    "pdfjs-dist": "^5.7.284",
+    "prettier": "3.10.3"
   }
 }

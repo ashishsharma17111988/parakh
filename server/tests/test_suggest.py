@@ -26,7 +26,14 @@ def test_an_employer_the_user_did_not_name_is_not_used():
     assert "the role where you did this" in result["place"]
 
 
-@pytest.mark.parametrize("line, words", [("Ran the payment service.", "did not mention"), ("Ran 40 services on Kubernetes.", "added a number"), ("", "empty or too long")])
+@pytest.mark.parametrize(
+    ("line", "words"),
+    [
+        ("Ran the payment service.", "did not mention"),
+        ("Ran 40 services on Kubernetes.", "added a number"),
+        ("", "empty or too long"),
+    ],
+)
 def test_a_draft_that_invents_or_misses_is_dropped(line, words):
     with pytest.raises(SuggestionError, match=words):
         draft(line)

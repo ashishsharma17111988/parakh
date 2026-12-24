@@ -23,9 +23,16 @@ PARAMETERS = {
                 "required": ["start", "end"],
                 "additionalProperties": False,
                 "properties": {
-                    "title": {"type": "string", "maxLength": 120, "description": "Job title, used only in error messages."},
+                    "title": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "description": "Job title, used only in error messages.",
+                    },
                     "start": {"type": "string", "description": "Start month as YYYY-MM, for example 2019-06."},
-                    "end": {"type": "string", "description": "End month as YYYY-MM, or the word present for a current role."},
+                    "end": {
+                        "type": "string",
+                        "description": "End month as YYYY-MM, or the word present for a current role.",
+                    },
                 },
             },
         }
@@ -59,7 +66,7 @@ def calculate_experience(roles, now):
             return fail(f"{label}: end {role['end']} is in the future. Use present for a current role.")
         ranges.append((start, end))
 
-    merged = []
+    merged: list[list[int]] = []
     for start, end in sorted(ranges):
         if merged and start <= merged[-1][1]:
             merged[-1][1] = max(merged[-1][1], end)

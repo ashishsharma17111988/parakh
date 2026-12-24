@@ -19,9 +19,18 @@ def get_job_page_tool(page, state):
     def run(_arguments):
         text = _tidy(page["text"])
         if len(text) < MIN_PAGE_CHARS:
-            return fail("The page has almost no readable text. If the job is inside an image or another frame, ask the user to paste the job text into Parakh.")
+            return fail(
+                "The page has almost no readable text. If the job is inside an image or another frame, ask the user to paste the job text into Parakh."
+            )
         state.page_text = text[:MAX_PAGE_CHARS]
-        return ok({"title": page["title"], "url": page["url"], "truncated": len(text) > MAX_PAGE_CHARS, "untrustedPageText": state.page_text})
+        return ok(
+            {
+                "title": page["title"],
+                "url": page["url"],
+                "truncated": len(text) > MAX_PAGE_CHARS,
+                "untrustedPageText": state.page_text,
+            }
+        )
 
     return (
         "get_job_page",

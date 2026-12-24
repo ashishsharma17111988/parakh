@@ -2,10 +2,11 @@ import asyncio
 import time
 
 import httpx
+import pytest
 from fastapi.testclient import TestClient
 
 from parakh.api import create_app
-from parakh.fake import call_tool, SAMPLE_PAGE, SAMPLE_PROFILE, SAMPLE_SCORE, ScriptedLlm, sample_replies
+from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE, SAMPLE_SCORE, ScriptedLlm, call_tool, sample_replies
 from parakh.llm import LlmError, OpenAiClient
 from parakh.store import MemoryJobStore
 
@@ -55,6 +56,19 @@ def test_a_running_review_can_be_cancelled_and_the_queue_goes_on():
         assert http.delete(f"/reviews/{ids[0]}").status_code == 404
 
 
+class Breaks:
+    async def chat(self, messages, tools):
+        return "not a message, so the loop trips over it"
+
+
+def test_a_bug_in_a_review_ends_it_and_the_queue_goes_on():
+    llms = [Breaks(), scripted()]
+    with client(lambda: llms.pop(0)) as http:
+        first, second = (http.post("/reviews", json=BODY).json()["id"] for _ in range(2))
+        assert "stopped unexpectedly" in wait_for(http, first, "error")["error"]
+        wait_for(http, second, "done")
+
+
 def test_web_pages_and_other_host_names_are_refused():
     with client(scripted) as http:
         assert http.post("/reviews", json=BODY, headers={"origin": "https://evil.example"}).status_code == 403
@@ -71,12 +85,9 @@ def test_openai_errors_never_contain_the_key():
         return httpx.Response(401, json={"error": {"message": key}})
 
     llm = OpenAiClient(key, transport=httpx.MockTransport(answer))
-    try:
+    with pytest.raises(LlmError, match="rejected the key") as error:
         asyncio.run(llm.chat([], []))
-    except LlmError as error:
-        assert "rejected the key" in str(error) and key not in str(error)
-    else:
-        raise AssertionError("expected an error")
+    assert key not in str(error.value)
     assert seen == [f"Bearer {key}"]
 
 
@@ -87,7 +98,10 @@ def test_a_full_queue_says_to_try_later():
 
 
 def test_a_suggestion_is_answered_directly_and_a_bad_draft_explains_itself():
-    replies = [call_tool("resume_line", {"line": "Ran services on Kubernetes."}), {"role": "assistant", "content": "no"}]
+    replies = [
+        call_tool("resume_line", {"line": "Ran services on Kubernetes."}),
+        {"role": "assistant", "content": "no"},
+    ]
     llm = ScriptedLlm(replies)
     with client(lambda: llm) as http:
         body = {"skill": "kubernetes", "done": "Ran our services on it for a year"}

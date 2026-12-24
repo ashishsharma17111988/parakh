@@ -1,0 +1,11 @@
+# Prettier checks the JavaScript and CSS. The Python in server/ has ruff.
+*.html
+*.json
+*.md
+*.yml
+coverage/
+dist/
+playwright-report/
+server/
+src/vendor/
+test-results/

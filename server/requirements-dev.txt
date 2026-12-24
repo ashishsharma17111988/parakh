@@ -1,0 +1,7 @@
+-r requirements.txt
+# Pinned, so a new release cannot fail a pull request that did not cause it.
+diff-cover==12.0.0
+mypy==2.5.0
+pytest-cov==7.1.0
+ruff==0.17.8
+types-jsonschema==4.26.0.20261223

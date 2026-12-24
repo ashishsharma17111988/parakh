@@ -12,7 +12,13 @@ from .tools.profile import normalize_profile
 from .tools.result import fail, ok
 from .tools.text import contains_term, text_norm
 
-FIELDS = {"fullName": "Full name", "email": "Email", "phone": "Phone", "city": "City", "currentEmployer": "Current employer"}
+FIELDS = {
+    "fullName": "Full name",
+    "email": "Email",
+    "phone": "Phone",
+    "city": "City",
+    "currentEmployer": "Current employer",
+}
 QUESTIONS = ["Tell us about yourself", "Why should we hire you?", "Describe your most recent role"]
 MAX_ANSWER = 800
 
@@ -53,8 +59,24 @@ def _tools(profile, found):
 
     return [
         Tool(*get_my_profile_tool(profile)),
-        Tool("save_detail", "Save one detail the profile states, copied exactly.", schema(field={"type": "string", "enum": list(FIELDS)}, value={"type": "string", "minLength": 2, "maxLength": 200}), save_detail),
-        Tool("save_answer", "Save a drafted answer to one of the given questions, in first person.", schema(question={"type": "string", "enum": QUESTIONS}, answer={"type": "string", "minLength": 20, "maxLength": MAX_ANSWER}), save_answer),
+        Tool(
+            "save_detail",
+            "Save one detail the profile states, copied exactly.",
+            schema(
+                field={"type": "string", "enum": list(FIELDS)},
+                value={"type": "string", "minLength": 2, "maxLength": 200},
+            ),
+            save_detail,
+        ),
+        Tool(
+            "save_answer",
+            "Save a drafted answer to one of the given questions, in first person.",
+            schema(
+                question={"type": "string", "enum": QUESTIONS},
+                answer={"type": "string", "minLength": 20, "maxLength": MAX_ANSWER},
+            ),
+            save_answer,
+        ),
     ]
 
 
@@ -62,9 +84,14 @@ async def draft_details(*, profile, llm):
     profile = normalize_profile(profile)
     if profile is None:
         raise DetailsError("Save your resume first.")
-    found = {"details": {}, "answers": {}}
+    found: dict = {"details": {}, "answers": {}}
     request = "Prepare my details and draft answers to these questions: " + "; ".join(QUESTIONS)
-    result = await run_agent(llm=llm, registry=Registry(_tools(profile, found)), system=SYSTEM_PROMPT, user_request=request)
+    result = await run_agent(
+        llm=llm, registry=Registry(_tools(profile, found)), system=SYSTEM_PROMPT, user_request=request
+    )
     if not found["details"] and not found["answers"]:
-        raise DetailsError(result.get("error") or "The model did not draft anything. Use a model that supports tool calling, then try again.")
+        raise DetailsError(
+            result.get("error")
+            or "The model did not draft anything. Use a model that supports tool calling, then try again."
+        )
     return found

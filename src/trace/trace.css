@@ -1,8 +1,35 @@
-#steps { margin: 0; padding: 0; list-style: none; }
-#steps > li { padding: 0.6rem 0; border-top: 1px solid color-mix(in srgb, currentcolor 20%, transparent); }
-#steps p { margin: 0; overflow-wrap: anywhere; }
-.said { white-space: pre-wrap; }
-.what { font-weight: 600; }
-.good { color: light-dark(#17683a, #7fd6a0); }
-.bad { color: light-dark(#b3261e, #f2b8b5); }
-pre { max-height: 20rem; margin: 0.4rem 0; padding: 0.6rem; overflow: auto; background: color-mix(in srgb, currentcolor 7%, transparent); font-size: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+#steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#steps > li {
+  padding: 0.6rem 0;
+  border-top: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+}
+#steps p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.said {
+  white-space: pre-wrap;
+}
+.what {
+  font-weight: 600;
+}
+.good {
+  color: light-dark(#17683a, #7fd6a0);
+}
+.bad {
+  color: light-dark(#b3261e, #f2b8b5);
+}
+pre {
+  max-height: 20rem;
+  margin: 0.4rem 0;
+  padding: 0.6rem;
+  overflow: auto;
+  background: color-mix(in srgb, currentcolor 7%, transparent);
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

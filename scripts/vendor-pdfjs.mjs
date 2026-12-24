@@ -17,8 +17,13 @@ mkdirSync(to, { recursive: true });
 const hashes = {};
 for (const [source, name] of files) {
   copyFileSync(join(from, source), join(to, name));
-  hashes[name] = createHash("sha256").update(readFileSync(join(to, name))).digest("hex");
+  hashes[name] = createHash("sha256")
+    .update(readFileSync(join(to, name)))
+    .digest("hex");
 }
 const version = JSON.parse(readFileSync(join(from, "package.json"), "utf8")).version;
-writeFileSync(join(to, "VENDORED.json"), JSON.stringify({ package: "pdfjs-dist", version, sha256: hashes }, null, 2) + "\n");
+writeFileSync(
+  join(to, "VENDORED.json"),
+  `${JSON.stringify({ package: "pdfjs-dist", version, sha256: hashes }, null, 2)}\n`,
+);
 console.log(`Vendored pdfjs-dist ${version}`);

@@ -5,7 +5,10 @@ import { createAgentServer } from "../../../src/ports/agent-server.js";
 test("adds, reads and cancels reviews on this computer", async () => {
   const calls = [];
   const server = createAgentServer({
-    fetchFn: async (url, options) => (calls.push([options.method, url, options.body]), { ok: true, json: async () => ({ id: "a b" }) }),
+    fetchFn: async (url, options) => (
+      calls.push([options.method, url, options.body]),
+      { ok: true, json: async () => ({ id: "a b" }) }
+    ),
   });
   await server.add({ page: {} });
   await server.get("a b");
@@ -18,9 +21,17 @@ test("adds, reads and cancels reviews on this computer", async () => {
 });
 
 test("says plainly when the server is off or refuses", async () => {
-  const off = createAgentServer({ fetchFn: async () => { throw new TypeError("refused"); } });
+  const off = createAgentServer({
+    fetchFn: async () => {
+      throw new TypeError("refused");
+    },
+  });
   await assert.rejects(off.get("x"), /server is not running/);
-  for (const [status, words] of [[429, /too many reviews/], [404, /no longer has/], [500, /status 500/]]) {
+  for (const [status, words] of [
+    [429, /too many reviews/],
+    [404, /no longer has/],
+    [500, /status 500/],
+  ]) {
     const server = createAgentServer({ fetchFn: async () => ({ ok: false, status }) });
     await assert.rejects(server.get("x"), words);
   }

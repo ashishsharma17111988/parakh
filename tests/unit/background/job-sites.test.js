@@ -22,7 +22,8 @@ test("job postings light the icon", () => {
     "https://in.indeed.com/viewjob?jk=1",
     "https://boards.greenhouse.io/acme/jobs/1",
     "https://jobs.lever.co/acme/1",
-  ]) assert.ok(matches(url), url);
+  ])
+    assert.ok(matches(url), url);
 });
 
 test("other pages stay quiet", () => {
@@ -32,5 +33,6 @@ test("other pages stay quiet", () => {
     "https://mail.google.com/mail/u/0/",
     "https://evil.example/jobs/view/1",
     "http://www.linkedin.com/jobs/view/123",
-  ]) assert.ok(!matches(url), url);
+  ])
+    assert.ok(!matches(url), url);
 });

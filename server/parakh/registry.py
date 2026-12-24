@@ -27,7 +27,10 @@ class Registry:
 
     def descriptors(self):
         return [
-            {"type": "function", "function": {"name": tool.name, "description": tool.description, "parameters": tool.parameters}}
+            {
+                "type": "function",
+                "function": {"name": tool.name, "description": tool.description, "parameters": tool.parameters},
+            }
             for tool in self._tools.values()
         ]
 
@@ -40,7 +43,10 @@ class Registry:
         if arguments is None:
             return fail('Arguments must be a JSON object, for example {"name": "value"}. Send valid JSON.')
 
-        problems = [f"{error.json_path}: {error.message[:200]}" for error in Draft202012Validator(tool.parameters).iter_errors(arguments)]
+        problems = [
+            f"{error.json_path}: {error.message[:200]}"
+            for error in Draft202012Validator(tool.parameters).iter_errors(arguments)
+        ]
         if problems:
             return fail(f"Invalid arguments for {name}: {'; '.join(problems[:5])}.")
 

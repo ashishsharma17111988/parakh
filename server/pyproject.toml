@@ -1,0 +1,33 @@
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+# Mistakes, import order, likely bugs, security, async misuse, naming, dated
+# syntax, needless code, pytest habits and functions that branch too much.
+select = ["E", "F", "W", "I", "B", "S", "ASYNC", "N", "UP", "SIM", "C4", "RET", "RUF", "PT", "C90"]
+ignore = [
+  "E501",  # the formatter decides line length, and leaves long strings alone
+  "N815",  # the API sends camelCase field names
+  "N818",  # QueueFull reads better without an Error suffix
+  "PT018", # a test may check two things about one result in one assert
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"] # asserts and made up keys are normal in tests
+
+[tool.mypy]
+packages = ["parakh"]
+python_version = "3.11"
+check_untyped_defs = true
+
+[tool.coverage.run]
+source = ["parakh"]
+branch = true
+
+[tool.coverage.report]
+# A little under where the project is. Raise it when coverage grows, never
+# lower it to get a change through.
+fail_under = 92
+show_missing = true
+skip_covered = true

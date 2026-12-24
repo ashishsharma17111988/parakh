@@ -7,7 +7,11 @@ const job = { id: "j1", score: 40, savedAt: "2026-01-01", missingSkills: [{ skil
 const make = (suggest = async (body) => ({ line: "L", sent: body }), jobs = [job]) => {
   const storage = memoryStorage();
   storage.data.applications = jobs;
-  const ask = createSuggestLine({ storage, server: { suggest }, clock: { now: () => new Date("2026-01-02T00:00:00Z") } });
+  const ask = createSuggestLine({
+    storage,
+    server: { suggest },
+    clock: { now: () => new Date("2026-01-02T00:00:00Z") },
+  });
   return (input) => ask({ jobId: "j1", ...input });
 };
 
@@ -23,15 +27,30 @@ test("refuses other skills, thin descriptions and no saved job", async () => {
 });
 
 test("passes on the server's reason", async () => {
-  const failing = make(async () => { throw new Error("The draft added a number."); });
-  assert.deepEqual(await failing({ skill: "kubernetes", done: "Ran it at Globex" }), { ok: false, error: "The draft added a number." });
+  const failing = make(async () => {
+    throw new Error("The draft added a number.");
+  });
+  assert.deepEqual(await failing({ skill: "kubernetes", done: "Ran it at Globex" }), {
+    ok: false,
+    error: "The draft added a number.",
+  });
 });
 
 test("keeps what was written, even when no line comes back", async () => {
   const storage = memoryStorage();
   storage.data.applications = [job];
-  const failing = createSuggestLine({ storage, server: { suggest: async () => { throw new Error("no"); } }, clock: { now: () => new Date("2026-01-02T00:00:00Z") } });
+  const failing = createSuggestLine({
+    storage,
+    server: {
+      suggest: async () => {
+        throw new Error("no");
+      },
+    },
+    clock: { now: () => new Date("2026-01-02T00:00:00Z") },
+  });
   await failing({ jobId: "j1", skill: "kubernetes", done: "Ran it at Globex" });
   await failing({ jobId: "j1", skill: "kubernetes", done: "Ran it at Globex for two years" });
-  assert.deepEqual(storage.data.skillNotes, [{ skill: "kubernetes", done: "Ran it at Globex for two years", savedAt: "2026-01-02T00:00:00.000Z" }]);
+  assert.deepEqual(storage.data.skillNotes, [
+    { skill: "kubernetes", done: "Ran it at Globex for two years", savedAt: "2026-01-02T00:00:00.000Z" },
+  ]);
 });

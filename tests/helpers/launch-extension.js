@@ -14,7 +14,10 @@ export async function launchExtension({ hostPermissions } = {}) {
     extensionPath = join(workDir, "extension");
     cpSync(resolve("src"), extensionPath, { recursive: true });
     const file = join(extensionPath, "manifest.json");
-    writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), host_permissions: hostPermissions }));
+    writeFileSync(
+      file,
+      JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), host_permissions: hostPermissions }),
+    );
   }
   const context = await chromium.launchPersistentContext(join(workDir, "profile"), {
     channel: "chromium",

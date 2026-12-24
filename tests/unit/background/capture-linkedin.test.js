@@ -4,7 +4,9 @@ import { createCaptureLinkedIn } from "../../../src/background/capture-linkedin.
 import { memoryStorage, sampleProfile } from "../../helpers/memory-storage.js";
 
 const text = "Asha Rao. Backend engineer. ".repeat(20);
-const reader = (url, body = text) => async () => ({ ok: true, data: { title: "t", url, text: body } });
+const reader =
+  (url, body = text) =>
+  async () => ({ ok: true, data: { title: "t", url, text: body } });
 
 test("saves the profile text next to the rest of the profile", async () => {
   const storage = memoryStorage({ profile: sampleProfile });
@@ -17,7 +19,10 @@ test("saves the profile text next to the rest of the profile", async () => {
 
 test("works when no profile exists yet", async () => {
   const storage = memoryStorage();
-  assert.equal((await createCaptureLinkedIn({ readPage: reader("https://www.linkedin.com/in/asha"), storage })()).ok, true);
+  assert.equal(
+    (await createCaptureLinkedIn({ readPage: reader("https://www.linkedin.com/in/asha"), storage })()).ok,
+    true,
+  );
 });
 
 test("refuses other pages, thin pages and reader errors, saving nothing", async () => {

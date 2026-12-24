@@ -19,7 +19,13 @@ SAMPLE_SCORE = 40
 
 
 def call_tool(name, arguments):
-    return {"role": "assistant", "content": None, "tool_calls": [{"id": f"call_{name}", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}]}
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {"id": f"call_{name}", "type": "function", "function": {"name": name, "arguments": json.dumps(arguments)}}
+        ],
+    }
 
 
 def sample_replies():
@@ -35,7 +41,11 @@ def sample_replies():
                 "skills": [
                     {"skill": "Node.js", "evidence": required},
                     {"skill": "TypeScript", "evidence": required},
-                    {"skill": "Kubernetes", "evidence": "Experience with Kubernetes is a plus", "importance": "preferred"},
+                    {
+                        "skill": "Kubernetes",
+                        "evidence": "Experience with Kubernetes is a plus",
+                        "importance": "preferred",
+                    },
                     {"skill": "Rust", "evidence": "Rust is required for this role"},
                 ],
             },

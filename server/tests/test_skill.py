@@ -1,14 +1,14 @@
 """SKILL.md is sent to the model, so it has to say what the tools really take."""
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from parakh.prompts import SYSTEM_PROMPT, TOOL_GUIDE
 from parakh.tools import RunState, create_tools
 
 
 def registered():
-    return create_tools(page={}, profile=None, now=lambda: datetime.now(timezone.utc), state=RunState())
+    return create_tools(page={}, profile=None, now=lambda: datetime.now(UTC), state=RunState())
 
 
 def schema_parameters(schema, prefix=""):
@@ -25,7 +25,7 @@ def schema_parameters(schema, prefix=""):
 
 def guide_sections():
     parts = re.split(r"^## (\w+)$", TOOL_GUIDE, flags=re.MULTILINE)
-    return dict(zip(parts[1::2], parts[2::2]))
+    return dict(zip(parts[1::2], parts[2::2], strict=True))
 
 
 def test_the_guide_is_part_of_the_system_prompt():

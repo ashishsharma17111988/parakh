@@ -12,7 +12,14 @@ export function summaries({ profile, notes, choice, details }) {
     details: details ? "Checked and saved" : "Not set up yet",
     resume: resumeText ? `${count(resumeText.length, "character")} saved` : "Not saved yet",
     linkedin: linkedinText ? `${count(linkedinText.length, "character")} saved` : "Not saved yet",
-    preferences: [skills.length && count(skills.length, "skill"), preferences.locations.join(", "), preferences.workModes.join(", ")].filter(Boolean).join(", ") || "Not set yet",
+    preferences:
+      [
+        skills.length && count(skills.length, "skill"),
+        preferences.locations.join(", "),
+        preferences.workModes.join(", "),
+      ]
+        .filter(Boolean)
+        .join(", ") || "Not set yet",
     notes: notes.length ? count(notes.length, "note") : "Nothing yet",
   };
 }

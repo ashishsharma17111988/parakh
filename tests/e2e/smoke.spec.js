@@ -39,7 +39,8 @@ test("popup loads and the background worker answers", async () => {
 
 test("chrome is given the job pages on which to light the icon", async () => {
   const worker = extension.context.serviceWorkers()[0];
-  const rules = () => worker.evaluate(() => new Promise((done) => chrome.declarativeContent.onPageChanged.getRules(undefined, done)));
+  const rules = () =>
+    worker.evaluate(() => new Promise((done) => chrome.declarativeContent.onPageChanged.getRules(undefined, done)));
   await expect.poll(async () => (await rules()).length).toBe(1);
   expect((await rules())[0].conditions.length).toBeGreaterThan(5);
 });
@@ -48,7 +49,8 @@ test("settings says what the two icon colours mean", async () => {
   const page = await extension.context.newPage();
   await page.goto(`${extension.settingsUrl}#about`);
   await expect(page.getByRole("heading", { name: "What the toolbar icon means" })).toBeVisible();
-  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-note.png`, fullPage: true });
+  if (process.env.PARAKH_SHOTS)
+    await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-note.png`, fullPage: true });
   await page.close();
 });
 
@@ -61,9 +63,11 @@ test("About and privacy pages give the support address", async () => {
   await expect(mail).toHaveAttribute("href", "mailto:support@uvassolutions.com");
   await page.goto(`${extension.settingsUrl}#security`);
   await expect(mail).toBeVisible();
-  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/contact.png`, fullPage: true });
+  if (process.env.PARAKH_SHOTS)
+    await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/contact.png`, fullPage: true });
   await page.goto(`${extension.settingsUrl}#about`);
-  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/about.png`, fullPage: true });
+  if (process.env.PARAKH_SHOTS)
+    await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/about.png`, fullPage: true });
 });
 
 test("the chosen model is saved encrypted and its key is never shown again", async () => {
@@ -79,7 +83,9 @@ test("the chosen model is saved encrypted and its key is never shown again", asy
   await expect(page.getByText("Saved. The next review uses it.")).toBeVisible();
   await expect(page.getByLabel("API key")).toHaveValue("");
   const [worker] = extension.context.serviceWorkers();
-  expect(JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)))).not.toContain("sk-ant-distinctive");
+  expect(JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)))).not.toContain(
+    "sk-ant-distinctive",
+  );
   let sent;
   await extension.context.route("http://127.0.0.1:8000/connection", (route) => {
     sent = route.request().postDataJSON();

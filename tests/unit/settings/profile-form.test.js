@@ -8,18 +8,45 @@ test("splitList trims, drops blanks and duplicates", () => {
 });
 
 test("only public linkedin profile addresses are accepted and cleaned", () => {
-  assert.equal(parseLinkedInUrl("https://www.linkedin.com/in/asha-rao/?utm=1#x"), "https://www.linkedin.com/in/asha-rao/");
+  assert.equal(
+    parseLinkedInUrl("https://www.linkedin.com/in/asha-rao/?utm=1#x"),
+    "https://www.linkedin.com/in/asha-rao/",
+  );
   assert.equal(parseLinkedInUrl("https://in.linkedin.com/in/asha-rao"), "https://www.linkedin.com/in/asha-rao/");
-  for (const bad of ["http://www.linkedin.com/in/a", "https://evil.com/in/a", "https://linkedin.com.evil.com/in/a", "https://www.linkedin.com/jobs/1", "https://www.linkedin.com/in/", "linkedin", ""]) {
+  for (const bad of [
+    "http://www.linkedin.com/in/a",
+    "https://evil.com/in/a",
+    "https://linkedin.com.evil.com/in/a",
+    "https://www.linkedin.com/jobs/1",
+    "https://www.linkedin.com/in/",
+    "linkedin",
+    "",
+  ]) {
     assert.equal(parseLinkedInUrl(bad), null, bad);
   }
 });
 
 test("a valid form becomes a profile and round trips", () => {
-  const r = formToProfile({ resumeText: " My resume ", skills: "Node, SQL", locations: "Pune", workModes: ["remote", "bogus"], noticeDays: "30", linkedinUrl: "https://www.linkedin.com/in/asha", linkedinText: "" });
+  const r = formToProfile({
+    resumeText: " My resume ",
+    skills: "Node, SQL",
+    locations: "Pune",
+    workModes: ["remote", "bogus"],
+    noticeDays: "30",
+    linkedinUrl: "https://www.linkedin.com/in/asha",
+    linkedinText: "",
+  });
   assert.equal(r.ok, true);
   assert.deepEqual(r.profile.preferences, { locations: ["Pune"], workModes: ["remote"], noticePeriodDays: 30 });
-  assert.deepEqual(profileToForm(r.profile), { resumeText: "My resume", linkedinText: "", linkedinUrl: "https://www.linkedin.com/in/asha/", skills: "Node, SQL", locations: "Pune", workModes: ["remote"], noticeDays: "30" });
+  assert.deepEqual(profileToForm(r.profile), {
+    resumeText: "My resume",
+    linkedinText: "",
+    linkedinUrl: "https://www.linkedin.com/in/asha/",
+    skills: "Node, SQL",
+    locations: "Pune",
+    workModes: ["remote"],
+    noticeDays: "30",
+  });
 });
 
 test("bad input gives plain errors", () => {
@@ -32,5 +59,13 @@ test("bad input gives plain errors", () => {
 });
 
 test("an empty saved profile gives an empty form", () => {
-  assert.deepEqual(profileToForm(undefined), { resumeText: "", linkedinText: "", linkedinUrl: "", skills: "", locations: "", workModes: [], noticeDays: "" });
+  assert.deepEqual(profileToForm(undefined), {
+    resumeText: "",
+    linkedinText: "",
+    linkedinUrl: "",
+    skills: "",
+    locations: "",
+    workModes: [],
+    noticeDays: "",
+  });
 });

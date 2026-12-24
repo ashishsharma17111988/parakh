@@ -38,7 +38,10 @@ async def run_agent(*, llm, registry, system, user_request, on_step=lambda event
             on_step({"type": "tool_call", "step": step, "id": call_id, "name": name, "arguments": arguments})
 
             if index >= MAX_TOOL_CALLS_PER_STEP:
-                result = {"ok": False, "error": f"Too many tool calls at once. Ask for at most {MAX_TOOL_CALLS_PER_STEP} per step."}
+                result = {
+                    "ok": False,
+                    "error": f"Too many tool calls at once. Ask for at most {MAX_TOOL_CALLS_PER_STEP} per step.",
+                }
             else:
                 result = registry.run(name, arguments)
 

@@ -6,7 +6,12 @@ from .profile import NO_PROFILE_ERROR
 from .result import fail, ok
 from .text import verify_evidence
 
-_EVIDENCE = {"type": "string", "minLength": 8, "maxLength": 300, "description": "A short quote copied from the job text that states this requirement."}
+_EVIDENCE = {
+    "type": "string",
+    "minLength": 8,
+    "maxLength": 300,
+    "description": "A short quote copied from the job text that states this requirement.",
+}
 
 
 def _requirement(description, field, schema):
@@ -23,10 +28,32 @@ PARAMETERS = {
     "type": "object",
     "additionalProperties": False,
     "properties": {
-        "experience": _requirement("Minimum years of experience the job asks for.", "minYears", {"type": "number", "minimum": 0, "maximum": 60, "description": "Years, for example 5."}),
-        "location": _requirement("Where the job is based.", "places", {"type": "array", "minItems": 1, "maxItems": 10, "items": {"type": "string", "maxLength": 80}, "description": "Cities or regions named in the job."}),
-        "workMode": _requirement("Whether the job is remote, hybrid or onsite.", "mode", {"type": "string", "enum": ["remote", "hybrid", "onsite"], "description": "The work mode."}),
-        "noticePeriod": _requirement("The longest notice period the job accepts.", "maxDays", {"type": "integer", "minimum": 0, "maximum": 365, "description": "Days, for example 60."}),
+        "experience": _requirement(
+            "Minimum years of experience the job asks for.",
+            "minYears",
+            {"type": "number", "minimum": 0, "maximum": 60, "description": "Years, for example 5."},
+        ),
+        "location": _requirement(
+            "Where the job is based.",
+            "places",
+            {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {"type": "string", "maxLength": 80},
+                "description": "Cities or regions named in the job.",
+            },
+        ),
+        "workMode": _requirement(
+            "Whether the job is remote, hybrid or onsite.",
+            "mode",
+            {"type": "string", "enum": ["remote", "hybrid", "onsite"], "description": "The work mode."},
+        ),
+        "noticePeriod": _requirement(
+            "The longest notice period the job accepts.",
+            "maxDays",
+            {"type": "integer", "minimum": 0, "maximum": 365, "description": "Days, for example 60."},
+        ),
     },
 }
 
@@ -72,11 +99,15 @@ def check_dealbreakers_tool(profile, state):
     def run(arguments):
         asked = [name for name in CHECKS if name in arguments]
         if not asked:
-            return fail("Pass at least one of experience, location, workMode or noticePeriod, each with a quote from the job text.")
+            return fail(
+                "Pass at least one of experience, location, workMode or noticePeriod, each with a quote from the job text."
+            )
         if not state.page_text:
             return fail("No job text has been read in this run. Call get_job_page first.")
         if "experience" in arguments and state.experience_years is None:
-            return fail("Your years of experience are not known yet. Call calculate_experience first, then check experience.")
+            return fail(
+                "Your years of experience are not known yet. Call calculate_experience first, then check experience."
+            )
         if profile is None:
             return fail(NO_PROFILE_ERROR)
 

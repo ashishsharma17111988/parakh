@@ -54,7 +54,10 @@ def _arguments(reply):
 
 
 async def suggest_line(*, skill, done, llm):
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": json.dumps({"skill": skill, "whatIDid": done})}]
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "user", "content": json.dumps({"skill": skill, "whatIDid": done})},
+    ]
     line, employer = _arguments(await llm.chat(messages, [TOOL]))
 
     if not line or len(line) > MAX_LINE:
@@ -66,4 +69,8 @@ async def suggest_line(*, skill, done, llm):
 
     known = employer and contains_term(text_norm(done), text_norm(employer))
     where = f"your {employer} role" if known else "the role where you did this"
-    return {"line": line, "employer": employer if known else "", "place": f'Add it under {where}. Use the word "{skill}", as the job does.'}
+    return {
+        "line": line,
+        "employer": employer if known else "",
+        "place": f'Add it under {where}. Use the word "{skill}", as the job does.',
+    }

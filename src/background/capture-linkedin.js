@@ -13,10 +13,16 @@ export function createCaptureLinkedIn({ readPage, storage }) {
     if (!page.ok) return page;
 
     const url = parseLinkedInUrl(page.data.url);
-    if (!url) return fail("This tab is not a LinkedIn profile. Open your own profile (the address starts with linkedin.com/in/) and try again.");
+    if (!url)
+      return fail(
+        "This tab is not a LinkedIn profile. Open your own profile (the address starts with linkedin.com/in/) and try again.",
+      );
 
     const text = page.data.text.replace(/\n{3,}/g, "\n\n").trim();
-    if (text.length < 200) return fail("The profile page has almost no text yet. Wait for it to finish loading, scroll once, and try again.");
+    if (text.length < 200)
+      return fail(
+        "The profile page has almost no text yet. Wait for it to finish loading, scroll once, and try again.",
+      );
 
     const saved = text.slice(0, MAX_LINKEDIN_CHARS);
     await storage.update(PROFILE_KEY, (current) => ({ ...(current ?? {}), linkedinText: saved, linkedinUrl: url }));

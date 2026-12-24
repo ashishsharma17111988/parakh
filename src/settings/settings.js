@@ -41,14 +41,16 @@ async function refresh() {
   return status;
 }
 
-const guard = (action) => async (...args) => {
-  try {
-    await action(...args);
-  } catch (error) {
-    if (error?.code !== "vault_locked") throw error;
-    await refresh();
-  }
-};
+const guard =
+  (action) =>
+  async (...args) => {
+    try {
+      await action(...args);
+    } catch (error) {
+      if (error?.code !== "vault_locked") throw error;
+      await refresh();
+    }
+  };
 
 function fillForm(profile) {
   const form = profileToForm(profile);
@@ -59,7 +61,12 @@ function fillForm(profile) {
   $("locations").value = form.locations;
   $("notice").value = form.noticeDays;
   for (const box of modeBoxes()) box.checked = form.workModes.includes(box.value);
-  say("linkedin-status", form.linkedinText ? `LinkedIn profile text is saved (${form.linkedinText.length} characters).` : "No LinkedIn text saved yet.");
+  say(
+    "linkedin-status",
+    form.linkedinText
+      ? `LinkedIn profile text is saved (${form.linkedinText.length} characters).`
+      : "No LinkedIn text saved yet.",
+  );
 }
 
 function readForm() {
@@ -69,7 +76,9 @@ function readForm() {
     linkedinUrl: $("linkedin-url").value,
     skills: $("skills").value,
     locations: $("locations").value,
-    workModes: modeBoxes().filter((box) => box.checked).map((box) => box.value),
+    workModes: modeBoxes()
+      .filter((box) => box.checked)
+      .map((box) => box.value),
     noticeDays: $("notice").value,
   };
 }
@@ -84,20 +93,32 @@ async function loadNotes() {
   $("notes").replaceChildren(
     ...notes.map(({ skill, done }) => {
       const remove = el("button", "Delete", { type: "button", "aria-label": `Delete what you wrote about ${skill}` });
-      remove.addEventListener("click", guard(() => removeSkillNote(storage, skill)));
+      remove.addEventListener(
+        "click",
+        guard(() => removeSkillNote(storage, skill)),
+      );
       return withChildren(el("li"), withChildren(el("span"), el("strong", `${skill}: `), done), remove);
     }),
   );
 }
 
 async function loadSummaries() {
-  const lines = summaries({ profile: normalizeProfile(await storage.get(PROFILE_KEY)), notes: await listSkillNotes(storage), choice: await readModelChoice(storage), details: await readDetails(storage) });
+  const lines = summaries({
+    profile: normalizeProfile(await storage.get(PROFILE_KEY)),
+    notes: await listSkillNotes(storage),
+    choice: await readModelChoice(storage),
+    details: await readDetails(storage),
+  });
   for (const [page, line] of Object.entries(lines)) say(`sum-${page}`, line);
 }
 
 async function loadDetails() {
   const saved = await readDetails(storage);
-  renderDetails($("details-fields"), saved ?? { details: {}, answers: {} }, normalizeProfile(await storage.get(PROFILE_KEY)));
+  renderDetails(
+    $("details-fields"),
+    saved ?? { details: {}, answers: {} },
+    normalizeProfile(await storage.get(PROFILE_KEY)),
+  );
 }
 
 async function draftDetails() {
@@ -124,7 +145,8 @@ const MODEL_HINTS = {
 // Only the fields the chosen service uses are shown.
 function showModelFields() {
   const provider = $("model-provider").value;
-  for (const part of document.querySelectorAll("[data-field]")) part.hidden = !SERVICES[provider].fields.includes(part.dataset.field);
+  for (const part of document.querySelectorAll("[data-field]"))
+    part.hidden = !SERVICES[provider].fields.includes(part.dataset.field);
   say("model-hint", MODEL_HINTS[provider] ?? "");
   say("model-goes-to", SERVICES[provider].goesTo);
   const { steps } = SERVICES[provider];
@@ -144,7 +166,9 @@ async function loadModel() {
 }
 
 async function readModelForm() {
-  const form = Object.fromEntries(["provider", "model", "baseUrl", "apiKey"].map((name) => [name, $(`model-${name}`).value]));
+  const form = Object.fromEntries(
+    ["provider", "model", "baseUrl", "apiKey"].map((name) => [name, $(`model-${name}`).value]),
+  );
   const result = formToChoice(form, await readModelChoice(storage));
   $("model-errors").replaceChildren(...(result.ok ? [] : result.errors.map((error) => el("li", error))));
   say("model-status", "");
@@ -159,26 +183,32 @@ $("model-provider").addEventListener("change", () => {
   showModelFields();
 });
 
-$("model-form").addEventListener("submit", guard(async (event) => {
-  event.preventDefault();
-  const result = await readModelForm();
-  if (!result.ok) return;
-  await saveModelChoice(storage, result.choice);
-  await loadModel();
-  say("model-status", result.choice ? "Saved. The next review uses it." : "Saved. No service is chosen.");
-}));
+$("model-form").addEventListener(
+  "submit",
+  guard(async (event) => {
+    event.preventDefault();
+    const result = await readModelForm();
+    if (!result.ok) return;
+    await saveModelChoice(storage, result.choice);
+    await loadModel();
+    say("model-status", result.choice ? "Saved. The next review uses it." : "Saved. No service is chosen.");
+  }),
+);
 
-$("model-test").addEventListener("click", guard(async () => {
-  const result = await readModelForm();
-  if (!result.ok) return;
-  say("model-status", "Testing. A local model can take a minute to start.");
-  try {
-    await server.testConnection(result.choice ? { model: result.choice } : {});
-    say("model-status", "It works. The model answered and can use Parakh's tools.");
-  } catch (error) {
-    say("model-status", error.message);
-  }
-}));
+$("model-test").addEventListener(
+  "click",
+  guard(async () => {
+    const result = await readModelForm();
+    if (!result.ok) return;
+    say("model-status", "Testing. A local model can take a minute to start.");
+    try {
+      await server.testConnection(result.choice ? { model: result.choice } : {});
+      say("model-status", "It works. The model answered and can use Parakh's tools.");
+    } catch (error) {
+      say("model-status", error.message);
+    }
+  }),
+);
 
 function showPage() {
   const page = pageFromHash(location.hash);
@@ -195,55 +225,75 @@ $("resume-file").addEventListener("change", async (event) => {
   const result = await readResumeFile(file);
   if (!result.ok) return say("file-status", result.error);
   $("resume-text").value = result.text;
-  say("file-status", `Read ${result.text.length} characters from ${file.name}. Check the text below, then press Save profile.`);
+  say(
+    "file-status",
+    `Read ${result.text.length} characters from ${file.name}. Check the text below, then press Save profile.`,
+  );
 });
 
 $("linkedin-open").addEventListener("click", () => {
   const url = parseLinkedInUrl($("linkedin-url").value);
   if (!url) return say("linkedin-status", "The address should look like https://www.linkedin.com/in/your-name");
   $("linkedin-url").value = url;
-  say("linkedin-status", "Opened in a new tab. Next, click the Parakh icon in the toolbar on that tab and press Use this page as my LinkedIn profile.");
+  say(
+    "linkedin-status",
+    "Opened in a new tab. Next, click the Parakh icon in the toolbar on that tab and press Use this page as my LinkedIn profile.",
+  );
   chrome.tabs.create({ url });
 });
 
-$("profile-form").addEventListener("submit", guard(async (event) => {
-  event.preventDefault();
-  const list = $("errors");
-  list.replaceChildren();
-  const result = formToProfile(readForm());
-  if (!result.ok) {
-    for (const error of result.errors) {
-      const item = document.createElement("li");
-      item.textContent = error;
-      list.append(item);
+$("profile-form").addEventListener(
+  "submit",
+  guard(async (event) => {
+    event.preventDefault();
+    const list = $("errors");
+    list.replaceChildren();
+    const result = formToProfile(readForm());
+    if (!result.ok) {
+      for (const error of result.errors) {
+        const item = document.createElement("li");
+        item.textContent = error;
+        list.append(item);
+      }
+      return say("profile-status", "");
     }
-    return say("profile-status", "");
-  }
-  await storage.set(PROFILE_KEY, result.profile);
-  say("profile-status", "Profile saved on this computer.");
-  // Once, after the first resume or LinkedIn save, the person checks their details.
-  const { resumeText, linkedinText } = result.profile;
-  if ((resumeText || linkedinText) && ["#resume", "#linkedin"].includes(location.hash) && !(await readDetails(storage))) {
-    location.hash = "#details";
-    await loadDetails();
-    await draftDetails();
-  }
-}));
+    await storage.set(PROFILE_KEY, result.profile);
+    say("profile-status", "Profile saved on this computer.");
+    // Once, after the first resume or LinkedIn save, the person checks their details.
+    const { resumeText, linkedinText } = result.profile;
+    if (
+      (resumeText || linkedinText) &&
+      ["#resume", "#linkedin"].includes(location.hash) &&
+      !(await readDetails(storage))
+    ) {
+      location.hash = "#details";
+      await loadDetails();
+      await draftDetails();
+    }
+  }),
+);
 
 $("details-draft").addEventListener("click", guard(draftDetails));
 
-$("details-form").addEventListener("submit", guard(async (event) => {
-  event.preventDefault();
-  await saveDetails(storage, readDetailsForm($("details-fields")));
-  await loadDetails();
-  say("details-status", "Saved on this computer.");
-}));
+$("details-form").addEventListener(
+  "submit",
+  guard(async (event) => {
+    event.preventDefault();
+    await saveDetails(storage, readDetailsForm($("details-fields")));
+    await loadDetails();
+    say("details-status", "Saved on this computer.");
+  }),
+);
 
 $("setup-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const first = $("setup-pass").value;
   if (first !== $("setup-again").value) return say("setup-status", "The two passphrases do not match.");
-  if (first.length < MIN_PASSPHRASE_LENGTH) return say("setup-status", `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few random words joined together works well.`);
+  if (first.length < MIN_PASSPHRASE_LENGTH)
+    return say(
+      "setup-status",
+      `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few random words joined together works well.`,
+    );
   const result = await vault.create(first, $("setup-hint").value);
   $("setup-pass").value = $("setup-again").value = "";
   if (!result.ok) return say("setup-status", result.error);
@@ -268,7 +318,11 @@ $("lock-now").addEventListener("click", async () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[PROFILE_KEY]) guard(loadProfile)();
   if (area === "local" && changes[SKILL_NOTES_KEY]) guard(loadNotes)();
-  if (area === "local" && (changes[PROFILE_KEY] || changes[SKILL_NOTES_KEY] || changes[MODEL_KEY] || changes[DETAILS_KEY])) guard(loadSummaries)();
+  if (
+    area === "local" &&
+    (changes[PROFILE_KEY] || changes[SKILL_NOTES_KEY] || changes[MODEL_KEY] || changes[DETAILS_KEY])
+  )
+    guard(loadSummaries)();
 });
 
 async function start() {

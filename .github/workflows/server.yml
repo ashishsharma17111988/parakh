@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   server:
     runs-on: ubuntu-latest
@@ -13,8 +16,35 @@ jobs:
         working-directory: server
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the changed lines check compares with main
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: pytest
+      - run: pip install -r requirements-dev.txt
+      - name: Lint
+        run: ruff check .
+      - name: Style
+        if: always()
+        run: ruff format --check --diff .
+      - name: Types
+        if: always()
+        run: mypy
+      - name: Tests with coverage
+        run: pytest --cov --cov-report=term --cov-report=xml
+      - name: New and changed lines are tested
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: >
+          diff-cover coverage.xml
+          --compare-branch "$BASE" --fail-under 90
+          --format markdown:changed-lines.md
+      - name: Coverage in the job summary
+        if: always()
+        run: |
+          {
+            echo "## Server coverage"
+            coverage report --format=markdown --fail-under=0 || true
+            cat changed-lines.md || true
+          } >> "$GITHUB_STEP_SUMMARY"
