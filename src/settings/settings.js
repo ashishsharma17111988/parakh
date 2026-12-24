@@ -11,7 +11,7 @@ import { MODEL_KEY, SERVICES, formToChoice, readModelChoice, saveModelChoice } f
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
-import { pageFromHash, showPages } from "./pages.js";
+import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 import { summaries } from "./summaries.js";
 
@@ -30,6 +30,7 @@ async function refresh() {
   const status = await vault.status();
   $("gate").hidden = status === "unlocked";
   $("content").hidden = status !== "unlocked";
+  $("lock-now").hidden = status !== "unlocked";
   $("setup-form").hidden = status !== "none";
   $("unlock-host").hidden = status !== "locked";
   if (status === "locked") renderUnlockForm({ host: $("unlock-host"), vault, onUnlocked: start, onReset: refresh });
@@ -153,7 +154,9 @@ $("model-test").addEventListener("click", guard(async () => {
 }));
 
 function showPage() {
-  showPages($("content"), pageFromHash(location.hash));
+  const page = pageFromHash(location.hash);
+  showPages(document.querySelector("main"), page);
+  say("page-title", pageTitle(page));
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", showPage);
