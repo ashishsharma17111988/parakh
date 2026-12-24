@@ -12,4 +12,4 @@ Add the `declarativeContent` permission. Parakh gives Chrome a list of job posti
 
 ## Consequences
 
-Only the listed sites light up. A company's own careers page stays grey, and Parakh still works there when clicked. Catching those would need permission to read every page, which we have not taken.
+Only the listed sites light up. A company's own careers page stays light green, and Parakh still works there when clicked. Catching those would need permission to read every page, which we have not taken.
