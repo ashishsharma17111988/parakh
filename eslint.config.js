@@ -5,8 +5,37 @@ const common = {
   sourceType: "module",
 };
 
+const rules = {
+  eqeqeq: "error",
+  "no-var": "error",
+  "prefer-const": "error",
+  // Never run text as code.
+  "no-eval": "error",
+  "no-implied-eval": "error",
+  "no-new-func": "error",
+  // Likely bugs.
+  "array-callback-return": "error",
+  "default-case-last": "error",
+  "no-param-reassign": "error",
+  "no-self-compare": "error",
+  "no-shadow": "error",
+  "no-throw-literal": "error",
+  "prefer-promise-reject-errors": "error",
+  // Simpler code.
+  complexity: ["error", 20],
+  "max-depth": ["error", 4],
+  "max-params": ["error", 4],
+  "no-else-return": "error",
+  "no-unneeded-ternary": "error",
+  "no-useless-return": "error",
+  "object-shorthand": "error",
+  "prefer-template": "error",
+};
+
 export default [
-  { ignores: ["dist/**", "src/vendor/**", "node_modules/**", "test-results/**", "playwright-report/**"] },
+  {
+    ignores: ["coverage/**", "dist/**", "src/vendor/**", "node_modules/**", "test-results/**", "playwright-report/**"],
+  },
   js.configs.recommended,
   {
     files: ["src/**/*.js"],
@@ -41,7 +70,7 @@ export default [
         DecompressionStream: "readonly",
       },
     },
-    rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" },
+    rules,
   },
   {
     files: ["tests/**/*.js", "scripts/**/*.mjs", "*.config.js"],
@@ -65,6 +94,6 @@ export default [
         TextDecoder: "readonly",
       },
     },
-    rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" },
+    rules,
   },
 ];

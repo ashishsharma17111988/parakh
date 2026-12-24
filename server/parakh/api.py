@@ -55,7 +55,7 @@ def _only_the_extension(request: Request):
         raise HTTPException(403, "Only the Parakh extension may call this server.")
 
 
-def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):
+def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  # noqa: C901 (every route lives inside)
     """llm_factory(choice) gives the model for one request."""
 
     def llm_for(choice):

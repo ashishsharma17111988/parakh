@@ -5,18 +5,44 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the changed lines check compares with main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run lint
-      - run: npm test
+      - name: Lint and style
+        run: npm run lint
+      - name: Unit tests with coverage
+        shell: bash # stops on a failure before the pipe
+        run: npm run coverage | tee coverage.txt
+      - name: New and changed lines are tested
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: >
+          pipx run diff-cover==12.0.0 coverage/lcov.info
+          --compare-branch "$BASE" --fail-under 90
+          --format markdown:changed-lines.md
+      - name: Coverage in the job summary
+        if: always()
+        run: |
+          {
+            echo "## Extension coverage"
+            echo '```'
+            sed -n '/start of coverage report/,/end of coverage report/p' coverage.txt || true
+            echo '```'
+            cat changed-lines.md || true
+          } >> "$GITHUB_STEP_SUMMARY"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

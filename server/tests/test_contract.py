@@ -5,7 +5,7 @@ To rewrite it after a deliberate change: python tests/test_contract.py"""
 
 import asyncio
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE, ScriptedLlm, sample_replies
@@ -22,7 +22,7 @@ def build():
             profile=SAMPLE_PROFILE,
             llm=ScriptedLlm(sample_replies()),
             on_step=events.append,
-            now=lambda: datetime(2026, 1, 1, tzinfo=timezone.utc),
+            now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
         )
     )
     return {

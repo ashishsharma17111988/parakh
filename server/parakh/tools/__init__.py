@@ -1,8 +1,8 @@
 """One run's tools and what they learn. A new set is made per review, so
 nothing leaks between reviews."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable
 
 from .dealbreakers import check_dealbreakers_tool
 from .experience import calculate_experience_tool

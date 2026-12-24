@@ -32,7 +32,8 @@ STATUS_MESSAGES = {
 
 def to_claude(messages):
     """Returns (system, messages). Results of one turn's tool calls must share one user message."""
-    system, turns = "", []
+    system = ""
+    turns: list[dict] = []
     for message in messages:
         role = message["role"]
         if role == "system":

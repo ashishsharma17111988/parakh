@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from parakh.tools import RunState, create_tools
 from parakh.tools.places import same_place
@@ -20,7 +20,7 @@ def tools(profile=PROFILE, page=PAGE, years=None):
     built = create_tools(
         page={"title": "", "url": "", "text": page or ""},
         profile=normalize_profile(profile),
-        now=lambda: datetime(2026, 6, 15, tzinfo=timezone.utc),
+        now=lambda: datetime(2026, 6, 15, tzinfo=UTC),
         state=state,
     )
     return {tool.name: tool.run for tool in built}
@@ -107,3 +107,13 @@ def test_experience_uses_today_and_explains_bad_dates():
         ("2020-01", "soon", "present"),
     ]:
         assert words in run({"roles": [{"start": start, "end": end}]})["error"]
+
+
+def test_a_page_without_text_says_to_paste_the_job():
+    assert "paste the job text" in tools(page="Loading")["get_job_page"]({})["error"]
+
+
+def test_matching_needs_the_job_text_and_at_least_one_real_quote():
+    skills = {"skills": [{"skill": "Rust", "evidence": "Five years of Rust", "importance": "required"}]}
+    assert "get_job_page" in tools(page=None)["match_skills"](skills)["error"]
+    assert "None of the skills could be verified" in tools()["match_skills"](skills)["error"]

@@ -37,7 +37,7 @@ class Jobs:
 
     def add(self, page, profile, llm):
         self._forget_old()
-        job = {
+        job: dict = {
             "id": str(uuid.uuid4()),
             "status": "queued",
             "events": [],

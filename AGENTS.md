@@ -36,9 +36,19 @@ The tools run on the server. The extension itself saves rated jobs to the tracke
 ```
 npm test            unit tests (node --test)
 npm run test:e2e    Playwright end to end tests
-npm run lint        eslint
-pytest              server tests, run in server/
+npm run coverage    unit tests with the coverage table and the minimum CI wants
+npm run lint        eslint for mistakes, prettier for style
+npm run format      let prettier fix the style
 npm run build       copy src to dist (the zip for upload arrives in iteration 8, Node only)
+```
+
+In `server/`, after `pip install -r requirements-dev.txt`:
+
+```
+pytest --cov        server tests with coverage and the minimum CI wants
+ruff check .        mistakes and risky code (--fix repairs the simple ones)
+ruff format .       style
+mypy                types
 ```
 
 ## Layout
@@ -93,7 +103,10 @@ docs/           architecture, decisions (ADRs), testing, plan
 
 ### Quality
 
-- Tests with every change. Unit tests for logic, end to end for anything a person does in the browser. Run the full suite before commit.
+- Tests with every change, in the same commit or PR as the code. Unit tests for logic, end to end for anything a person does in the browser. A bug fix starts with a test that fails without it. Run the full suite before commit.
+- CI fails a PR when a test fails, when fewer than 90% of the new or changed lines that unit tests can reach are tested, when total coverage drops under the minimum, or when lint, style or types fail. Run the commands above first and fix what they find.
+- Fix the cause. Never lower a coverage minimum, skip or weaken a test, or silence a lint rule to get a PR through. If a rule is wrong for one line, silence it there and say why. Raise the minimums (`scripts/coverage.mjs`, `server/pyproject.toml`) when coverage grows.
+- Test behaviour a person or the model would notice, not lines for the sake of the number.
 - Static tests enforce invariants: no `innerHTML`, no network calls outside `ports/agent-server.js`, no new permissions without an ADR.
 - Cross platform scripts. The author develops on Windows, so no bash, python or zip in npm scripts. Use Node APIs.
 - Accessibility is part of done: named controls, visible focus, native dialogs, reduced motion, dark mode.

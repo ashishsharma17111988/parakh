@@ -27,7 +27,7 @@ def test_an_employer_the_user_did_not_name_is_not_used():
 
 
 @pytest.mark.parametrize(
-    "line, words",
+    ("line", "words"),
     [
         ("Ran the payment service.", "did not mention"),
         ("Ran 40 services on Kubernetes.", "added a number"),

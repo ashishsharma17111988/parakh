@@ -1,6 +1,8 @@
 import asyncio
 import json
+from itertools import pairwise
 
+from parakh.agent import MAX_TOOL_CALLS_PER_STEP
 from parakh.config import Settings
 from parakh.debug import main
 from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE, SAMPLE_SCORE, ScriptedLlm, call_tool, sample_replies
@@ -22,7 +24,7 @@ def results_of(events):
 def test_every_model_call_carries_the_whole_history():
     llm, result, _ = review(sample_replies())
     assert [len(call) for call in llm.calls] == [2, 4, 6, 8, 10, 12]
-    for earlier, later in zip(llm.calls, llm.calls[1:]):
+    for earlier, later in pairwise(llm.calls):
         assert later[: len(earlier)] == earlier
     assert result["status"] == "done"
 
@@ -50,6 +52,14 @@ def test_bad_tool_calls_come_back_as_errors_the_model_can_read():
     assert "Invalid arguments" in errors[1]
     assert "at least one" in errors[2]
     assert result["status"] == "done"
+
+
+def test_too_many_tool_calls_at_once_are_refused_one_by_one():
+    call = call_tool("get_job_page", {})["tool_calls"][0]
+    calls = [{**call, "id": f"c{index}"} for index in range(MAX_TOOL_CALLS_PER_STEP + 1)]
+    llm, _, _ = review([{"role": "assistant", "tool_calls": calls}, {"role": "assistant", "content": "done"}])
+    results = [json.loads(message["content"]) for message in llm.calls[-1] if message["role"] == "tool"]
+    assert [result["ok"] for result in results] == [True] * MAX_TOOL_CALLS_PER_STEP + [False]
 
 
 def test_the_loop_stops_at_the_step_limit():

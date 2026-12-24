@@ -5,6 +5,7 @@ Authorization header and never put into an error message or a log."""
 import asyncio
 import json
 import logging
+from typing import ClassVar
 
 import httpx
 
@@ -46,7 +47,7 @@ class OpenAiClient:
     model = MODEL
     base_url = OPENAI_URL
     timeout = TIMEOUT_SECONDS
-    extra_body = {"reasoning_effort": REASONING_EFFORT}
+    extra_body: ClassVar = {"reasoning_effort": REASONING_EFFORT}
     status_messages = STATUS_MESSAGES
 
     def __init__(self, api_key, *, log_messages=False, transport=None, sleep=asyncio.sleep):
@@ -97,8 +98,9 @@ class OpenAiClient:
         try:
             data = response.json()
             message = data["choices"][0]["message"]
-            assert message["role"] == "assistant"
-        except (ValueError, LookupError, TypeError, AssertionError):
+            if message["role"] != "assistant":
+                raise ValueError("not a reply")
+        except (ValueError, LookupError, TypeError):
             raise LlmError(f"{self.service} sent a reply without a message. Try again.") from None
 
         asked = [(call.get("function") or {}).get("name") for call in message.get("tool_calls") or []]
@@ -119,7 +121,7 @@ class CompatibleClient(OpenAiClient):
 
     service = "The model service"
     timeout = COMPATIBLE_TIMEOUT_SECONDS
-    extra_body = {}
+    extra_body: ClassVar = {}
 
     def __init__(self, api_key, *, base_url, model, **options):
         super().__init__(api_key, **options)

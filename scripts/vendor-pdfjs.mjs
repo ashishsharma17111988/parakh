@@ -24,6 +24,6 @@ for (const [source, name] of files) {
 const version = JSON.parse(readFileSync(join(from, "package.json"), "utf8")).version;
 writeFileSync(
   join(to, "VENDORED.json"),
-  JSON.stringify({ package: "pdfjs-dist", version, sha256: hashes }, null, 2) + "\n",
+  `${JSON.stringify({ package: "pdfjs-dist", version, sha256: hashes }, null, 2)}\n`,
 );
 console.log(`Vendored pdfjs-dist ${version}`);

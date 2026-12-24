@@ -5,8 +5,8 @@ import httpx
 import pytest
 
 from parakh.config import Settings
-from parakh.llm import CompatibleClient, LlmError
 from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE
+from parakh.llm import CompatibleClient, LlmError
 from parakh.providers import create_llm, has_key
 from parakh.review import NO_TOOLS_ERROR, run_review
 
@@ -57,12 +57,12 @@ def test_a_compatible_service_gets_its_own_key():
     ],
 )
 def test_missing_or_unsafe_settings_stop_the_server(settings):
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="PARAKH_BASE_URL"):
         create_llm(settings)
 
 
 def test_a_missing_model_says_how_to_get_it():
-    with pytest.raises(LlmError, match="ollama pull llama3.2"):
+    with pytest.raises(LlmError, match=r"ollama pull llama3\.2"):
         ask(CompatibleClient(None, base_url="http://localhost:11434/v1", model="llama3.2"), status=404)
 
 
