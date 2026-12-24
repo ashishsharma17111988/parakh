@@ -15,6 +15,7 @@ The assignment asks for a simple Chrome agentic AI plugin that handles something
 
 ## Demo script (about 3 minutes)
 
+0. Note: Review this job shows a free check first. Press Review with AI to run the agent.
 1. Start the server. Show the settings: paste the resume, confirm skills. Show `python -m parakh.debug --fake --pdb` stepping through the model calls.
 2. Open the review trace from the bottom of settings and put it in its own window beside the job page. Open a LinkedIn job. Click Parakh. Narrate each step as it appears in the trace: page read, profile read, skill match, experience math, final rating.
 3. Open a Naukri job. Run again. Point out that the same tools worked on a different site.
