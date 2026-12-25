@@ -25,6 +25,7 @@ function say(text) {
   $("status").textContent = text;
 }
 
+let onProfile = false; // a profile page offers to save it, not to review it
 let shownId = null; // the run on screen, so a new one resets the job buttons
 
 const jobButtons = () => [
@@ -57,6 +58,7 @@ function showImprove(run) {
 }
 
 function draw(run) {
+  if (onProfile) return;
   $("quick").hidden = true; // the AI review takes over from the free check
   showActions(run);
   showImprove(run);
@@ -162,7 +164,10 @@ chrome.storage.session.onChanged.addListener((changes) => {
 
 async function start() {
   if (!(await showGate())) return;
-  $("linkedin").hidden = parseLinkedInUrl(await openTabUrl()) === null;
+  onProfile = parseLinkedInUrl(await openTabUrl()) !== null;
+  $("linkedin").hidden = !onProfile;
+  $("start-form").hidden = onProfile;
+  if (onProfile) return;
   const reply = await send({ action: "get_run" });
   if (!reply.ok) say(reply.error);
   else if (!updated) draw(reply.data.run);

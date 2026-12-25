@@ -53,3 +53,21 @@ def test_refuses_what_the_profile_does_not_support(reply):
 def test_needs_a_resume():
     with pytest.raises(DetailsError, match="resume"):
         asyncio.run(draft_details(profile={}, llm=ScriptedLlm([])))
+
+
+def test_refining_sends_the_current_answers_and_keeps_their_numbers():
+    llm = ScriptedLlm(
+        [
+            call_tool("get_my_profile", {}),
+            call_tool(
+                "save_answer",
+                {"question": "Why should we hire you?", "answer": "I have run Node.js services for 7 years."},
+            ),
+            DONE,
+        ]
+    )
+    current = {"Why should we hire you?": "7 years of Node.js", "Not a question": "ignored"}
+    found = asyncio.run(draft_details(profile=PROFILE, llm=llm, answers=current))
+    assert "7 years" in found["answers"]["Why should we hire you?"]
+    request = llm.calls[0][1]["content"]
+    assert "7 years of Node.js" in request and "ignored" not in request

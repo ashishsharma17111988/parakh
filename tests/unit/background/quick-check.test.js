@@ -17,7 +17,7 @@ test("checks the job in front against the saved profile", async () => {
 test("asks for a resume first, and passes on an unreadable page", async () => {
   const unreadable = { ok: false, error: "no page", offerPaste: true };
   const none = createQuickCheck({ storage: storage(null), jobPage: async () => page });
-  assert.match((await none({})).error, /No resume/);
+  assert.match((await none({})).error, /resume or LinkedIn/);
   const blocked = createQuickCheck({ storage: storage(profile), jobPage: async () => unreadable });
   assert.deepEqual(await blocked({}), unreadable);
 });

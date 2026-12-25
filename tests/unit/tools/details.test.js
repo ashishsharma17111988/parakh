@@ -22,6 +22,16 @@ test("a new draft never replaces what the person wrote", () => {
   assert.deepEqual(merged.details, { city: "Pune", email: "a@b.co" });
 });
 
+test("refining replaces the standard answers, but not one typed while the model worked", () => {
+  const sent = { answers: { "Tell us about yourself": "old", "Why should we hire you?": "old" } };
+  const current = { answers: { "Tell us about yourself": "old", "Why should we hire you?": "typed since" } };
+  const draft = { answers: { "Tell us about yourself": "better", "Why should we hire you?": "better" } };
+  assert.deepEqual(mergeDraft(current, draft, sent).answers, {
+    "Tell us about yourself": "better",
+    "Why should we hire you?": "typed since",
+  });
+});
+
 test("says where a detail was found", () => {
   const profile = { resumeText: "a@b.co", linkedinText: "Pune" };
   assert.equal(sourceOf("A@B.co", profile), "From resume");

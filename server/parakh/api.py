@@ -45,6 +45,7 @@ class SuggestionRequest(BaseModel):
 class DetailsRequest(BaseModel):
     model: ModelChoice | None = None
     profile: dict
+    answers: dict[str, str] = {}
 
 
 class ReviewRequest(BaseModel):
@@ -106,7 +107,7 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
     @app.post("/details")
     async def add_details(body: DetailsRequest):
         try:
-            return await draft_details(profile=body.profile, llm=llm_for(body.model))
+            return await draft_details(profile=body.profile, llm=llm_for(body.model), answers=body.answers)
         except (LlmError, DetailsError) as error:
             raise HTTPException(502, str(error)) from None
 

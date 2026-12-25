@@ -75,8 +75,9 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
   await page.getByLabel("Your notice period in days").fill("60");
   await page.getByLabel("Remote").check();
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByText("Profile saved on this computer.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
 
+  await page.goto(`${settingsUrl}#preferences`);
   await page.reload();
   await expect(page.getByLabel("Skills, separated by commas")).toHaveValue("Node.js, SQL");
   await expect(page.getByLabel("Remote")).toBeChecked();
@@ -85,7 +86,7 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
   await page.close();
 });
 
-test("details are drafted once after the first resume save, checked and saved", async () => {
+test("saving returns to the guide, and details are drafted on the first visit", async () => {
   let sent;
   await context.route("http://127.0.0.1:8000/details", (route) => {
     sent = route.request().postDataJSON();
@@ -96,19 +97,41 @@ test("details are drafted once after the first resume save, checked and saved", 
   const page = await openSettings("resume");
   await page.getByLabel(/Resume text/).fill("Asha Rao, asha@example.com, backend engineer.");
   await page.getByRole("button", { name: "Save profile" }).click();
+  const guide = page.getByRole("region", { name: /Get started/ });
+  await expect(guide).toContainText("Adding LinkedIn too gives better results.");
+  expect(sent).toBeUndefined(); // nothing is sent until the details are opened
+  if (process.env.PARAKH_SHOTS)
+    await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/guide.png`, fullPage: true });
+  await page.getByRole("link", { name: /Your details/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your details");
   await expect(page.getByLabel("Email")).toHaveValue("asha@example.com");
   await expect(page.getByText("From resume")).toBeVisible();
   expect(sent.profile.resumeText).toContain("Asha Rao");
+  await expect(page.getByText("Drafted by AI")).toBeVisible();
+  await page.getByLabel("Tell us about yourself").fill("I build services, mostly payments.");
+  await page.getByRole("button", { name: "Refine with AI" }).click();
+  await expect(page.getByLabel("Tell us about yourself")).toHaveValue("I build services.");
+  expect(sent.answers).toEqual({ "Tell us about yourself": "I build services, mostly payments." });
   await page.getByLabel("City").fill("Pune");
   if (process.env.PARAKH_SHOTS)
     await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/details.png`, fullPage: true });
   await page.getByRole("button", { name: "Approve and save" }).click();
-  await expect(page.getByText("Saved on this computer.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await page.goto(`${settingsUrl}#details`);
   await page.reload();
   await expect(page.getByLabel("City")).toHaveValue("Pune");
   const [worker] = context.serviceWorkers();
   expect(JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)))).not.toContain("Pune");
+  await page.close();
+});
+
+test("the guide can be hidden and stays hidden", async () => {
+  const page = await openSettings();
+  await page.getByRole("button", { name: "Hide this guide" }).click();
+  await expect(page.getByRole("heading", { name: /Get started/ })).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole("link", { name: /Your resume/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Get started/ })).toBeHidden();
   await page.close();
 });
 
@@ -124,7 +147,7 @@ test("the vault encrypts what is saved, locks, rejects a wrong passphrase and re
   const page = await openSettings("resume");
   await page.getByLabel(/Resume text/).fill("Distinctive resume sentence about Terraform.");
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByText("Profile saved on this computer.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
 
   const [worker] = context.serviceWorkers();
   const stored = JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)));

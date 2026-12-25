@@ -14,3 +14,6 @@ export const JOB_PAGES = [
   on("job-boards.greenhouse.io", { pathContains: "/jobs/" }),
   on("jobs.lever.co"),
 ];
+
+// The icon lights here too: this is where Parakh can save your profile.
+export const PROFILE_PAGES = [on(".linkedin.com", { pathPrefix: "/in/" })];
