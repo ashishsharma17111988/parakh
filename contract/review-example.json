@@ -45,7 +45,8 @@
               }
             }
           ]
-        }
+        },
+        "ms": 0
       },
       {
         "type": "tool_call",
@@ -67,7 +68,8 @@
             "truncated": false,
             "untrustedPageText": "Senior Backend Engineer at Acme, Bengaluru. We need 5+ years of experience. Strong Node.js and TypeScript required. Experience with Kubernetes is a plus. Hybrid role. Notice period up to 30 days."
           }
-        }
+        },
+        "ms": 0
       },
       {
         "type": "model",
@@ -86,7 +88,8 @@
               }
             }
           ]
-        }
+        },
+        "ms": 0
       },
       {
         "type": "tool_call",
@@ -122,7 +125,8 @@
             },
             "resumeTruncated": false
           }
-        }
+        },
+        "ms": 0
       },
       {
         "type": "model",
@@ -141,7 +145,8 @@
               }
             }
           ]
-        }
+        },
+        "ms": 0
       },
       {
         "type": "tool_call",
@@ -198,7 +203,8 @@
             ],
             "note": "The score is a signal, not a verdict."
           }
-        }
+        },
+        "ms": 0
       },
       {
         "type": "model",
@@ -217,7 +223,8 @@
               }
             }
           ]
-        }
+        },
+        "ms": 0
       },
       {
         "type": "tool_call",
@@ -244,7 +251,8 @@
             ],
             "note": "Overlapping roles are counted once and gaps are not counted. Both end months are included."
           }
-        }
+        },
+        "ms": 0
       },
       {
         "type": "model",
@@ -263,7 +271,8 @@
               }
             }
           ]
-        }
+        },
+        "ms": 0
       },
       {
         "type": "tool_call",
@@ -294,7 +303,8 @@
               }
             ]
           }
-        }
+        },
+        "ms": 0
       },
       {
         "type": "model",
@@ -303,7 +313,8 @@
         "message": {
           "role": "assistant",
           "content": "Scripted reply: score 100. This is wrong on purpose."
-        }
+        },
+        "ms": 0
       },
       {
         "type": "final",

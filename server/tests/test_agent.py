@@ -85,3 +85,19 @@ def test_the_debug_runner_prints_each_call(capsys):
     out = capsys.readouterr().out
     assert "Model call 6: sending 12 messages" in out
     assert f"popup would show): {SAMPLE_SCORE}" in out
+
+
+def test_each_model_and_tool_call_says_how_long_it_took():
+    ticks = iter(range(100))
+    events = []
+    asyncio.run(
+        run_review(
+            page=SAMPLE_PAGE,
+            profile=SAMPLE_PROFILE,
+            llm=ScriptedLlm(sample_replies()),
+            on_step=events.append,
+            timer=lambda: next(ticks) * 0.25,
+        )
+    )
+    timed = [event for event in events if event["type"] in ("model", "tool_result")]
+    assert timed and all(event["ms"] == 250 for event in timed)

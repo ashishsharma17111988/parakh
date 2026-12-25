@@ -23,6 +23,7 @@ def build():
             llm=ScriptedLlm(sample_replies()),
             on_step=events.append,
             now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
+            timer=lambda: 0.0,  # real timings would differ on every run
         )
     )
     return {

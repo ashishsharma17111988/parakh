@@ -117,16 +117,22 @@ test("one click gives a rating from code, traces every step, and survives reopen
 
   const trace = await context.newPage();
   await trace.goto(extension.traceUrl);
-  await expect(trace.getByText("Status: done")).toBeVisible();
+  const review = trace.locator("details.review");
+  await expect(review.locator("> summary")).toContainText("Senior Backend Engineer, Acme");
+  await expect(review.locator("> summary")).toContainText(`Review 1`);
+  await expect(review.locator("> summary")).toContainText(`score ${REVIEW_SCORE}`);
   await expect(trace.getByText(/^Model call \d$/)).toHaveCount(6);
-  await expect(trace.getByText(WRONG_CLAIM)).toBeVisible();
-  await expect(trace.locator("#steps code")).toHaveText([
+  await expect(trace.getByText(/^6 model calls took .+ 5 tool calls took /)).toBeVisible();
+  await expect(trace.locator(".tree ul code")).toHaveText([
     "get_job_page",
     "get_my_profile",
     "match_skills",
     "calculate_experience",
     "check_dealbreakers",
   ]);
+  const last = trace.locator(".tree > li").last().locator("summary");
+  await last.click();
+  await expect(trace.getByText(WRONG_CLAIM)).toBeVisible();
 
   // The page and profile are what was sent.
   expect(sent).toHaveLength(1);
@@ -135,6 +141,7 @@ test("one click gives a rating from code, traces every step, and survives reopen
 
   if (process.env.PARAKH_SHOTS) {
     await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/popup.png`, fullPage: true });
+    await trace.locator(".tree ul summary").nth(2).click();
     await trace.screenshot({ path: `${process.env.PARAKH_SHOTS}/trace.png`, fullPage: true });
   }
   await trace.close();
@@ -312,7 +319,9 @@ test("markup in the model's answer is shown as text", async () => {
 
   const trace = await context.newPage();
   await trace.goto(extension.traceUrl);
-  await expect(trace.getByText("<img src=x onerror=alert(1)> done")).toBeVisible();
+  const newest = trace.locator("details.review").first(); // earlier tests left theirs
+  await newest.getByText("Model call 1").click();
+  await expect(newest.getByText("<img src=x onerror=alert(1)> done")).toBeVisible();
   await expect(trace.locator("img")).toHaveCount(0);
   await trace.close();
   await popup.close();

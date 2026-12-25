@@ -1,47 +1,105 @@
-// Draws the steps of a run record: every model call, tool call and tool result.
+// Draws the reviews as a tree: a section per review, its model calls, and under
+// each the tool calls that model call asked for. All text goes in as text.
 
 import { el, withChildren } from "../ui/dom.js";
+import { formatMs, timings, titleOf, toTree } from "./trace-model.js";
 
-function modelStep({ step, sent, text, asked }) {
+const STATUS = {
+  running: "running",
+  done: "done",
+  cancelled: "cancelled",
+  error: "failed",
+  step_limit: "stopped at the step limit",
+};
+const TOOL_TONE = { ok: "good", error: "low" };
+
+// A row that opens. `key` names it, so it stays open when the page redraws.
+function section(key, className, summary, ...body) {
+  const details = el("details", "", { class: className, "data-key": key });
+  return withChildren(details, withChildren(el("summary"), ...summary), ...body);
+}
+
+function row({ key, name, note, ms, longest }, body) {
+  const bar = el("i");
+  bar.style.width = `${longest ? Math.max(2, ((ms ?? 0) / longest) * 100) : 0}%`;
+  const summary = [
+    withChildren(el("span", "", { class: "what" }), name, note),
+    withChildren(el("span", "", { class: "bar-track", "aria-hidden": "true" }), bar),
+    el("span", formatMs(ms), { class: "time" }),
+  ];
+  return section(key, "row", summary, withChildren(el("div", "", { class: "inside" }), ...body));
+}
+
+function modelRow(key, { step, sent, text, asked, ms }, longest) {
   const decision = asked.length > 0 ? `Asked for ${asked.join(", ")}` : "Wrote the answer";
-  const item = withChildren(
-    el("li"),
-    el("p", `Model call ${step}`, { class: "what" }),
-    el("p", `${decision}. ${sent} messages of history sent.`, { class: "note" }),
-  );
-  if (text) item.append(el("p", text, { class: "said" }));
-  return item;
+  const inside = [el("p", `${sent} messages of history sent.`, { class: "note" })];
+  if (text) inside.push(el("p", text, { class: "said" }));
+  const name = el("strong", `Model call ${step}`);
+  return row({ key, name, note: el("span", decision, { class: "note" }), ms, longest }, inside);
 }
 
-const TOOL_TONE = { ok: "good", error: "bad" };
-
-function toolStep({ name, status, summary, input, output }) {
-  const details = withChildren(
-    el("details"),
-    el("summary", "Input and result"),
-    el("pre", input),
-    ...(output ? [el("pre", output)] : []),
-  );
-  return withChildren(
-    el("li"),
-    withChildren(el("p", "Tool ", { class: "what" }), el("code", name)),
-    el("p", summary, { class: TOOL_TONE[status] ?? "note" }),
-    details,
-  );
+function toolRow(key, { name, status, summary, input, output, ms }, longest) {
+  const title = withChildren(el("strong", "Tool "), el("code", name));
+  const note = el("span", summary, { class: TOOL_TONE[status] ?? "note" });
+  const inside = [el("p", "Input", { class: "note" }), el("pre", input)];
+  if (output) inside.push(el("p", "Result", { class: "note" }), el("pre", output));
+  return row({ key, name: title, note, ms, longest }, inside);
 }
 
-const drawn = new WeakMap(); // row element to the step it shows
+function review({ run, number }) {
+  const { total, longest, text } = timings(run.steps);
+  const score = run.card.match?.score;
+  const when = new Date(run.startedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const facts = [`Review ${number}`, when, STATUS[run.status] ?? run.status];
+  if (typeof score === "number") facts.push(`score ${score}`);
 
-// Rows that did not change are kept, so an opened row stays open while new ones arrive.
-export function renderSteps(list, steps) {
-  steps.forEach((step, index) => {
-    const mark = JSON.stringify(step);
-    const old = list.children[index];
-    if (old && drawn.get(old) === mark) return;
-    const item = step.kind === "model" ? modelStep(step) : toolStep(step);
-    drawn.set(item, mark);
-    if (old) old.replaceWith(item);
-    else list.append(item);
+  const calls = toTree(run.steps).map(({ model, tools }, index) => {
+    const key = `${run.id} ${index}`;
+    const children = tools.map((tool, i) => withChildren(el("li"), toolRow(`${key} ${i}`, tool, longest)));
+    const item = withChildren(el("li"), modelRow(key, model, longest));
+    if (children.length > 0) item.append(withChildren(el("ul"), ...children));
+    return item;
   });
-  while (list.children.length > steps.length) list.lastElementChild.remove();
+
+  return section(
+    run.id,
+    "review",
+    [
+      withChildren(
+        el("span", "", { class: "what" }),
+        el("strong", titleOf(run)),
+        el("span", facts.join(" · "), { class: "note" }),
+      ),
+      el("span", formatMs(total), { class: "time" }),
+    ],
+    withChildren(
+      el("div", "", { class: "inside" }),
+      el("p", text, { class: "note" }),
+      ...(run.error ? [el("p", run.error, { class: "low" })] : []),
+      withChildren(el("ol", "", { class: "tree" }), ...calls),
+    ),
+  );
+}
+
+const seen = new Set(); // reviews already shown
+
+// Redraws everything, keeping what was open and where the keyboard was. A
+// review that appears for the first time opens if it is the newest.
+export function renderReviews(list, reviews) {
+  const rows = () => [...list.querySelectorAll("details")];
+  const open = new Set(
+    rows()
+      .filter((item) => item.open)
+      .map((item) => item.dataset.key),
+  );
+  const focused = list.contains(document.activeElement) ? document.activeElement.closest("details")?.dataset.key : null;
+
+  list.replaceChildren(...reviews.map(review));
+  const newest = reviews[0]?.run.id;
+  for (const item of rows()) {
+    const { key } = item.dataset;
+    item.open = open.has(key) || (key === newest && !seen.has(key));
+    if (key === focused) item.querySelector("summary").focus();
+  }
+  reviews.forEach(({ run }) => seen.add(run.id));
 }

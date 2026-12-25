@@ -106,6 +106,8 @@ Ollama and other OpenAI-compatible services work through the server's `.env` (AD
 
 A free check in the browser now comes before the AI review, which runs only when asked (ADR 0014).
 
+The trace page lists the last 10 reviews as a tree, each tool call under the model call that asked for it, with times measured by the server.
+
 ## 7. Apply assist
 
 Goal: after a review, the agent prepares the application and the user presses Submit.
