@@ -16,16 +16,16 @@ export function renderQuick(host, check, onReview) {
   host.replaceChildren(
     el("span", "Quick check · free", { class: "tag brand" }),
     el("h2", check.verdict),
-    el("p", `${check.title ? `${check.title}. ` : ""}Checked on your computer, nothing sent to AI.`, { class: "note" }),
+    el("p", check.title ?? "", { class: "note" }),
     ...group("Your skills in this posting", tagged(check.found, "good")),
-    ...group("Asked for, not seen in your profile", tagged(check.missing, "low")),
+    ...group("Not seen in your profile", tagged(check.missing, "low")),
     ...group("Requirements spotted", check.requirements),
     withChildren(
       el("div", "", { class: "deeper" }),
       review,
       el(
         "p",
-        "An AI review makes several model calls. It reads the whole posting, checks evidence and gives the score.",
+        "Checked on your computer. An AI review sends the posting and your profile to your model and gives a score.",
         { class: "note" },
       ),
     ),

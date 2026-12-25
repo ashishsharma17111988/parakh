@@ -75,9 +75,9 @@ export function renderCard(host, { status, card }) {
   );
 
   const children = [summary];
-  if (match) children.push(skillTags(match));
+  if (match) children.push(el("h3", "Skills", { class: "group" }), skillTags(match));
   else children.push(el("p", "No score, because the skills could not be compared. Try the review again."));
-  if (requirements) children.push(requirementTags(requirements));
+  if (requirements) children.push(el("h3", "Requirements", { class: "group" }), requirementTags(requirements));
   if (match || requirements) children.push(details(match, requirements));
   if (match) children.push(el("p", "The score is a signal, not a verdict.", { class: "note" }));
   host.replaceChildren(...children);
