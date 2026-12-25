@@ -86,6 +86,8 @@ Done when: two reviewed jobs appear in the tracker and sort correctly.
 
 First-run setup (added after the owner's first local test): a "Get started" list in settings that ticks itself off, saving returns to that list, Your details drafts on the first visit, one of resume or LinkedIn is required, and a LinkedIn profile page offers only to save the profile.
 
+Until Parakh is unlocked, no page shows the Tracker, Resume or Settings menu.
+
 ## Python server
 
 Status: done (ADR 0010). The assignment needs Python, so the loop, tools and OpenAI call moved to `server/` and the extension talks to it on this computer.

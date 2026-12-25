@@ -9,6 +9,11 @@ const PAGES = [
   ["settings", "Settings", "../settings/settings.html"],
 ];
 
+// The menu starts hidden. A page shows it once Parakh is unlocked.
+export function showMenu(host, unlocked) {
+  host.querySelector("nav").hidden = !unlocked;
+}
+
 // The popup names itself with a heading and opens pages in new tabs.
 export function renderBrandBar(host, { current = null, popup = false } = {}) {
   const name = withChildren(el(popup ? "h1" : "span", "Parakh", { class: "name" }));
@@ -23,5 +28,6 @@ export function renderBrandBar(host, { current = null, popup = false } = {}) {
     return el("a", label, { href, ...extra });
   });
   host.classList.add("bar");
-  host.replaceChildren(logo, withChildren(el("nav"), ...links));
+  const nav = withChildren(el("nav", "", { hidden: "" }), ...links);
+  host.replaceChildren(logo, nav);
 }

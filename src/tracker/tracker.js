@@ -3,8 +3,8 @@
 
 import { APPLICATIONS_KEY, STATUSES, listApplications, removeApplication, setStatus } from "../tools/applications.js";
 import { createProtectedStorage } from "../vault/compose.js";
-import { renderUnlockForm } from "../vault/vault-ui.js";
-import { renderBrandBar } from "../ui/brand.js";
+import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
+import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
 import { capital, jobRow } from "./job-row.js";
 import { summarize } from "./summary.js";
@@ -67,13 +67,15 @@ const actions = {
 async function draw() {
   const status = await vault.status();
   const unlocked = status === "unlocked";
+  showMenu($("app-bar"), unlocked);
   $("gate").hidden = unlocked;
   $("content").hidden = !unlocked;
-  if (status === "none") $("gate").replaceChildren(el("p", "Create a passphrase in settings to get started."));
+  if (status === "none") renderNoPassphrase($("gate"));
   if (status === "locked") {
     $("jobs").replaceChildren();
     $("stats").replaceChildren();
     renderUnlockForm({ host: $("gate"), vault, onUnlocked: draw });
+    $("gate").append(resetLink());
   }
   if (!unlocked) return;
   drawList(await listApplications(storage));

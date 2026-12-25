@@ -4,11 +4,11 @@
 import { listApplications } from "../tools/applications.js";
 import { listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { describeJob } from "../tracker/job-row.js";
-import { renderBrandBar } from "../ui/brand.js";
+import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
 import { scoreRing } from "../ui/score-ring.js";
 import { createProtectedStorage } from "../vault/compose.js";
-import { renderUnlockForm } from "../vault/vault-ui.js";
+import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
 import { skillCard } from "./skill-card.js";
 
 const { storage, vault } = createProtectedStorage(chrome);
@@ -66,10 +66,14 @@ async function show(job) {
 async function load() {
   const status = await vault.status();
   const unlocked = status === "unlocked";
+  showMenu($("app-bar"), unlocked);
   $("gate").hidden = unlocked;
   $("content").hidden = !unlocked;
-  if (status === "none") $("gate").replaceChildren(el("p", "Create a passphrase in settings to get started."));
-  if (status === "locked") renderUnlockForm({ host: $("gate"), vault, onUnlocked: load });
+  if (status === "none") renderNoPassphrase($("gate"));
+  if (status === "locked") {
+    renderUnlockForm({ host: $("gate"), vault, onUnlocked: load });
+    $("gate").append(resetLink());
+  }
   if (!unlocked) return;
 
   jobs = (await listApplications(storage))

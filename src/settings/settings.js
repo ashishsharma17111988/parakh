@@ -3,7 +3,7 @@
 
 import { createAgentServer } from "../ports/agent-server.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
-import { renderBrandBar } from "../ui/brand.js";
+import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
 import { PROFILE_KEY, hasExperience, normalizeProfile } from "../tools/profile.js";
@@ -47,6 +47,7 @@ async function refresh() {
   $("gate").hidden = status === "unlocked";
   $("content").hidden = status !== "unlocked";
   $("lock-now").hidden = status !== "unlocked";
+  showMenu($("app-bar"), status === "unlocked");
   $("setup-form").hidden = status !== "none";
   $("unlock-host").hidden = status !== "locked";
   if (status === "locked") renderUnlockForm({ host: $("unlock-host"), vault, onUnlocked: start, onReset: refresh });
