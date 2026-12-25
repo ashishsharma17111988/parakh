@@ -22,12 +22,6 @@ ul {
   margin: 0;
   padding-left: 1.1rem;
 }
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.8rem;
-}
 #start {
   width: 100%;
   margin-top: 0.8rem;
@@ -38,6 +32,42 @@ ul {
 }
 #status {
   color: var(--muted);
+}
+.busy {
+  text-align: center;
+}
+.busy #status {
+  color: var(--fg);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.busy button {
+  margin-top: 0.6rem;
+}
+#spinner {
+  width: 44px;
+  height: 44px;
+  margin: 0.5rem auto;
+  border: 4px solid var(--line);
+  border-top-color: var(--brand-fill);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.again {
+  margin-top: 0.9rem;
+  text-align: center;
 }
 .summary {
   display: flex;
@@ -52,12 +82,13 @@ ul {
   overflow-wrap: anywhere;
 }
 #job-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
   gap: 0.5rem;
-  margin-top: 0.7rem;
+  margin-top: 0.8rem;
 }
-#job-actions button {
-  flex: 1;
+#job-actions button:disabled {
+  opacity: 0.6;
 }
 #improve {
   display: flex;
@@ -69,8 +100,13 @@ ul {
   margin: 0;
   font-weight: 600;
 }
+#card .tags {
+  margin: 0;
+}
 details {
-  margin-top: 0.6rem;
+  margin-top: 1.1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
 }
 details li {
   margin: 0.4rem 0;
@@ -103,4 +139,8 @@ summary {
 }
 .deeper button {
   padding: 0.65rem;
+}
+#improve-link {
+  border-color: color-mix(in srgb, var(--brand-fill) 45%, transparent);
+  color: var(--brand);
 }

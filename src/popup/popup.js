@@ -23,8 +23,10 @@ async function send(message) {
 
 function say(text) {
   $("status").textContent = text;
+  $("status").classList.remove("sr-only");
 }
 
+let tabUrl = ""; // the page Parakh was opened on
 let onProfile = false; // a profile page offers to save it, not to review it
 let shownId = null; // the run on screen, so a new one resets the job buttons
 
@@ -57,6 +59,20 @@ function showImprove(run) {
   $("improve-link").href = `../resume-page/resume.html?job=${encodeURIComponent(run.id)}`;
 }
 
+// The waiting screen: a spinner, what is happening and a way to stop.
+function showBusy(busy) {
+  $("progress").className = busy ? "card busy" : "";
+  for (const id of ["spinner", "busy-note", "cancel"]) $(id).hidden = !busy;
+}
+
+// One main button at a time. "Review this job" steps back to a small link once
+// the rating on screen is for the page in front.
+function offerReview({ rated }) {
+  const pasting = !$("paste-box").hidden;
+  $("start").hidden = !pasting && (rated || !$("quick").hidden);
+  $("again").hidden = pasting || !rated;
+}
+
 function draw(run) {
   if (onProfile) return;
   $("quick").hidden = true; // the AI review takes over from the free check
@@ -64,12 +80,16 @@ function draw(run) {
   showImprove(run);
   const running = run?.status === "running";
   $("start-form").hidden = running;
-  $("cancel").hidden = !running;
+  showBusy(running);
   $("card").hidden = !run;
-  if (!run) return;
-  $("start").textContent = "Review this job again";
-  if ($("status").textContent !== statusText(run)) say(statusText(run));
-  renderCard($("card"), run);
+  if (run) {
+    if ($("status").textContent !== statusText(run)) say(statusText(run));
+    // The card says it is finished, so the line is only for screen readers.
+    $("status").classList.toggle("sr-only", run.status === "done");
+    renderCard($("card"), run);
+  }
+  const url = run?.card.job?.url;
+  offerReview({ rated: Boolean(url) && !$("card").hidden && cleanUrl(url) === cleanUrl(tabUrl) });
 }
 
 // Shows the passphrase screen when needed. Returns true once Parakh is unlocked.
@@ -131,8 +151,10 @@ $("start-form").addEventListener("submit", async (event) => {
   say("");
   renderQuick($("quick"), reply.data, reviewWithAi);
   $("quick").hidden = false;
+  offerReview({ rated: false });
 });
 
+$("again").addEventListener("click", () => $("start-form").requestSubmit());
 $("cancel").addEventListener("click", () => send({ action: "cancel_run" }));
 
 for (const { button, action } of jobButtons()) {
@@ -164,7 +186,8 @@ chrome.storage.session.onChanged.addListener((changes) => {
 
 async function start() {
   if (!(await showGate())) return;
-  onProfile = parseLinkedInUrl(await openTabUrl()) !== null;
+  tabUrl = await openTabUrl();
+  onProfile = parseLinkedInUrl(tabUrl) !== null;
   $("linkedin").hidden = !onProfile;
   $("start-form").hidden = onProfile;
   if (onProfile) return;
