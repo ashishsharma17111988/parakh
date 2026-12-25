@@ -4,7 +4,7 @@ description: When and how to call Parakh's five tools while reviewing a job post
 ---
 # Reviewing a job
 
-Usual order: `get_job_page`, `get_my_profile`, `match_skills`, `calculate_experience`, `check_dealbreakers`, then answer.
+Usual order: `get_job_page`, `get_my_profile`, `match_skills`, `calculate_experience` (only if there are dated jobs), `check_dealbreakers`, then answer.
 
 ## get_job_page
 
@@ -42,6 +42,7 @@ Parameters:
 - `skills[].skill` (required): one skill or tool, for example Node.js.
 - `skills[].evidence` (required): a short quote copied from the job text that asks for it.
 - `skills[].importance` (optional): `required` (the default) or `preferred`.
+- `skills[].relatedTo` (optional): for a skill the profile does not name but clearly shows, the skill or experience it follows from, copied from the profile. It is shown to the user as a hint and does not change the score. Fill it whenever the profile shows the skill without naming it, for example generative AI or machine learning from RAG work.
 
 Returns the score, matched, missing and unverified skills. A quote that is not in the job text makes its skill unverified, and it is not counted.
 
@@ -73,7 +74,7 @@ Returns pass, fail, unknown or unverified for each, and whether nothing failed.
 Adds up years of experience from the resume's roles. Overlapping roles count once.
 
 Call it: after `get_my_profile`, before checking experience.
-Do not call it: with dates you guessed. Do not add up years yourself.
+Do not call it: when neither the resume nor LinkedIn has a job with dates. Do not call it with dates you guessed. Do not add up years yourself.
 
 Parameters:
 - `roles` (required): every job in the resume.

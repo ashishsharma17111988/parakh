@@ -3,6 +3,7 @@
 
 import { el, withChildren } from "../ui/dom.js";
 import { scoreRing } from "../ui/score-ring.js";
+import { skillSection, skillTag } from "./skill-tag.js";
 
 const REQUIREMENT_NAMES = {
   experience: "Experience",
@@ -28,9 +29,17 @@ const tagList = (items) =>
     ...items.map(([text, tone]) => el("li", text, { class: `tag ${tone}` })),
   );
 
-function skillTags({ matched, missing }) {
-  const label = (item) => (item.importance === "preferred" ? `${item.skill} (preferred)` : item.skill);
-  return tagList([...matched.map((item) => [label(item), "good"]), ...missing.map((item) => [label(item), "low"])]);
+function skillsOfMatch({ matched, missing }, actions) {
+  const tag = (item, extra) => {
+    const label = item.importance === "preferred" ? `${item.skill} (preferred)` : item.skill;
+    return skillTag({ skill: item.skill, label, ...extra }, actions);
+  };
+  const tags = [
+    ...matched.map((item) => tag(item)),
+    ...missing.map((item) => tag(item, { missing: true, inferred: Boolean(item.relatedTo) })),
+  ];
+  const inferred = missing.filter((item) => item.relatedTo);
+  return skillSection("Skills", tags, inferred, actions);
 }
 
 const requirementTags = (requirements) =>
@@ -56,7 +65,7 @@ function details(match, requirements = []) {
 
 // The card shows only what tools worked out. The model's own wording stays in
 // the trace, because a page can talk it into claiming any score (ADR 0004).
-export function renderCard(host, { status, card }) {
+export function renderCard(host, { status, card }, actions) {
   const { job, posting, match, requirements } = card;
   host.hidden = status === "running" || (!match && status !== "done");
   if (host.hidden) return host.replaceChildren();
@@ -75,7 +84,7 @@ export function renderCard(host, { status, card }) {
   );
 
   const children = [summary];
-  if (match) children.push(el("h3", "Skills", { class: "group" }), skillTags(match));
+  if (match) children.push(...skillsOfMatch(match, actions));
   else children.push(el("p", "No score, because the skills could not be compared. Try the review again."));
   if (requirements) children.push(el("h3", "Requirements", { class: "group" }), requirementTags(requirements));
   if (match || requirements) children.push(details(match, requirements));

@@ -79,6 +79,13 @@ export function createRunController({ store, checkReady, jobPage, runReview, clo
       return { ok: true };
     },
 
+    // Shows an earlier rating again. A review that is under way is left alone.
+    async restore(run) {
+      if (live) return false;
+      await store.set(RUN_KEY, run);
+      return true;
+    },
+
     // A record that says running with no live review means Chrome stopped the worker.
     async current() {
       if (live?.run) return live.run;

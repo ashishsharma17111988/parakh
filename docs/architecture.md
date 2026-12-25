@@ -37,6 +37,7 @@ The whole history goes to the model on every call, which is the assignment's cor
 | --- | --- | --- |
 | `profile` | resume text, skills list | local only |
 | `details` | details and standard answers the person approved | local only, encrypted |
+| `reviews` | the rating card of the last 50 job pages, by address, so reopening one makes no model call | local only, encrypted |
 | `applications` | list of saved reviews | local only |
 | `run` (session storage) | steps and rating of the latest review, without page or resume text | memory only, cleared on browser close and on reset |
 
