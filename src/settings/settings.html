@@ -36,6 +36,14 @@
       </section>
 
       <div id="content" hidden>
+      <div data-page="home">
+        <section id="guide" class="card" aria-labelledby="guide-h" hidden>
+          <h2 id="guide-h">Get started <span class="note"></span></h2>
+          <ol></ol>
+          <button id="guide-hide" type="button" class="link">Hide this guide</button>
+        </section>
+      </div>
+
       <nav class="card menu" data-page="home" aria-label="Settings">
         <a href="#model"><strong>AI model</strong><span id="sum-model" class="note"></span></a>
         <a href="#resume"><strong>Your resume</strong><span id="sum-resume" class="note"></span></a>
@@ -95,7 +103,7 @@
       <section class="card" data-page="security" aria-labelledby="server-h">
         <h2 id="server-h">Review server</h2>
         <p class="note">
-          Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. After you save your resume or LinkedIn text for the first time, or when you press Draft with AI, your profile is sent the same way to draft your details. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
+          Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. The first time you open Your details, or when you press Draft with AI, your profile is sent the same way to draft your details. If you ask for a resume line, what you typed about the skill goes there too. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
         </p>
       </section>
 
@@ -163,7 +171,7 @@
       </section>
       <section class="card" data-page="about">
         <h2>What the toolbar icon means</h2>
-        <p><img src="../icons/icon32.png" width="20" height="20" alt="" class="icon-key" /> Dark green: this looks like a job page.</p>
+        <p><img src="../icons/icon32.png" width="20" height="20" alt="" class="icon-key" /> Dark green: this looks like a job page or a LinkedIn profile.</p>
         <p><img src="../icons/idle32.png" width="20" height="20" alt="" class="icon-key" /> Light green: any other page. Parakh still works if you click it.</p>
       </section>
       <p class="note" data-page="security">The passphrase protects data stored on disk and in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked.</p>

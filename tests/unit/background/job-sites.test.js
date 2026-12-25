@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { JOB_PAGES } from "../../../src/background/job-sites.js";
+import { JOB_PAGES, PROFILE_PAGES } from "../../../src/background/job-sites.js";
 
 // The same checks Chrome's UrlFilter makes, for the fields the list uses.
-function matches(url) {
+function matches(url, pages = JOB_PAGES) {
   const { protocol, hostname, pathname, search } = new URL(url);
-  return JOB_PAGES.some(
+  return pages.some(
     (f) =>
       f.schemes.includes(protocol.slice(0, -1)) &&
       `.${hostname}`.endsWith(f.hostSuffix.startsWith(".") ? f.hostSuffix : `.${f.hostSuffix}`) &&
@@ -35,4 +35,9 @@ test("other pages stay quiet", () => {
     "http://www.linkedin.com/jobs/view/123",
   ])
     assert.ok(!matches(url), url);
+});
+
+test("LinkedIn profiles light the icon, other LinkedIn pages do not", () => {
+  assert.equal(matches("https://www.linkedin.com/in/asha-rao/", PROFILE_PAGES), true);
+  assert.equal(matches("https://www.linkedin.com/feed/", PROFILE_PAGES), false);
 });

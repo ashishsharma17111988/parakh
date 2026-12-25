@@ -5,7 +5,8 @@ import { createAgentServer } from "../ports/agent-server.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { renderBrandBar } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
-import { PROFILE_KEY, normalizeProfile } from "../tools/profile.js";
+import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
+import { PROFILE_KEY, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { DETAILS_KEY, mergeDraft, readDetails, saveDetails } from "../tools/details.js";
 import { modelField } from "../tools/model-choice.js";
@@ -14,6 +15,8 @@ import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
 import { readDetailsForm, renderDetails } from "./details-view.js";
+import { GUIDE_HIDDEN_KEY, guideSteps } from "./guide.js";
+import { renderGuide } from "./guide-view.js";
 import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 import { summaries } from "./summaries.js";
@@ -113,14 +116,35 @@ async function loadNotes() {
 }
 
 async function loadSummaries() {
-  const lines = summaries({
+  const saved = {
     profile: normalizeProfile(await storage.get(PROFILE_KEY)),
-    notes: await listSkillNotes(storage),
     choice: await readModelChoice(storage),
     details: await readDetails(storage),
-  });
+  };
+  const lines = summaries({ ...saved, notes: await listSkillNotes(storage) });
   for (const [page, line] of Object.entries(lines)) say(`sum-${page}`, line);
+
+  const guide = guideSteps({ ...saved, reviewed: (await listApplications(storage)).length > 0 });
+  renderGuide($("guide"), guide);
+  $("guide").hidden = guide.next === -1 || Boolean(await storage.get(GUIDE_HIDDEN_KEY));
 }
+
+$("guide-hide").addEventListener("click", async () => {
+  await storage.set(GUIDE_HIDDEN_KEY, true);
+  $("guide").hidden = true;
+});
+
+// The first visit to Your details drafts them, so nobody has to find the button.
+let drafted = false; // once per page load, so a failed draft is not retried on every visit
+async function draftOnFirstVisit() {
+  if (location.hash !== "#details" || drafted || (await readDetails(storage))) return;
+  if (!hasExperience(normalizeProfile(await storage.get(PROFILE_KEY)))) return;
+  drafted = true;
+  await loadDetails(); // shows where each field comes from before the draft lands
+  await draftDetails();
+}
+
+const backToList = () => (location.hash = ""); // the rows there show what was saved
 
 async function loadDetails() {
   const saved = await readDetails(storage);
@@ -201,7 +225,7 @@ $("model-form").addEventListener(
     if (!result.ok) return;
     await saveModelChoice(storage, result.choice);
     await loadModel();
-    location.hash = ""; // back to the list, where the AI model row shows what was saved
+    backToList();
   }),
 );
 
@@ -232,6 +256,7 @@ function showPage() {
   showPages(document.querySelector("main"), page);
   say("page-title", pageTitle(page));
   window.scrollTo(0, 0);
+  if (!$("content").hidden) guard(draftOnFirstVisit)();
 }
 window.addEventListener("hashchange", showPage);
 
@@ -275,18 +300,8 @@ $("profile-form").addEventListener(
       return say("profile-status", "");
     }
     await storage.set(PROFILE_KEY, result.profile);
-    say("profile-status", "Profile saved on this computer.");
-    // Once, after the first resume or LinkedIn save, the person checks their details.
-    const { resumeText, linkedinText } = result.profile;
-    if (
-      (resumeText || linkedinText) &&
-      ["#resume", "#linkedin"].includes(location.hash) &&
-      !(await readDetails(storage))
-    ) {
-      location.hash = "#details";
-      await loadDetails();
-      await draftDetails();
-    }
+    say("profile-status", "");
+    backToList();
   }),
 );
 
@@ -298,7 +313,8 @@ $("details-form").addEventListener(
     event.preventDefault();
     await saveDetails(storage, readDetailsForm($("details-fields")));
     await loadDetails();
-    say("details-status", "Saved on this computer.");
+    say("details-status", "");
+    backToList();
   }),
 );
 
@@ -337,7 +353,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[SKILL_NOTES_KEY]) guard(loadNotes)();
   if (
     area === "local" &&
-    (changes[PROFILE_KEY] || changes[SKILL_NOTES_KEY] || changes[MODEL_KEY] || changes[DETAILS_KEY])
+    [PROFILE_KEY, SKILL_NOTES_KEY, MODEL_KEY, DETAILS_KEY, APPLICATIONS_KEY, GUIDE_HIDDEN_KEY].some(
+      (key) => changes[key],
+    )
   )
     guard(loadSummaries)();
 });
@@ -349,6 +367,7 @@ async function start() {
   await guard(loadModel)();
   await guard(loadDetails)();
   await guard(loadSummaries)();
+  await guard(draftOnFirstVisit)();
 }
 
 renderBrandBar($("app-bar"), { current: "settings" });

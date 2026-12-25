@@ -40,6 +40,9 @@ export function normalizeProfile(raw) {
   };
 }
 
+// Skills alone say too little to rate a job against.
+export const hasExperience = (profile) => Boolean(profile?.resumeText || profile?.linkedinText);
+
 export async function readProfile(storage) {
   return normalizeProfile(await storage.get(PROFILE_KEY));
 }

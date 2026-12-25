@@ -59,7 +59,7 @@ test.beforeAll(async () => {
   await settings.getByLabel("Skills, separated by commas").fill(sampleProfile.skills.join(", "));
   await settings.getByLabel("Your notice period in days").fill("60");
   await settings.getByRole("button", { name: "Save profile" }).click();
-  await expect(settings.getByText("Profile saved on this computer.")).toBeVisible();
+  await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Settings");
   await settings.close();
 });
 

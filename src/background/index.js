@@ -7,7 +7,7 @@ import { lightUpOn } from "../ports/toolbar-icon.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
 import { createJobPage } from "./job-page.js";
-import { JOB_PAGES } from "./job-sites.js";
+import { JOB_PAGES, PROFILE_PAGES } from "./job-sites.js";
 import { handleMessage } from "./messages.js";
 import { createQuickCheck } from "./quick-check.js";
 import { createReadyCheck } from "./ready-check.js";
@@ -47,7 +47,7 @@ const runs = createRunController({
 const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
 const suggestLine = createSuggestLine({ storage, server, clock });
 
-chrome.runtime.onInstalled.addListener(() => void lightUpOn(chrome, JOB_PAGES));
+chrome.runtime.onInstalled.addListener(() => void lightUpOn(chrome, [...JOB_PAGES, ...PROFILE_PAGES]));
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   handleMessage(message, sender, chrome.runtime.id, { captureLinkedIn, quickCheck, runs, saveJob, suggestLine })

@@ -26,7 +26,11 @@ test("the list says what is saved", () => {
   assert.equal(lines.resume, "3 characters saved");
   assert.equal(lines.preferences, "1 skill");
   assert.equal(lines.notes, "2 notes");
-  assert.equal(summaries({ profile: null, notes: [], choice: null }).resume, "Not saved yet");
+  assert.equal(lines.linkedin, "Not saved. Adding it gives better results");
+  assert.equal(
+    summaries({ profile: null, notes: [], choice: null }).resume,
+    "Not saved. Needed unless you add LinkedIn",
+  );
 });
 
 test("each page is headed by its own name", () => {
