@@ -104,5 +104,18 @@ test("the chosen model is saved encrypted and its key is never shown again", asy
   await expect(page.getByRole("button", { name: "Test connection" })).toBeEnabled();
   expect(sent.model).toMatchObject({ provider: "claude", apiKey: "sk-ant-distinctive" });
   if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/settings-model.png` });
+  // A wrong key or model: the server's reason is shown on the page.
+  const reason = "OpenAI has no model called gpt-wrong for this key. Check Model name in Parakh settings.";
+  await extension.context.unroute("http://127.0.0.1:8000/connection");
+  await extension.context.route("http://127.0.0.1:8000/connection", (route) => {
+    sent = route.request().postDataJSON();
+    return route.fulfill({ status: 502, json: { detail: reason } });
+  });
+  await page.getByLabel("Service", { exact: true }).selectOption("openai");
+  await page.getByLabel("API key").fill("sk-wrong");
+  await page.getByLabel("Model name").fill("gpt-wrong");
+  await page.getByRole("button", { name: "Test connection" }).click();
+  await expect(page.getByText(reason)).toBeVisible();
+  expect(sent.model).toMatchObject({ provider: "openai", model: "gpt-wrong" });
   await page.close();
 });
