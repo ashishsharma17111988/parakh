@@ -157,8 +157,18 @@ test("the vault encrypts what is saved, locks, rejects a wrong passphrase and re
   expect(stored).not.toContain("Terraform");
   expect(stored).toContain('"vault"');
 
+  await expect(page.locator("#app-bar nav")).toBeVisible();
   await page.getByRole("button", { name: "Lock now" }).click();
   await expect(page.getByRole("heading", { name: "Parakh is locked" })).toBeVisible();
+  await expect(page.locator("#app-bar nav")).toBeHidden();
+  // The popup and the tracker hide the menu too, and still lead to settings.
+  for (const url of [extension.popupUrl, extension.settingsUrl.replace("settings/settings", "tracker/tracker")]) {
+    const other = await context.newPage();
+    await other.goto(url);
+    await expect(other.getByRole("link", { name: "Forgot it? Reset in settings" })).toBeVisible();
+    await expect(other.locator("#app-bar nav")).toBeHidden();
+    await other.close();
+  }
   await expect(page.getByText("Hint:")).toHaveCount(0);
   await page.getByRole("button", { name: "Show my hint" }).click();
   await expect(page.getByText("Hint: a horse story")).toBeVisible();
@@ -173,6 +183,10 @@ test("the vault encrypts what is saved, locks, rejects a wrong passphrase and re
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Forgot it? Reset Parakh" }).click();
   await expect(page.getByRole("heading", { name: "Create your passphrase" })).toBeVisible();
+  const fresh = await context.newPage();
+  await fresh.goto(extension.popupUrl);
+  await expect(fresh.getByRole("link", { name: "Create passphrase" })).toBeVisible();
+  await fresh.close();
   const after = JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)));
   expect(after).not.toContain('"profile"');
   expect(after).not.toContain('"vault"');

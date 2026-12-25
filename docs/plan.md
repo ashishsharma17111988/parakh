@@ -88,6 +88,8 @@ First-run setup (added after the owner's first local test): a "Get started" list
 
 Saved reviews and skills: the last rating of a job page is shown again with no model call, with Review again for a fresh one. A missing skill can be added with + (explained on first use, and behind the i button), and a skill that is not in the resume or LinkedIn profile can be removed with ×. The AI review may hint that a missing skill follows from one in the profile, which counts only after +.
 
+Until Parakh is unlocked, no page shows the Tracker, Resume or Settings menu.
+
 ## Python server
 
 Status: done (ADR 0010). The assignment needs Python, so the loop, tools and OpenAI call moved to `server/` and the extension talks to it on this computer.

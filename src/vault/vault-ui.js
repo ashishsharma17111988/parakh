@@ -2,7 +2,7 @@
 // nodes only. The passphrase goes straight to the vault and is cleared from the
 // field afterwards.
 
-import { el } from "../ui/dom.js";
+import { el, withChildren } from "../ui/dom.js";
 
 export function renderUnlockForm({ host, vault, onUnlocked, onReset = null }) {
   const form = el("form", "", { novalidate: "" });
@@ -43,3 +43,17 @@ export function renderUnlockForm({ host, vault, onUnlocked, onReset = null }) {
   }
   input.focus();
 }
+
+const SETTINGS_URL = "../settings/settings.html";
+
+const toSettings = (text, className) => el("a", text, { href: SETTINGS_URL, target: "_blank", class: className });
+
+// With the menu hidden, these are the ways to settings from a locked page.
+export function renderNoPassphrase(host) {
+  host.replaceChildren(
+    el("p", "Create a passphrase in settings to get started."),
+    toSettings("Create passphrase", "button primary"),
+  );
+}
+
+export const resetLink = () => withChildren(el("p"), toSettings("Forgot it? Reset in settings", "link"));

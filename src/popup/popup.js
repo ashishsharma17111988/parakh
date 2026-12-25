@@ -7,10 +7,10 @@ import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { cleanUrl } from "../tools/applications.js";
 import { readProfile } from "../tools/profile.js";
 import { showsSkill } from "../tools/quick-check.js";
-import { renderBrandBar } from "../ui/brand.js";
+import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el } from "../ui/dom.js";
 import { createProtectedStorage } from "../vault/compose.js";
-import { renderUnlockForm } from "../vault/vault-ui.js";
+import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
 import { renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
 
@@ -174,7 +174,8 @@ async function showGate() {
   const gate = $("gate");
   gate.hidden = status === "unlocked";
   $("review").hidden = status !== "unlocked";
-  if (status === "none") gate.replaceChildren(el("p", "Create a passphrase in settings to get started."));
+  showMenu($("app-bar"), status === "unlocked");
+  if (status === "none") renderNoPassphrase(gate);
   if (status === "locked") {
     const host = el("div");
     gate.replaceChildren(
@@ -182,6 +183,7 @@ async function showGate() {
       el("p", "Locks again after 30 minutes without use, or when the browser closes.", { class: "note" }),
     );
     renderUnlockForm({ host, vault, onUnlocked: start });
+    gate.append(resetLink());
   }
   return status === "unlocked";
 }
