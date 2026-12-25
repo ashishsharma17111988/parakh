@@ -71,7 +71,7 @@ class FormRequest(BaseModel):
     profile: dict
     details: dict[str, str] = {}
     answers: dict[str, str] = {}
-    useAi: bool = False  # the person pressed Ask AI
+    useAi: bool = False  # the person pressed Draft with AI
 
 
 class ReviewRequest(BaseModel):

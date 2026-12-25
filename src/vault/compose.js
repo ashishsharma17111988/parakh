@@ -13,6 +13,7 @@ import { PROFILE_KEY } from "../tools/profile.js";
 import { REVIEWS_KEY } from "../tools/saved-reviews.js";
 import { SKILL_NOTES_KEY } from "../tools/skill-notes.js";
 import { createVaultService } from "./vault.js";
+import { SAVED_ANSWERS_KEY } from "../tools/answer-bank.js";
 
 // Everything the user typed or saved, including a model service's key.
 // Earlier builds saved an OpenAI key here. Reset still erases it.
@@ -24,6 +25,7 @@ export const PROTECTED_KEYS = [
   SKILL_NOTES_KEY,
   MODEL_KEY,
   REVIEWS_KEY,
+  SAVED_ANSWERS_KEY,
   OLD_KEY,
 ];
 

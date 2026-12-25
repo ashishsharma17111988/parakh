@@ -11,7 +11,7 @@
     <header id="app-bar"></header>
     <main>
       <div class="pagehead">
-        <a class="back" href="#" data-page="model details resume linkedin preferences notes security about" aria-label="All settings"></a>
+        <a class="back" href="#" data-page="model details answers resume linkedin preferences notes security about" aria-label="All settings"></a>
         <h1 id="page-title">Settings</h1>
         <button id="lock-now" type="button" hidden>Lock now</button>
       </div>
@@ -49,6 +49,7 @@
         <a href="#resume"><strong>Your resume</strong><span id="sum-resume" class="note"></span></a>
         <a href="#linkedin"><strong>LinkedIn profile</strong><span id="sum-linkedin" class="note"></span></a>
         <a href="#details"><strong>Your details</strong><span id="sum-details" class="note"></span></a>
+        <a href="#answers"><strong>Saved answers</strong><span id="sum-answers" class="note"></span></a>
         <a href="#preferences"><strong>Skills and preferences</strong><span id="sum-preferences" class="note"></span></a>
         <a href="#notes"><strong>What you wrote about skills</strong><span id="sum-notes" class="note"></span></a>
         <a href="#security"><strong>Security and privacy</strong><span class="note">Passphrase, where your data goes</span></a>
@@ -89,6 +90,13 @@
         <p class="actions"><button type="submit">Approve and save</button><button id="details-draft" class="secondary" type="button">Refine with AI</button></p>
       </form>
 
+      <form id="answers-form" class="card" data-page="answers" novalidate>
+        <p class="note">What you typed for questions on application forms. Parakh fills these in next time. Passwords, bank and identity numbers are never kept.</p>
+        <p id="answers-empty" class="note">No saved answers yet. One is saved when you press Save on a form.</p>
+        <ul id="answers-list" class="fields"></ul>
+        <p class="actions"><button type="submit">Save answers</button></p>
+      </form>
+
       <details class="card" data-page="security">
         <summary>Change passphrase</summary>
         <form id="change-form" novalidate>
@@ -106,7 +114,7 @@
       <section class="card" data-page="security" aria-labelledby="server-h">
         <h2 id="server-h">Review server</h2>
         <p class="note">
-          Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs, the ratings of job pages you reviewed and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. When you save a changed resume or LinkedIn profile, it is sent the same way to pick out your skills. The first time you open Your details, your profile is sent the same way to draft your details, and when you press Refine with AI, your profile and the standard answers on screen are sent. If you ask for a resume line, what you typed about the skill goes there too. When you press Fill on an application form, the form's questions, your profile and your saved details go to that server to work out what to type, and on to the model only if you then press Ask AI. What is already typed in the form is not sent. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
+          Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs, the ratings of job pages you reviewed and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. When you save a changed resume or LinkedIn profile, it is sent the same way to pick out your skills. The first time you open Your details, your profile is sent the same way to draft your details, and when you press Refine with AI, your profile and the standard answers on screen are sent. If you ask for a resume line, what you typed about the skill goes there too. When you press Fill on an application form, the form's questions, your profile and your saved details go to that server to work out what to type, and on to the model only if you then press a Draft with AI button. Answers you save on a form stay here, encrypted, and go with them; salary, visa and notice period answers never reach the model. What is already typed in the form is not sent. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
         </p>
       </section>
 

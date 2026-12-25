@@ -15,8 +15,14 @@ export function readFormFields() {
       .split(/\s+/)
       .map((id) => document.getElementById(id)?.textContent ?? "")
       .join(" ");
+  // A label wrapped round a dropdown holds its options too. They are not the question.
+  const labelText = (label) => {
+    const copy = label?.cloneNode(true);
+    for (const inner of copy?.querySelectorAll("select, textarea") ?? []) inner.remove();
+    return copy?.textContent;
+  };
   const ownLabel = (element) =>
-    clean(element.labels?.[0]?.textContent) ||
+    clean(labelText(element.labels?.[0])) ||
     clean(element.getAttribute("aria-label")) ||
     clean(byIds(element.getAttribute("aria-labelledby"))) ||
     clean(element.placeholder) ||
@@ -60,7 +66,7 @@ export function readFormFields() {
       type,
       // An option with no value is the "Choose one" line.
       options: isSelect ? [...element.options].filter((o) => o.value).map((o) => clean(o.textContent)) : [],
-      required: element.required,
+      required: element.required || element.getAttribute("aria-required") === "true",
       filled: type === "checkbox" ? element.checked : element.value !== "",
     });
   }

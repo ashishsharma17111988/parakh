@@ -21,13 +21,13 @@ export async function openFillCache(session, { basis, url }) {
 
   return {
     // Splits the fields into those already answered (or given up on) and the rest.
-    split(fields) {
+    split(fields, isSaved = () => false) {
       const plan = [];
       const left = [];
       const rest = [];
       for (const field of fields) {
         const key = keyOf(field, url);
-        if (!(key in items)) rest.push(field);
+        if (!(key in items) || isSaved(field)) rest.push(field);
         else if (items[key]) plan.push({ id: field.id, ...items[key] });
         else left.push(field.id);
       }

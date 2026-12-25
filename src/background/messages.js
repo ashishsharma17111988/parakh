@@ -20,11 +20,20 @@ export const ACTIONS = Object.freeze({
 const allowedList = Object.values(ACTIONS).join(", ");
 const fail = (error) => ({ ok: false, error });
 
-async function formStep(fillForm, step, tabId) {
+// [{ id, label, value }] from the panel on the page, so checked before use.
+const isAnswers = (list, keys) =>
+  Array.isArray(list) &&
+  list.length > 0 &&
+  list.length <= 100 &&
+  list.every((item) => keys.every((key) => typeof item?.[key] === "string"));
+
+async function formStep(fillForm, { step, answers }, tabId) {
   if (step === "detect") return fillForm.detect();
   if (step === "dismiss") return fillForm.dismiss(tabId);
-  if (step !== "fill" && step !== "ask") return fail("A form message needs a step: detect, fill, ask or dismiss.");
-  const { ok, error } = await fillForm.start(tabId, { useAi: step === "ask" });
+  if (step === "draft" && isAnswers(answers, ["id", "label"])) return fillForm.draft(tabId, answers);
+  if (step === "save" && isAnswers(answers, ["id", "label", "value"])) return fillForm.save(tabId, answers);
+  if (step !== "fill") return fail("A form message needs a step: detect, fill, draft, save or dismiss.");
+  const { ok, error } = await fillForm.start(tabId);
   return ok ? { ok } : { ok, error };
 }
 
@@ -68,11 +77,7 @@ async function route(message, sender, selfId, deps) {
       return setSkill({ skill: message.skill, have: message.have });
     case ACTIONS.FORM:
       // From the button on a page it is that tab. Parakh's own pages mean the one in front.
-      return formStep(
-        fillForm,
-        message.step,
-        sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id,
-      );
+      return formStep(fillForm, message, sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id);
     default:
       return fail(`Unknown action "${String(message.action).slice(0, 20)}". Allowed actions: ${allowedList}.`);
   }
