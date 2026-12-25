@@ -5,6 +5,8 @@
 import { RUN_KEY } from "../agent/run-view.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { cleanUrl } from "../tools/applications.js";
+import { readProfile } from "../tools/profile.js";
+import { showsSkill } from "../tools/quick-check.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el } from "../ui/dom.js";
 import { createProtectedStorage } from "../vault/compose.js";
@@ -12,7 +14,7 @@ import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-
 import { renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
 
-const { vault } = createProtectedStorage(chrome);
+const { vault, storage } = createProtectedStorage(chrome);
 const $ = (id) => document.getElementById(id);
 
 async function send(message) {
@@ -27,6 +29,14 @@ function say(text) {
 }
 
 let tabUrl = ""; // the page Parakh was opened on
+let mySkills = new Set(); // in lower case
+let myText = ""; // resume and LinkedIn, to tell which skills came from them
+const removedSkills = new Set(); // taken off with ×, so the card offers + again
+let pendingSkill = null; // waiting for the first-time confirmation
+let plusExplained = false;
+let whyOpen = false;
+const PLUS_EXPLAINED_KEY = "plusExplained"; // a plain yes or no, nothing personal
+let onScreen = {}; // the run and the quick check now shown, to redraw after +
 let onProfile = false; // a profile page offers to save it, not to review it
 let shownId = null; // the run on screen, so a new one resets the job buttons
 
@@ -73,8 +83,73 @@ function offerReview({ rated }) {
   $("again").hidden = pasting || !rated;
 }
 
+async function loadSkills() {
+  const profile = await readProfile(storage);
+  mySkills = new Set((profile?.skills ?? []).map((skill) => skill.toLowerCase()));
+  myText = `${profile?.resumeText ?? ""}\n${profile?.linkedinText ?? ""}`;
+  plusExplained = Boolean(await storage.get(PLUS_EXPLAINED_KEY));
+}
+
+function redraw() {
+  if (onScreen.quick) renderQuick($("quick"), onScreen.quick, reviewWithAi, skillActions);
+  else if (onScreen.run) renderCard($("card"), onScreen.run, skillActions);
+}
+
+async function changeSkill(skill, adding) {
+  const reply = await send({ action: "set_skill", skill, have: adding });
+  if (!reply.ok) return say(reply.error);
+  const name = skill.toLowerCase();
+  if (adding) mySkills.add(name);
+  else mySkills.delete(name);
+  if (adding) removedSkills.delete(name);
+  else removedSkills.add(name);
+  redraw();
+}
+
+// What the cards need for the skill buttons.
+const skillActions = {
+  has: (skill) => mySkills.has(skill.toLowerCase()),
+  removed: (skill) => removedSkills.has(skill.toLowerCase()),
+  // Only a skill that is not in the resume or LinkedIn can be taken off here.
+  removable: (skill) => mySkills.has(skill.toLowerCase()) && !showsSkill(myText, skill),
+  remove: (skill) => changeSkill(skill, false),
+  add(skill) {
+    if (plusExplained) return changeSkill(skill, true);
+    pendingSkill = skill;
+    redraw();
+  },
+  pending: () => pendingSkill,
+  async confirm() {
+    const skill = pendingSkill;
+    pendingSkill = null;
+    plusExplained = true;
+    await storage.set(PLUS_EXPLAINED_KEY, true);
+    await changeSkill(skill, true);
+  },
+  cancel() {
+    pendingSkill = null;
+    redraw();
+  },
+  whyOpen: () => whyOpen,
+  toggleWhy() {
+    whyOpen = !whyOpen;
+    redraw();
+  },
+};
+
+function showSaved(run) {
+  $("saved").hidden = !run?.savedAt || run.status !== "done";
+  if ($("saved").hidden) return;
+  const when = new Date(run.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  $("saved-when").textContent = `Saved review · ${when} · no AI call`;
+  $("saved-changed").hidden = !run.profileChanged;
+}
+
+const forThisPage = (run) => Boolean(run?.card.job?.url) && cleanUrl(run.card.job.url) === cleanUrl(tabUrl);
+
 function draw(run) {
   if (onProfile) return;
+  onScreen = { run };
   $("quick").hidden = true; // the AI review takes over from the free check
   showActions(run);
   showImprove(run);
@@ -86,10 +161,11 @@ function draw(run) {
     if ($("status").textContent !== statusText(run)) say(statusText(run));
     // The card says it is finished, so the line is only for screen readers.
     $("status").classList.toggle("sr-only", run.status === "done");
-    renderCard($("card"), run);
+    renderCard($("card"), run, skillActions);
   }
-  const url = run?.card.job?.url;
-  offerReview({ rated: Boolean(url) && !$("card").hidden && cleanUrl(url) === cleanUrl(tabUrl) });
+  showSaved(run);
+  offerReview({ rated: forThisPage(run) && !$("card").hidden });
+  if (run?.savedAt) $("again").hidden = true; // the saved line has its own
 }
 
 // Shows the passphrase screen when needed. Returns true once Parakh is unlocked.
@@ -151,11 +227,14 @@ $("start-form").addEventListener("submit", async (event) => {
   if (!reply.ok) return;
   for (const id of ["card", "job-actions", "improve"]) $(id).hidden = true;
   say("");
-  renderQuick($("quick"), reply.data, reviewWithAi);
+  onScreen = { quick: reply.data };
+  $("saved").hidden = true;
+  renderQuick($("quick"), reply.data, reviewWithAi, skillActions);
   $("quick").hidden = false;
   offerReview({ rated: false });
 });
 
+$("saved-again").addEventListener("click", () => reviewWithAi($("saved-again")));
 $("again").addEventListener("click", () => $("start-form").requestSubmit());
 $("cancel").addEventListener("click", () => send({ action: "cancel_run" }));
 
@@ -193,9 +272,17 @@ async function start() {
   $("linkedin").hidden = !onProfile;
   $("start-form").hidden = onProfile;
   if (onProfile) return;
+  await loadSkills();
   const reply = await send({ action: "get_run" });
-  if (!reply.ok) say(reply.error);
-  else if (!updated) draw(reply.data.run);
+  if (!reply.ok) return say(reply.error);
+  const { run } = reply.data;
+  // A page rated before shows that rating again, which costs no model call.
+  // A saved one is looked up again, in case the profile has changed since.
+  if (run?.status !== "running" && (run?.savedAt || !forThisPage(run))) {
+    const saved = await send({ action: "open_saved", url: tabUrl });
+    if (saved.data?.found) return draw((await send({ action: "get_run" })).data.run);
+  }
+  if (!updated) draw(run);
 }
 
 renderBrandBar($("app-bar"), { popup: true });

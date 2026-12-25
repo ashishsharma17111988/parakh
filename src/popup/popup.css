@@ -144,3 +144,56 @@ summary {
   border-color: color-mix(in srgb, var(--brand-fill) 45%, transparent);
   color: var(--brand);
 }
+.saved-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 0.8rem;
+}
+.plus {
+  min-height: 0;
+  margin-left: 0.35rem;
+  padding: 0 0.4rem;
+  border-color: currentcolor;
+  border-radius: 999px;
+  box-shadow: none;
+  color: inherit;
+  line-height: 1.3;
+}
+.info {
+  min-height: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.4rem;
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  font:
+    italic 700 0.75rem/1 Georgia,
+    serif;
+  text-transform: none;
+  vertical-align: middle;
+}
+.info[aria-expanded="true"] {
+  border-color: var(--fair);
+  color: var(--fair);
+}
+.why {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+  border-radius: 10px;
+  font-size: 0.85rem;
+}
+.why p {
+  margin: 0.3rem 0;
+}
+.why-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.why-buttons button {
+  width: auto;
+}
