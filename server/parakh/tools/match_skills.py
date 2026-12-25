@@ -5,6 +5,7 @@ the verified skills are compared with the profile."""
 import math
 
 from .profile import NO_PROFILE_ERROR
+from .related import sources_of
 from .result import fail, ok
 from .skills import canonical_skill, searchable_forms, skill_forms
 from .text import contains_term, text_norm, verify_evidence
@@ -77,6 +78,14 @@ def _found_in_profile(skill, profile, resume_norm):
     return None
 
 
+def _hint(item, profile, resume_norm):
+    """What in the profile suggests the person has a skill they did not name."""
+    for source in [item.get("relatedTo", "").strip(), *sources_of(item["skill"])]:
+        if source and _found_in_profile(source, profile, resume_norm):
+            return source
+    return None
+
+
 def _classify(item, page_text, profile, resume_norm):
     base = {
         "skill": canonical_skill(item["skill"])[1],
@@ -95,8 +104,7 @@ def _classify(item, page_text, profile, resume_norm):
     if via:
         return {**base, "status": "matched", "via": via}
     # A hint for the person to confirm. It never counts towards the score.
-    related = item.get("relatedTo", "").strip()
-    if related and _found_in_profile(related, profile, resume_norm):
+    if related := _hint(item, profile, resume_norm):
         return {**base, "status": "missing", "relatedTo": related}
     return {**base, "status": "missing"}
 
