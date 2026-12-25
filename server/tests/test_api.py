@@ -109,3 +109,23 @@ def test_a_suggestion_is_answered_directly_and_a_bad_draft_explains_itself():
         failed = http.post("/suggestions", json=body, headers=EXTENSION)
         assert failed.status_code == 502 and "did not return" in failed.json()["detail"]
         assert http.post("/suggestions", json={**body, "done": "x"}).status_code == 422
+
+
+def test_details_takes_the_answers_on_screen_and_says_why_it_cannot():
+    llm = ScriptedLlm(
+        [
+            call_tool("get_my_profile", {}),
+            call_tool(
+                "save_answer",
+                {"question": "Tell us about yourself", "answer": "I am a backend engineer who builds services."},
+            ),
+            {"role": "assistant", "content": "Done."},
+        ]
+    )
+    body = {"profile": SAMPLE_PROFILE, "answers": {"Tell us about yourself": "I build services."}}
+    with client(lambda choice=None: llm) as http:
+        drafted = http.post("/details", json=body, headers=EXTENSION)
+        assert "backend engineer" in drafted.json()["answers"]["Tell us about yourself"]
+        assert "I build services." in llm.calls[0][1]["content"]
+        failed = http.post("/details", json={"profile": {}}, headers=EXTENSION)
+        assert failed.status_code == 502 and "resume" in failed.json()["detail"]
