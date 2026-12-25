@@ -15,7 +15,6 @@ PARAMETERS = {
     "properties": {
         "roles": {
             "type": "array",
-            "minItems": 1,
             "maxItems": 30,
             "description": "Every job in the resume, with start and end months.",
             "items": {
@@ -50,6 +49,9 @@ def _label(index):
 
 
 def calculate_experience(roles, now):
+    if not roles:
+        # Not a mistake: the resume has nothing to add up, so experience stays unknown.
+        return ok({"years": None, "months": 0, "ranges": [], "note": "No dated jobs, so experience is unknown."})
     now_index = now.year * 12 + now.month - 1
     ranges = []
     for position, role in enumerate(roles, 1):
@@ -87,14 +89,15 @@ def calculate_experience(roles, now):
 def calculate_experience_tool(now, state):
     def run(arguments):
         result = calculate_experience(arguments["roles"], now())
-        if result["ok"]:
+        if result["ok"] and result["data"]["years"] is not None:
             state.experience_years = result["data"]["years"]
         return result
 
     return (
         "calculate_experience",
         "Work out total years of professional experience from the roles in the resume. Overlapping roles count once. "
-        "Read the roles and dates from get_my_profile, then pass every role here.",
+        "Read the roles and dates from get_my_profile, then pass every role here. "
+        "Skip this tool if the profile has no dated jobs.",
         PARAMETERS,
         run,
     )
