@@ -1,10 +1,11 @@
-// Fills the application form in one tab when the person asks. AI is used only
-// when they press Ask AI, since it costs money. It reads the
-// questions, lets the server plan the answers, types them in and says what is
-// left. Nothing here clicks or submits (ADR 0005). Tabs that got the button are
+// Fills the application form in one tab when the person asks. It reads the
+// questions, lets the server plan the answers, types them in and offers the rest
+// on the page: the person types them, or presses Draft with AI, which alone
+// costs money. What they save is used on later forms. Nothing here clicks or submits (ADR 0005). Tabs that got the button are
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
 
+import { answersFor, cleanQuestion, neverSave, readSaved, rememberAnswers } from "../tools/answer-bank.js";
 import { readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
 import { modelField } from "../tools/model-choice.js";
@@ -19,6 +20,10 @@ export const looksLikeApplication = (fields) =>
   fields.length >= 3 && fields.some(({ type, label }) => type === "file" || /name|e-?mail|phone|resume/i.test(label));
 
 const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
+// Ticking a box is consent, a file is theirs to attach, and a secret is never asked for here.
+const answerable = ({ type, label }) => type !== "checkbox" && type !== "file" && !neverSave(label);
+// The panel sends ids back. The label must still match, or the page has changed.
+const stillThere = (fields, asked) => fields.find(({ id, label }) => id === asked.id && label === asked.label);
 
 // page holds the three functions that run inside the web page.
 export function createFillForm({ chromeApi, page, storage, session, server, keepAlive }) {
@@ -44,11 +49,19 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
       answers: saved?.answers ?? {},
     };
     const { url = "" } = await chromeApi.tabs.get(tabId);
+    const typed = answersFor(await readSaved(storage), url);
+    const questions = new Set(Object.keys(typed).map((question) => question.toLowerCase()));
     const cache = await openFillCache(session, { basis: about, url });
-    const known = cache.split(fields);
+    const known = cache.split(fields, ({ label }) => questions.has(cleanQuestion(label).toLowerCase()));
     if (known.rest.length === 0) return { plan: known.plan, left: known.left, askable: [], note: null };
 
-    const reply = await server.fillForm({ fields: known.rest, ...about, useAi, ...(await modelField(storage)) });
+    const reply = await server.fillForm({
+      fields: known.rest,
+      ...about,
+      answers: { ...about.answers, ...typed },
+      useAi,
+      ...(await modelField(storage)),
+    });
     await cache.keep(known.rest, reply.asked ?? [], reply.plan);
     return {
       plan: [...known.plan, ...reply.plan],
@@ -58,32 +71,58 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
     };
   }
 
-  async function fill(tabId, profile, useAi) {
+  const readFields = async (tabId) => (await inject(tabId, page.readFields)) ?? [];
+  const typeIn = async (tabId, plan) => (await inject(tabId, page.fillFields, [plan])) ?? { filled: [], failed: [] };
+
+  async function fill(tabId, profile) {
     const stopKeepAlive = keepAlive();
     try {
-      const fields = (await inject(tabId, page.readFields)) ?? [];
+      const fields = await readFields(tabId);
       const empty = fields.filter((field) => !field.filled);
       if (empty.length === 0) {
-        await show(tabId, { mode: "done", filled: 0, note: "There is nothing empty to fill on this page." });
+        await show(tabId, { mode: "done", note: "There is nothing empty to fill on this page." });
         return;
       }
-      const { plan, left, askable, note } = await planFor(tabId, empty, profile, useAi);
-      const { filled, failed } = (await inject(tabId, page.fillFields, [plan])) ?? { filled: [], failed: [] };
+      const { plan, left, askable, note } = await planFor(tabId, empty, profile, false);
+      const { filled, failed } = await typeIn(tabId, plan);
       const values = plan
         .filter((item) => filled.includes(item.id))
         .map((item) => ({ label: labelsOf(fields, [item.id])[0], value: item.value, ai: item.by !== "code" }));
+      const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id));
       await show(tabId, {
         mode: "done",
-        filled: filled.length,
         values,
-        left: labelsOf(fields, [...left.filter((id) => !askable.includes(id)), ...failed]),
-        ask: askable.length,
+        open: open.filter(answerable).map(({ id, label, type, options, required }) => ({
+          id,
+          label,
+          type,
+          options,
+          required,
+          draft: askable.includes(id),
+        })),
+        left: open.filter((field) => !answerable(field)).map((field) => field.label),
         note,
       });
     } catch (error) {
       await show(tabId, { mode: "error", note: error.message }).catch(() => {});
     } finally {
       stopKeepAlive();
+    }
+  }
+
+  // Runs one thing at a time in a tab, so a double press does it once.
+  async function alone(tabId, work) {
+    if (busy.has(tabId)) return fail("Parakh is still working on this page.");
+    busy.add(tabId);
+    const stopKeepAlive = keepAlive();
+    try {
+      return await work();
+    } catch (error) {
+      if (error.code === "vault_locked") throw error;
+      return fail(error.message);
+    } finally {
+      stopKeepAlive();
+      busy.delete(tabId);
     }
   }
 
@@ -99,7 +138,7 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
 
     // Answers as soon as the page says it is filling, so the popup can close.
     // `done` settles when the filling ends.
-    async start(tabId, { useAi = false } = {}) {
+    async start(tabId) {
       const target = tabId ?? (await activeTab());
       if (busy.has(target)) return fail("Parakh is already filling this page.");
       busy.add(target); // taken before the first await, so a double click fills once
@@ -111,7 +150,7 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
           throw new Error(NO_ACCESS);
         });
         await remember(target);
-        done = fill(target, profile, useAi).finally(() => busy.delete(target));
+        done = fill(target, profile).finally(() => busy.delete(target));
         return { ok: true, done };
       } catch (error) {
         if (error.code === "vault_locked") throw error;
@@ -119,6 +158,40 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
       } finally {
         if (!done) busy.delete(target);
       }
+    },
+
+    // Writes long answers into the panel, not the page. The person reads them first.
+    async draft(tabId, asked) {
+      const target = tabId ?? (await activeTab());
+      return alone(target, async () => {
+        const fields = await readFields(target);
+        const wanted = asked
+          .map((one) => stillThere(fields, one))
+          .filter((field) => field?.type === "textarea" || field?.type === "text");
+        if (wanted.length === 0) return fail("The page has changed. Press Fill this page again.");
+        const { plan, note } = await planFor(target, wanted, await readProfile(storage), true);
+        if (plan.length === 0) return fail(note ?? "AI could not write this from your profile. Type your own answer.");
+        return { ok: true, drafts: plan.map(({ id, value }) => ({ id, value })) };
+      });
+    },
+
+    // Types what the person wrote into the page and keeps it for later forms.
+    async save(tabId, answers) {
+      const target = tabId ?? (await activeTab());
+      return alone(target, async () => {
+        const fields = await readFields(target);
+        const entries = answers
+          .map((answer) => ({ ...stillThere(fields, answer), value: answer.value }))
+          .filter((entry) => entry.id && answerable(entry));
+        if (entries.length === 0) return fail("The page has changed. Press Fill this page again.");
+        const { url = "" } = await chromeApi.tabs.get(target);
+        await rememberAnswers(storage, entries, url);
+        const { filled } = await typeIn(
+          target,
+          entries.map(({ id, value }) => ({ id, value })),
+        );
+        return { ok: true, filled };
+      });
     },
 
     async dismiss(tabId) {

@@ -100,14 +100,14 @@ def test_the_notice_period_is_converted_only_when_it_comes_out_whole(question, e
     assert typed(result).get("n") == expected
 
 
-def test_the_model_writes_only_long_answers_and_code_checks_them():
+def test_the_model_writes_only_text_answers_and_code_checks_them():
     fields = [
         field("a", "Full name"),
         field("b", "Years of experience", "select", ["0 to 2 years", "6 or more years"]),
         field("c", "Why this company?", "textarea"),
         field("d", "What did you build?", "textarea"),
         field("e", "Do you need visa sponsorship?", "textarea"),
-        field("f", "Current job title"),
+        field("f", "Current job title", "number"),
     ]
     result, llm = fill(
         fields,
@@ -145,7 +145,9 @@ def test_the_model_writes_only_long_answers_and_code_checks_them():
 
 
 def test_no_model_is_called_until_the_person_asks():
-    result, _ = fill([field("a", "Why us?", "textarea"), field("b", "Notes")], make_llm=no_model, use_ai=False)
+    result, _ = fill(
+        [field("a", "Why us?", "textarea"), field("b", "Notes", "number")], make_llm=no_model, use_ai=False
+    )
     assert result["askable"] == ["a"] and result["left"] == ["a", "b"] and result["asked"] == []
 
 
@@ -221,3 +223,31 @@ def test_a_saved_answer_picks_only_the_option_that_reads_the_same(options, expec
     question = "Do you need visa sponsorship?"
     result, _ = fill([field("a", question, "radio", options)], make_llm=no_model, answers={question: "No"})
     assert [item["value"] for item in result["plan"]] == ([expected] if expected else [])
+
+
+def test_an_answer_saved_under_another_wording_is_used():
+    result, _ = fill(
+        [field("a", "Expected CTC *"), field("b", "Will you require visa sponsorship?", "radio", ["Yes", "No"])],
+        make_llm=no_model,
+        answers={"Expected salary": "24 LPA", "Do you need visa sponsorship": "No"},
+    )
+    assert typed(result) == {"a": "24 LPA", "b": "No"}
+
+
+def test_the_model_never_reads_a_saved_salary():
+    answers = {"Expected salary": "24 LPA", "Hobbies": "Chess and long walks."}
+    _, llm = fill(
+        [field("c", "Why this company?", "textarea")],
+        call_tool("get_saved_answers", {}),
+        answers=answers,
+    )
+    read = llm.calls[1][-1]["content"]
+    assert "Chess" in read and "24 LPA" not in read
+
+
+def test_a_short_text_box_gets_a_short_fact():
+    result, _ = fill(
+        [field("a", "Current job title"), field("b", "Expected salary")],
+        call_tool("fill_application_form", {"answers": [{"id": "a", "value": "Engineer"}]}),
+    )
+    assert typed(result) == {"a": "Engineer"} and result["left"] == ["b"]

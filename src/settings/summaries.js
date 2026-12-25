@@ -11,7 +11,7 @@ function saved(text, other, otherStep) {
   return other ? "Not saved. Adding it gives better results" : `Not saved. Needed unless you ${otherStep}`;
 }
 
-export function summaries({ profile, notes, choice, details }) {
+export function summaries({ profile, notes, choice, details, saved: answers = [] }) {
   const { resumeText, linkedinText, skills, preferences } = profile ?? EMPTY; // null until something is saved
   return {
     model: choice ? [SERVICES[choice.provider].label, choice.model].filter(Boolean).join(", ") : "Not chosen yet",
@@ -27,5 +27,6 @@ export function summaries({ profile, notes, choice, details }) {
         .filter(Boolean)
         .join(", ") || "Not set yet",
     notes: notes.length ? count(notes.length, "note") : "Nothing yet",
+    answers: answers.length ? count(answers.length, "answer") : "Nothing yet",
   };
 }

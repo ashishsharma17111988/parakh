@@ -18,13 +18,14 @@ async function open(page) {
 
 test("reads the questions of a form and none of what is typed in it", async ({ page }) => {
   const { fields } = await open(page);
-  expect(fields.map((field) => [field.label.replace(/ (Choose one).*/, ""), field.type])).toEqual([
+  expect(fields.map((field) => [field.label, field.type])).toEqual([
     ["Full name", "text"],
     ["Email", "email"],
     ["Phone", "tel"],
     ["Notice period (months)", "number"],
     ["Total experience", "select"],
     ["Do you need visa sponsorship?", "radio"],
+    ["Highest qualification", "text"],
     ["Why should we hire you?", "textarea"],
     ["Expected salary", "text"],
     ["Resume", "file"],
