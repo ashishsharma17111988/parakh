@@ -10,7 +10,9 @@ MAX_STEPS = 8
 MAX_TOOL_CALLS_PER_STEP = 8
 
 
-async def run_agent(*, llm, registry, system, user_request, on_step=lambda event: None, max_steps=MAX_STEPS):
+async def run_agent(
+    *, llm, registry, system, user_request, on_step=lambda event: None, max_steps=MAX_STEPS, finished=lambda: False
+):
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user_request}]
     tools = registry.descriptors()
 
@@ -47,6 +49,10 @@ async def run_agent(*, llm, registry, system, user_request, on_step=lambda event
 
             messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(result)})
             on_step({"type": "tool_result", "step": step, "id": call_id, "name": name, "result": result})
+
+        # A tool has all that was wanted, so no further call is made for a closing remark.
+        if finished():
+            return {"status": "done", "answer": "", "messages": messages}
 
     on_step({"type": "step_limit", "maxSteps": max_steps})
     return {"status": "step_limit", "messages": messages}

@@ -4,6 +4,7 @@ import { MAX_REVIEWS, REVIEWS_KEY, findReview, saveReview, stampOf } from "../..
 import { createOpenSaved } from "../../../src/background/open-saved.js";
 import { createSetSkill } from "../../../src/background/set-skill.js";
 import { showsSkill } from "../../../src/tools/quick-check.js";
+import { addSkills, experienceText } from "../../../src/tools/profile.js";
 import { memoryStorage, sampleProfile } from "../../helpers/memory-storage.js";
 
 const run = (url, id = "a") => ({
@@ -64,4 +65,12 @@ test("+ adds a skill once, × takes it off, and what is not a name is refused", 
 test("the resume is checked for a skill under every name", () => {
   assert.equal(showsSkill("Ran K8s clusters.", "Kubernetes"), true);
   assert.equal(showsSkill("Wrote JavaScript.", "Java"), false);
+});
+
+test("several skills are added at once without repeats", async () => {
+  const storage = memoryStorage({ profile: { skills: ["SQL"] } });
+  await addSkills(storage, ["sql", "RAG", "rag", " AWS "]);
+  assert.deepEqual(storage.data.profile.skills, ["SQL", "RAG", "AWS"]);
+  assert.equal(experienceText({ resumeText: "a", linkedinText: "b" }), "a\nb");
+  assert.equal(experienceText(null), "");
 });

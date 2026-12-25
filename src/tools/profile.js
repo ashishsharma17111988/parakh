@@ -47,13 +47,19 @@ export async function readProfile(storage) {
   return normalizeProfile(await storage.get(PROFILE_KEY));
 }
 
-export async function addSkill(storage, skill) {
+export async function addSkills(storage, names) {
   await storage.update(PROFILE_KEY, (current) => {
     const skills = clean(current?.skills);
-    const known = skills.some((own) => own.toLowerCase() === skill.toLowerCase());
-    return { ...(current ?? {}), skills: known ? skills : [...skills, skill] };
+    const known = new Set(skills.map((own) => own.toLowerCase()));
+    for (const name of clean(names)) {
+      if (!known.has(name.toLowerCase())) skills.push(name);
+      known.add(name.toLowerCase());
+    }
+    return { ...(current ?? {}), skills };
   });
 }
+
+export const addSkill = (storage, skill) => addSkills(storage, [skill]);
 
 export async function removeSkill(storage, skill) {
   await storage.update(PROFILE_KEY, (current) => ({
@@ -61,3 +67,6 @@ export async function removeSkill(storage, skill) {
     skills: clean(current?.skills).filter((own) => own.toLowerCase() !== skill.toLowerCase()),
   }));
 }
+
+// The text skills are picked from. A change here is what calls for another look.
+export const experienceText = (profile) => `${profile?.resumeText ?? ""}\n${profile?.linkedinText ?? ""}`.trim();

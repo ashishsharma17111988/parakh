@@ -40,6 +40,7 @@ test.beforeAll(async () => {
         },
       });
     }
+    if (request.url().endsWith("/skills")) return route.fulfill({ json: { skills: [] } });
     if (request.method() === "POST") sent.push(request.postDataJSON());
     if (request.method() === "DELETE") cancelled += 1;
     const json = request.method() === "GET" ? answer() : { id: "example" };
@@ -56,7 +57,8 @@ test.beforeAll(async () => {
   await settings.goto(`${extension.settingsUrl}#resume`);
   await settings.getByLabel(/Resume text/).fill(sampleProfile.resumeText);
   await settings.goto(`${extension.settingsUrl}#preferences`);
-  await settings.getByLabel("Skills, separated by commas").fill(sampleProfile.skills.join(", "));
+  await settings.getByLabel("Add a skill").fill(sampleProfile.skills.join(", "));
+  await settings.getByLabel("Add a skill").press("Enter");
   await settings.getByLabel("Your notice period in days").fill("60");
   await settings.getByRole("button", { name: "Save profile" }).click();
   await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Settings");

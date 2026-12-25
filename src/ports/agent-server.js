@@ -40,6 +40,7 @@ export function createAgentServer({ baseUrl = SERVER_URL, fetchFn = globalThis.f
   return {
     suggest: (body) => call("/suggestions", { method: "POST", body, timeoutMs: DRAFT_TIMEOUT_MS }),
     draftDetails: (body) => call("/details", { method: "POST", body, timeoutMs: CHECK_TIMEOUT_MS }),
+    findSkills: (body) => call("/skills", { method: "POST", body, timeoutMs: CHECK_TIMEOUT_MS }),
     testConnection: (body) => call("/connection", { method: "POST", body, timeoutMs: CHECK_TIMEOUT_MS }),
     add: (review) => call("/reviews", { method: "POST", body: review }),
     get: (id) => call(`/reviews/${encodeURIComponent(id)}`),
