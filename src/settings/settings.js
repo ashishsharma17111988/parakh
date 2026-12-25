@@ -191,7 +191,7 @@ $("model-form").addEventListener(
     if (!result.ok) return;
     await saveModelChoice(storage, result.choice);
     await loadModel();
-    say("model-status", result.choice ? "Saved. The next review uses it." : "Saved. No service is chosen.");
+    location.hash = ""; // back to the list, where the AI model row shows what was saved
   }),
 );
 

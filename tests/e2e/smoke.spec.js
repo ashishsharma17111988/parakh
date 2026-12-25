@@ -80,7 +80,8 @@ test("the chosen model is saved encrypted and its key is never shown again", asy
   await expect(page.getByText("Sign in at platform.claude.com")).toBeVisible();
   await page.getByLabel("API key").fill("sk-ant-distinctive");
   await page.getByRole("button", { name: "Save model" }).click();
-  await expect(page.getByText("Saved. The next review uses it.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /AI model Claude/ })).toBeVisible();
+  await page.getByRole("link", { name: /AI model/ }).click();
   await expect(page.getByLabel("API key")).toHaveValue("");
   const [worker] = extension.context.serviceWorkers();
   expect(JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)))).not.toContain(
