@@ -2,7 +2,7 @@
 // the record in session storage lets a reopened popup show the steps so far.
 // The popup draws from that record, so this file never talks to the popup.
 
-import { RUN_KEY, applyEvent, finishRun, newRun } from "../agent/run-view.js";
+import { RUN_KEY, TRACE_KEY, applyEvent, finishRun, newRun, withRun } from "../agent/run-view.js";
 
 const INTERRUPTED = "Chrome stopped the review before it finished. Start it again.";
 const fail = (error) => ({ ok: false, error });
@@ -20,6 +20,8 @@ export function createRunController({ store, checkReady, jobPage, runReview, clo
     return store.set(RUN_KEY, run);
   }
 
+  const keepForTrace = async (run) => store.set(TRACE_KEY, withRun((await store.get(TRACE_KEY)) ?? [], run));
+
   // Resolves to the final record, or null when the review was already over.
   async function finish(review, outcome) {
     if (live !== review) return null;
@@ -27,6 +29,7 @@ export function createRunController({ store, checkReady, jobPage, runReview, clo
     const written = publish(review, run);
     live = null;
     await written;
+    await keepForTrace(run);
     return run;
   }
 
@@ -93,6 +96,7 @@ export function createRunController({ store, checkReady, jobPage, runReview, clo
       if (run?.status !== "running" || live) return run;
       const stopped = finishRun(run, { status: "error", error: INTERRUPTED });
       await store.set(RUN_KEY, stopped);
+      await keepForTrace(stopped);
       return stopped;
     },
   };
