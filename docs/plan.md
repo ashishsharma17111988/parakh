@@ -139,5 +139,4 @@ Product ideas to test after the assignment, in this order:
 
 ## Open questions
 
-- Model setting. The model is fixed for now (ADR 0009). Add a setting only if someone needs another one.
 - Popup or side panel. Proposal: popup, since the worker owns the run.

@@ -43,7 +43,7 @@ def settings_for(settings, choice):
     provider, model, key = choice.get("provider"), choice.get("model", ""), choice.get("apiKey") or None
     chosen = replace(settings, provider=provider, base_url="", model="", api_key=None)
     if provider == "openai":
-        return replace(chosen, openai_api_key=key or settings.openai_api_key)
+        return replace(chosen, openai_api_key=key or settings.openai_api_key, openai_model=model)
     if provider == "claude":
         return replace(
             chosen, anthropic_api_key=key or settings.anthropic_api_key, claude_model=model or settings.claude_model
@@ -57,7 +57,7 @@ def create_llm(settings, *, log_messages=False):
     if settings.provider == "claude":
         return ClaudeClient(settings.anthropic_api_key, model=settings.claude_model, log_messages=log_messages)
     if settings.provider == "openai":
-        return OpenAiClient(settings.openai_api_key, log_messages=log_messages)
+        return OpenAiClient(settings.openai_api_key, model=settings.openai_model, log_messages=log_messages)
     if settings.provider in ("ollama", "compatible"):
         return _compatible(settings, log_messages)
     raise ValueError(f"PARAKH_PROVIDER must be one of {', '.join(PROVIDERS)}, not {settings.provider!r}.")

@@ -8,6 +8,10 @@ The client was written for `gpt-4o-mini`. OpenAI shuts that model down on 14 Jan
 
 Chrome also stops an extension service worker when a request takes more than 30 seconds to answer, and when the worker sits idle for 30 seconds.
 
+## Update, 2026-12-25
+
+`gpt-6-luna` is now the default. A person can enter another OpenAI model in settings. If that model refuses `reasoning_effort`, the request is sent once more without it.
+
 ## Decision
 
 - Use `gpt-6-luna` with `reasoning_effort: "none"`. The agent loop and its message history stay as they are.

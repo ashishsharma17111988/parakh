@@ -138,6 +138,7 @@ async function draftDetails() {
 }
 
 const MODEL_HINTS = {
+  openai: "Optional. Leave it empty to use gpt-6-luna. The model must support tools.",
   claude: "Optional. Leave it empty to use the usual Claude model.",
   ollama: "For example llama3.2",
 };
@@ -148,6 +149,7 @@ function showModelFields() {
   for (const part of document.querySelectorAll("[data-field]"))
     part.hidden = !SERVICES[provider].fields.includes(part.dataset.field);
   say("model-hint", MODEL_HINTS[provider] ?? "");
+  $("model-model").placeholder = provider === "openai" ? "gpt-6-luna" : "";
   say("model-goes-to", SERVICES[provider].goesTo);
   const { steps } = SERVICES[provider];
   $("model-steps").replaceChildren(...steps.map((step) => el("li", step)));
