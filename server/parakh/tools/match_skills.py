@@ -41,6 +41,11 @@ PARAMETERS = {
                         "maxLength": 300,
                         "description": "A short quote copied from the job text that asks for this skill.",
                     },
+                    "relatedTo": {
+                        "type": "string",
+                        "maxLength": 60,
+                        "description": "Only for a skill the profile does not name but clearly shows, for example RAG for machine learning. Give that skill or experience exactly as the profile writes it.",
+                    },
                     "importance": {
                         "type": "string",
                         "enum": ["required", "preferred"],
@@ -87,7 +92,13 @@ def _classify(item, page_text, profile, resume_norm):
         return {**base, "status": "unverified", "reason": "The quote does not mention this skill."}
 
     via = _found_in_profile(item["skill"], profile, resume_norm)
-    return {**base, "status": "matched", "via": via} if via else {**base, "status": "missing"}
+    if via:
+        return {**base, "status": "matched", "via": via}
+    # A hint for the person to confirm. It never counts towards the score.
+    related = item.get("relatedTo", "").strip()
+    if related and _found_in_profile(related, profile, resume_norm):
+        return {**base, "status": "missing", "relatedTo": related}
+    return {**base, "status": "missing"}
 
 
 def _from_page(page_text, value):

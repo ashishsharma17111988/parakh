@@ -12,6 +12,8 @@ export const ACTIONS = Object.freeze({
   APPLY_JOB: "apply_job",
   SUGGEST_LINE: "suggest_line",
   QUICK_CHECK: "quick_check",
+  OPEN_SAVED: "open_saved",
+  ADD_SKILL: "add_skill",
 });
 
 const allowedList = Object.values(ACTIONS).join(", ");
@@ -26,7 +28,8 @@ export async function handleMessage(message, sender, selfId, deps) {
   }
 }
 
-async function route(message, sender, selfId, { captureLinkedIn, quickCheck, runs, saveJob, suggestLine }) {
+async function route(message, sender, selfId, deps) {
+  const { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, addSkill } = deps;
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
@@ -50,7 +53,11 @@ async function route(message, sender, selfId, { captureLinkedIn, quickCheck, run
       return saveJob("applying");
     case ACTIONS.SUGGEST_LINE:
       return suggestLine({ jobId: message.jobId, skill: message.skill, done: message.done });
+    case ACTIONS.OPEN_SAVED:
+      return openSaved({ url: message.url });
+    case ACTIONS.ADD_SKILL:
+      return addSkill({ skill: message.skill });
     default:
-      return fail(`Unknown action "${String(message.action).slice(0, 40)}". Allowed actions: ${allowedList}.`);
+      return fail(`Unknown action "${String(message.action).slice(0, 20)}". Allowed actions: ${allowedList}.`);
   }
 }

@@ -3,6 +3,7 @@
 
 import { el, withChildren } from "../ui/dom.js";
 import { scoreRing } from "../ui/score-ring.js";
+import { missingTag, plusNote } from "./skill-tag.js";
 
 const REQUIREMENT_NAMES = {
   experience: "Experience",
@@ -28,9 +29,32 @@ const tagList = (items) =>
     ...items.map(([text, tone]) => el("li", text, { class: `tag ${tone}` })),
   );
 
-function skillTags({ matched, missing }) {
+function skillTags({ matched, missing }, actions) {
   const label = (item) => (item.importance === "preferred" ? `${item.skill} (preferred)` : item.skill);
-  return tagList([...matched.map((item) => [label(item), "good"]), ...missing.map((item) => [label(item), "low"])]);
+  return withChildren(
+    el("ul", "", { class: "tags" }),
+    ...matched.map((item) => el("li", label(item), { class: "tag good" })),
+    ...missing.map((item) => missingTag(item.skill, label(item), actions, { inferred: Boolean(item.relatedTo) })),
+  );
+}
+
+// Says why a skill is yellow, what + does, and what happens after pressing it.
+function hints({ missing }, actions, saved) {
+  const open = missing.filter((item) => !actions.has(item.skill));
+  const lines = open
+    .filter((item) => item.relatedTo)
+    .map((item) =>
+      el("p", `${item.skill}: inferred from your ${item.relatedTo} work, but not in your skills yet.`, {
+        class: "hint fair",
+      }),
+    );
+  if (open.length > 0) lines.push(plusNote());
+  if (open.length === missing.length) return lines;
+  const counts = el("p", "Added to your skills. It counts the next time you review.", { class: "note" });
+  if (saved) return [...lines, counts]; // a saved review has "Review again" above
+  const again = el("button", "Review again", { class: "link", type: "button" });
+  again.addEventListener("click", actions.reviewAgain);
+  return [...lines, counts, again];
 }
 
 const requirementTags = (requirements) =>
@@ -56,7 +80,7 @@ function details(match, requirements = []) {
 
 // The card shows only what tools worked out. The model's own wording stays in
 // the trace, because a page can talk it into claiming any score (ADR 0004).
-export function renderCard(host, { status, card }) {
+export function renderCard(host, { status, card, savedAt }, actions) {
   const { job, posting, match, requirements } = card;
   host.hidden = status === "running" || (!match && status !== "done");
   if (host.hidden) return host.replaceChildren();
@@ -75,7 +99,8 @@ export function renderCard(host, { status, card }) {
   );
 
   const children = [summary];
-  if (match) children.push(el("h3", "Skills", { class: "group" }), skillTags(match));
+  if (match)
+    children.push(el("h3", "Skills", { class: "group" }), skillTags(match, actions), ...hints(match, actions, savedAt));
   else children.push(el("p", "No score, because the skills could not be compared. Try the review again."));
   if (requirements) children.push(el("h3", "Requirements", { class: "group" }), requirementTags(requirements));
   if (match || requirements) children.push(details(match, requirements));

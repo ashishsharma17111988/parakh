@@ -315,3 +315,41 @@ test("markup in the model's answer is shown as text", async () => {
   await trace.close();
   await popup.close();
 });
+
+test("a rated page shows again with no model call, and + adds a missing skill", async () => {
+  // The model says one of the missing skills follows from the profile.
+  answer = () =>
+    finished(
+      example.response.events.map((event) => {
+        if (event.type !== "tool_result" || event.name !== "match_skills") return event;
+        const missing = event.result.data.missing.map((item) => ({ ...item, relatedTo: "Node.js" }));
+        return { ...event, result: { ok: true, data: { ...event.result.data, missing } } };
+      }),
+    );
+  const popup = await openPopup();
+  const job = await reviewJobPage(popup);
+  await expect(popup.getByText("Review finished.")).toBeVisible();
+  await expect(popup.getByText(/typescript: inferred from your Node.js work/i)).toBeVisible();
+  if (process.env.PARAKH_SHOTS)
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/related.png`, fullPage: true });
+  const before = sent.length;
+  // The next day: the browser has forgotten the run, but the rating was kept.
+  const [worker] = context.serviceWorkers();
+  await worker.evaluate(() => chrome.storage.session.remove("run"));
+
+  await job.bringToFront();
+  await popup.reload();
+  await expect(popup.getByText(/Saved review .* no AI call/)).toBeVisible();
+  expect(sent).toHaveLength(before);
+
+  await popup.getByRole("button", { name: /Add typescript to my skills/i }).evaluate((button) => button.click());
+  await expect(popup.getByRole("listitem").filter({ hasText: /✓ typescript/i })).toBeVisible();
+  await expect(popup.getByText("+ adds the skill to your skills in Parakh.")).toBeVisible();
+  await expect(popup.getByText("It counts the next time you review.")).toBeVisible();
+  await popup.reload();
+  await expect(popup.getByText("Your profile has changed since.")).toBeVisible();
+  if (process.env.PARAKH_SHOTS)
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/saved.png`, fullPage: true });
+  await popup.close();
+  await job.close();
+});

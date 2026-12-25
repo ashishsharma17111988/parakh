@@ -5,10 +5,14 @@ import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
 import { createProtectedStorage } from "../vault/compose.js";
+import { readProfile } from "../tools/profile.js";
+import { saveReview } from "../tools/saved-reviews.js";
+import { createAddSkill } from "./add-skill.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
 import { createJobPage } from "./job-page.js";
 import { JOB_PAGES, PROFILE_PAGES } from "./job-sites.js";
 import { handleMessage } from "./messages.js";
+import { createOpenSaved } from "./open-saved.js";
 import { createQuickCheck } from "./quick-check.js";
 import { createReadyCheck } from "./ready-check.js";
 import { createRemoteReview } from "./remote-review.js";
@@ -41,16 +45,22 @@ const runs = createRunController({
   clock,
   newId,
   keepAlive,
-  onFinished: (run) => trackRun({ storage, clock }, run),
+  onFinished: async (run) => {
+    await saveReview(storage, run, await readProfile(storage));
+    await trackRun({ storage, clock }, run);
+  },
 });
 
 const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
 const suggestLine = createSuggestLine({ storage, server, clock });
+const openSaved = createOpenSaved({ storage, runs });
+const addSkill = createAddSkill({ storage });
 
 chrome.runtime.onInstalled.addListener(() => void lightUpOn(chrome, [...JOB_PAGES, ...PROFILE_PAGES]));
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  handleMessage(message, sender, chrome.runtime.id, { captureLinkedIn, quickCheck, runs, saveJob, suggestLine })
+  const actions = { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, addSkill };
+  handleMessage(message, sender, chrome.runtime.id, actions)
     .then(sendResponse)
     .catch(() => sendResponse({ ok: false, error: "Something went wrong in the background worker. Try again." }));
   return true; // the answer arrives later

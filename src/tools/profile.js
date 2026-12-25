@@ -46,3 +46,11 @@ export const hasExperience = (profile) => Boolean(profile?.resumeText || profile
 export async function readProfile(storage) {
   return normalizeProfile(await storage.get(PROFILE_KEY));
 }
+
+export async function addSkill(storage, skill) {
+  await storage.update(PROFILE_KEY, (current) => {
+    const skills = clean(current?.skills);
+    const known = skills.some((own) => own.toLowerCase() === skill.toLowerCase());
+    return { ...(current ?? {}), skills: known ? skills : [...skills, skill] };
+  });
+}
