@@ -71,6 +71,7 @@ class FormRequest(BaseModel):
     profile: dict
     details: dict[str, str] = {}
     answers: dict[str, str] = {}
+    useAi: bool = False  # the person pressed Ask AI
 
 
 class ReviewRequest(BaseModel):
@@ -143,7 +144,7 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
         except (LlmError, SkillsError) as error:
             raise HTTPException(502, str(error)) from None
 
-    # The model is made only if a question is left that code cannot answer.
+    # The model is made only if the person asked for it and a written question is left.
     @app.post("/forms")
     async def plan_form(body: FormRequest):
         def make_llm():
@@ -159,6 +160,7 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
             answers=body.answers,
             make_llm=make_llm,
             now=lambda: datetime.now(UTC),
+            use_ai=body.useAi,
         )
 
     @app.post("/connection")

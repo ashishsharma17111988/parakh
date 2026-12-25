@@ -1,10 +1,12 @@
-// Fills the application form in one tab when the person asks. It reads the
+// Fills the application form in one tab when the person asks. AI is used only
+// when they press Ask AI, since it costs money. It reads the
 // questions, lets the server plan the answers, types them in and says what is
 // left. Nothing here clicks or submits (ADR 0005). Tabs that got the button are
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
 
 import { readDetails } from "../tools/details.js";
+import { openFillCache } from "../tools/fill-cache.js";
 import { modelField } from "../tools/model-choice.js";
 import { readProfile } from "../tools/profile.js";
 
@@ -32,7 +34,31 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
   const readTabs = async () => (await session.get(FILL_TABS_KEY)) ?? [];
   const remember = async (tabId) => session.set(FILL_TABS_KEY, [...new Set([...(await readTabs()), tabId])]);
 
-  async function fill(tabId, profile) {
+  // Asks the server only about questions the model has not already been asked.
+  async function planFor(tabId, fields, profile, useAi) {
+    const saved = await readDetails(storage);
+    const { resumeText, linkedinText, linkedinUrl, skills, preferences } = profile;
+    const about = {
+      profile: { resumeText, linkedinText, linkedinUrl, skills, preferences },
+      details: saved?.details ?? {},
+      answers: saved?.answers ?? {},
+    };
+    const { url = "" } = await chromeApi.tabs.get(tabId);
+    const cache = await openFillCache(session, { basis: about, url });
+    const known = cache.split(fields);
+    if (known.rest.length === 0) return { plan: known.plan, left: known.left, askable: [], note: null };
+
+    const reply = await server.fillForm({ fields: known.rest, ...about, useAi, ...(await modelField(storage)) });
+    await cache.keep(known.rest, reply.asked ?? [], reply.plan);
+    return {
+      plan: [...known.plan, ...reply.plan],
+      left: [...known.left, ...reply.left],
+      askable: reply.askable ?? [],
+      note: reply.note,
+    };
+  }
+
+  async function fill(tabId, profile, useAi) {
     const stopKeepAlive = keepAlive();
     try {
       const fields = (await inject(tabId, page.readFields)) ?? [];
@@ -41,22 +67,15 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
         await show(tabId, { mode: "done", filled: 0, note: "There is nothing empty to fill on this page." });
         return;
       }
-      const saved = await readDetails(storage);
-      const { resumeText, linkedinText, skills, preferences } = profile;
-      const { plan, left, note } = await server.fillForm({
-        fields,
-        profile: { resumeText, linkedinText, skills, preferences },
-        details: saved?.details ?? {},
-        answers: saved?.answers ?? {},
-        ...(await modelField(storage)),
-      });
+      const { plan, left, askable, note } = await planFor(tabId, empty, profile, useAi);
       const { filled, failed } = (await inject(tabId, page.fillFields, [plan])) ?? { filled: [], failed: [] };
       const byAi = plan.filter((item) => item.by !== "code" && filled.includes(item.id)).map((item) => item.id);
       await show(tabId, {
         mode: "done",
         filled: filled.length,
         ai: labelsOf(fields, byAi),
-        left: labelsOf(fields, [...left, ...failed]),
+        left: labelsOf(fields, [...left.filter((id) => !askable.includes(id)), ...failed]),
+        ask: askable.length,
         note,
       });
     } catch (error) {
@@ -78,7 +97,7 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
 
     // Answers as soon as the page says it is filling, so the popup can close.
     // `done` settles when the filling ends.
-    async start(tabId) {
+    async start(tabId, { useAi = false } = {}) {
       const target = tabId ?? (await activeTab());
       if (busy.has(target)) return fail("Parakh is already filling this page.");
       busy.add(target); // taken before the first await, so a double click fills once
@@ -90,7 +109,7 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
           throw new Error(NO_ACCESS);
         });
         await remember(target);
-        done = fill(target, profile).finally(() => busy.delete(target));
+        done = fill(target, profile, useAi).finally(() => busy.delete(target));
         return { ok: true, done };
       } catch (error) {
         if (error.code === "vault_locked") throw error;

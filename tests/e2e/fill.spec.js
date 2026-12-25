@@ -19,12 +19,13 @@ test.beforeAll(async () => {
     const body = route.request().postDataJSON();
     asked.push(body);
     const id = (label) => body.fields.find((field) => field.label.startsWith(label)).id;
-    const plan = [
-      { id: id("Full name"), value: "Asha Rao", by: "code" },
-      { id: id("Why should"), value: "I have built these services before.", by: "draft" },
-    ];
-    const left = [id("Expected salary"), id("Resume")];
-    await route.fulfill({ json: { plan, left, note: null } });
+    const why = id("Why should");
+    const plan = body.useAi
+      ? [{ id: why, value: "I have built these services before.", by: "draft" }]
+      : [{ id: id("Full name"), value: "Asha Rao", by: "code" }];
+    const left = [id("Expected salary"), id("Resume"), ...(body.useAi ? [] : [why])];
+    const askable = body.useAi ? [] : [why];
+    await route.fulfill({ json: { plan, left, askable, asked: body.useAi ? [why] : [], note: null } });
   });
   await context.route("http://careers.test/**", (route) => route.fulfill({ contentType: "text/html", body: form }));
 
@@ -55,25 +56,31 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await popup.getByRole("button", { name: "Fill this form" }).evaluate((button) => button.click());
 
   const panel = site.locator("parakh-fill");
-  await expect(panel).toContainText("Parakh filled 2 fields");
-  await expect(panel).toContainText("Written by AI, check these: Why should we hire you?");
+  await expect(panel).toContainText("Parakh filled 1 field");
   await expect(panel).toContainText("Left for you: Expected salary, Resume");
   await expect(site.getByLabel("Full name")).toHaveValue("Asha Rao");
-  await expect(site.getByLabel("Expected salary")).toHaveValue("");
-  expect(site.url()).toBe(FORM_URL); // nothing was submitted
+  await expect(site.getByLabel("Why should we hire you?")).toHaveValue("");
+  expect(asked.map((body) => body.useAi)).toEqual([false]); // no AI without being asked
   // The page's questions went to the server, and nothing typed in it.
   expect(JSON.stringify(asked[0])).not.toMatch(/98000|secret-token/);
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/filled.png` });
 
-  // A script on the page cannot press the button for the person.
-  await panel.getByRole("button", { name: "Fill this page" }).evaluate((button) => button.click());
+  // A script on the page cannot press a button for the person.
+  const ask = panel.getByRole("button", { name: "Ask AI for 1 question" });
+  await ask.evaluate((button) => button.click());
   await site.waitForTimeout(300);
   expect(asked).toHaveLength(1);
 
-  await site.goto(`${FORM_URL}/2`);
+  await ask.click();
+  await expect(panel).toContainText("Written by AI, check these: Why should we hire you?");
+  await expect(site.getByLabel("Why should we hire you?")).toHaveValue("I have built these services before.");
+  expect(site.url()).toBe(FORM_URL); // nothing was submitted
+
+  // The next page is filled from what is already known, AI answer included.
+  await site.goto(`${FORM_URL}?again`);
   await panel.getByRole("button", { name: "Fill this page" }).click();
-  await expect(panel).toContainText("Parakh filled 2 fields");
-  expect(asked).toHaveLength(2);
+  await expect(panel).toContainText("Parakh filled");
+  expect(asked.filter((body) => body.useAi)).toHaveLength(1);
 
   await panel.getByRole("button", { name: "Remove the Parakh button" }).click();
   await expect(panel).toHaveCount(0);

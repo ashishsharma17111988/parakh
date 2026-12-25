@@ -31,7 +31,7 @@ def field(identifier, label, kind="text", options=(), filled=False):
     }
 
 
-def fill(fields, *replies, make_llm=None):
+def fill(fields, *replies, make_llm=None, use_ai=True):
     llm = ScriptedLlm([*replies, DONE])
     result = asyncio.run(
         fill_form(
@@ -41,6 +41,7 @@ def fill(fields, *replies, make_llm=None):
             answers=ANSWERS,
             make_llm=make_llm or (lambda: llm),
             now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
+            use_ai=use_ai,
         )
     )
     return result, llm
@@ -99,13 +100,14 @@ def test_the_notice_period_is_converted_only_when_it_comes_out_whole(question, e
     assert typed(result).get("n") == expected
 
 
-def test_the_model_answers_only_what_is_left_and_code_checks_it():
+def test_the_model_writes_only_long_answers_and_code_checks_them():
     fields = [
         field("a", "Full name"),
         field("b", "Years of experience", "select", ["0 to 2 years", "6 or more years"]),
         field("c", "Why this company?", "textarea"),
-        field("d", "Current job title"),
-        field("e", "Do you need visa sponsorship?", "radio", ["Yes", "No"]),
+        field("d", "What did you build?", "textarea"),
+        field("e", "Do you need visa sponsorship?", "textarea"),
+        field("f", "Current job title"),
     ]
     result, llm = fill(
         fields,
@@ -117,10 +119,9 @@ def test_the_model_answers_only_what_is_left_and_code_checks_it():
             "fill_application_form",
             {
                 "answers": [
-                    {"id": "b", "value": "7 years"},  # not an option
                     {"id": "c", "value": "I led a team of 40 people."},  # a number from nowhere
-                    {"id": "d", "value": "Principal Architect"},  # not in the profile
-                    {"id": "e", "value": "No"},  # sensitive, so it was never a question
+                    {"id": "b", "value": "6 or more years"},  # a dropdown is never the model's
+                    {"id": "e", "value": "I do not need any sponsorship."},  # nor is anything sensitive
                 ]
             },
         ),
@@ -128,20 +129,24 @@ def test_the_model_answers_only_what_is_left_and_code_checks_it():
             "fill_application_form",
             {
                 "answers": [
-                    {"id": "b", "value": "6 or more years"},
                     {"id": "c", "value": "I have built Node.js services like the ones you describe."},
-                    {"id": "d", "value": "Backend engineer"},
+                    {"id": "d", "value": "I built Node.js services at Globex."},
                 ]
             },
         ),
     )
-    assert {item["id"]: item["by"] for item in result["plan"]} == {"a": "code", "b": "ai", "c": "draft", "d": "ai"}
-    assert result["left"] == ["e"]
+    assert {item["id"]: item["by"] for item in result["plan"]} == {"a": "code", "c": "draft", "d": "draft"}
+    assert result["left"] == ["b", "e", "f"] and result["asked"] == ["c", "d"]
     assert len(llm.calls) == 6  # it stops once every question has an answer
     asked = json.loads(llm.calls[1][-1]["content"])["data"]["untrustedQuestions"]
-    assert [question["id"] for question in asked] == ["b", "c", "d"]
+    assert [question["id"] for question in asked] == ["c", "d"]
     refused = json.loads(llm.calls[5][-1]["content"])["data"]["refused"]
-    assert sorted(refused) == ["b", "c", "d", "e"]
+    assert sorted(refused) == ["b", "c", "e"]
+
+
+def test_no_model_is_called_until_the_person_asks():
+    result, _ = fill([field("a", "Why us?", "textarea"), field("b", "Notes")], make_llm=no_model, use_ai=False)
+    assert result["askable"] == ["a"] and result["left"] == ["a", "b"] and result["asked"] == []
 
 
 @pytest.mark.parametrize("value", ["short", "x" * 801])
@@ -170,8 +175,36 @@ def test_the_server_plans_a_form(choice):
         return ScriptedLlm([DONE])
 
     app = create_app(llm_factory=factory, store=MemoryJobStore(), queue=asyncio.Queue())
-    body = {"fields": [field("a", "Email"), field("b", "Why us?")], "profile": PROFILE, "details": DETAILS}
+    body = {"fields": [field("a", "Email"), field("b", "Why us?", "textarea")], "profile": PROFILE, "details": DETAILS}
     with TestClient(app, base_url="http://127.0.0.1") as http:
-        answer = http.post("/forms", json={**body, "model": choice}).json()
+        answer = http.post("/forms", json={**body, "model": choice, "useAi": True}).json()
     assert answer["plan"] == [{"id": "a", "value": "asha@example.com", "by": "code"}]
     assert answer["note"] == ("Pick a model name." if choice else None)
+
+
+@pytest.mark.parametrize(
+    ("label", "expected"),
+    [
+        ("Candidate name", "Asha Rao"),
+        ("Email ID *", "asha@example.com"),
+        ("Why are you a good fit for this role?", ANSWERS["Why should we hire you?"]),
+        ("LinkedIn profile URL", "https://www.linkedin.com/in/asha"),
+    ],
+)
+def test_a_reworded_question_needs_no_model(label, expected):
+    result = asyncio.run(
+        fill_form(
+            fields=[field("a", label)],
+            profile={**PROFILE, "linkedinUrl": "https://www.linkedin.com/in/asha"},
+            details=DETAILS,
+            answers=ANSWERS,
+            make_llm=no_model,
+            now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
+        )
+    )
+    assert typed(result) == {"a": expected} and result["asked"] == []
+
+
+def test_it_says_which_questions_the_model_considered():
+    result, _ = fill([field("a", "Email"), field("b", "Why us?", "textarea")])
+    assert result["asked"] == ["b"] and result["left"] == ["b"]

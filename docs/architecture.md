@@ -79,7 +79,7 @@ The resume page (`resume-page/`) takes one rated job from the tracker and lists 
 
 ## Form filling
 
-The popup asks the worker whether the open page has an application form. Fill runs `background/fill-form.js`: `ports/form-fields.js` reads the visible questions (never what is typed), the server's `POST /forms` plans the answers, and the same file types them in without clicking anything. `parakh/forms.py` fills exact matches in code, converts the notice period when it comes out whole, and runs the agent loop only for what is left, with the tools `get_form_questions`, `get_my_profile`, `get_saved_answers`, `calculate_experience` and `fill_application_form`. `ports/fill-panel.js` leaves a button on the page and says what AI wrote and what is left (ADR 0015).
+The popup asks the worker whether the open page has an application form. Fill runs `background/fill-form.js`: `ports/form-fields.js` reads the visible questions (never what is typed), the server's `POST /forms` plans the answers, and the same file types them in without clicking anything. `parakh/forms.py` fills matches in code, converts the notice period when it comes out whole, and runs the agent loop only for long written questions the person pressed Ask AI for (`tools/fill-cache.js` keeps the answers so none is asked twice), with the tools `get_form_questions`, `get_my_profile`, `get_saved_answers`, `calculate_experience` and `fill_application_form`. `ports/fill-panel.js` leaves a button on the page and says what AI wrote and what is left (ADR 0015).
 
 ## Job page icon
 

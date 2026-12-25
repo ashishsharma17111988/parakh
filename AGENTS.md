@@ -25,7 +25,7 @@ The extension sends the job page and profile to the Python server in `server/`. 
 | `match_skills` | Exact skill overlap, missing skills and a score. Checks each quoted evidence line really appears in the page | Counting must be exact and quotes must be verified, not trusted |
 | `check_dealbreakers` | Compares hard requirements (years, location, work mode, notice period) with the user's preferences | Must haves should not hide inside an average |
 | `calculate_experience` | Total years from role date ranges, overlaps merged | Models are poor at date math |
-| `fill_application_form` | Offers answers for the questions code could not match on a form. The extension types them when the person presses Fill. Never submits | The model cannot touch the page, and submitting is the user's decision |
+| `fill_application_form` | Writes answers for long form questions code could not match, only when the person presses Ask AI. The extension types them when the person presses Fill. Never submits | The model cannot touch the page, and submitting is the user's decision |
 
 The model reads `server/parakh/SKILL.md` with every review, so change it in the same commit as a tool.
 

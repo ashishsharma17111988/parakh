@@ -23,8 +23,8 @@ const fail = (error) => ({ ok: false, error });
 async function formStep(fillForm, step, tabId) {
   if (step === "detect") return fillForm.detect();
   if (step === "dismiss") return fillForm.dismiss(tabId);
-  if (step !== "fill") return fail("A form message needs a step: detect, fill or dismiss.");
-  const { ok, error } = await fillForm.start(tabId);
+  if (step !== "fill" && step !== "ask") return fail("A form message needs a step: detect, fill, ask or dismiss.");
+  const { ok, error } = await fillForm.start(tabId, { useAi: step === "ask" });
   return ok ? { ok } : { ok, error };
 }
 

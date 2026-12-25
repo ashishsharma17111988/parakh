@@ -22,7 +22,7 @@ const page = { readFields: () => {}, fillFields: () => {}, showPanel: () => {} }
 function setup({ fields = FIELDS, server, saved, blocked = false } = {}) {
   const seen = { panels: [], sent: [], alive: 0 };
   const chromeApi = {
-    tabs: { query: async () => [{ id: 7 }] },
+    tabs: { query: async () => [{ id: 7 }], get: async () => ({ url: "https://careers.example/apply" }) },
     scripting: {
       executeScript: async ({ target, func, args }) => {
         if (blocked) throw new Error("Cannot access contents of the page.");
@@ -62,6 +62,7 @@ test("fills the page and says what AI wrote and what is left", async () => {
     filled: 2,
     ai: ["Why us?"],
     left: ["Salary", "Phone"],
+    ask: 0,
     note: null,
   });
   assert.equal(seen.panels[0].mode, "busy");
@@ -137,6 +138,58 @@ test("the page's button fills its own tab, and only this extension may ask", asy
   await send("dismiss", { id: "me", tab: { id: 9 } });
   assert.equal((await send("detect", { id: "me" })).data.found, false);
   assert.match((await send("submit", { id: "me" })).error, /needs a step/);
+  await send("ask", { id: "me", tab: { id: 5 } });
   assert.equal((await send("fill", { id: "other" })).ok, false);
-  assert.deepEqual(asked, [9, undefined, undefined, "dismiss 9"]);
+  assert.deepEqual(asked, [9, undefined, undefined, "dismiss 9", 5]);
+});
+
+test("AI is used only when it is asked for", async () => {
+  const sent = [];
+  const reply = { plan: [], left: ["p1", "p4"], askable: ["p1"], asked: [], note: null };
+  const server = { fillForm: async (body) => (sent.push(body.useAi), reply) };
+  const fields = [field("p1", "Why us?", { type: "textarea" }), field("p4", "Notes")];
+  const { fillForm, seen } = setup({ server, fields });
+  await (
+    await fillForm.start()
+  ).done;
+  assert.equal(seen.panels.at(-1).ask, 1);
+  assert.deepEqual(seen.panels.at(-1).left, ["Notes"]);
+  await (
+    await fillForm.start(7, { useAi: true })
+  ).done;
+  assert.deepEqual(sent, [false, true]);
+});
+
+test("the model is never asked the same question twice", async () => {
+  let calls = 0;
+  const reply = {
+    plan: [{ id: "p1", value: "Because.", by: "draft" }],
+    left: ["p4"],
+    asked: ["p1", "p4"],
+    note: null,
+  };
+  const server = { fillForm: async () => (calls++, reply) };
+  const fields = [field("p1", "Why us?", { type: "textarea" }), field("p4", "Notes")];
+  const { fillForm } = setup({ server, fields });
+  await (
+    await fillForm.start(7, { useAi: true })
+  ).done;
+  await (
+    await fillForm.start(7, { useAi: true })
+  ).done;
+  assert.equal(calls, 1);
+});
+
+test("a failed model run is tried again", async () => {
+  let calls = 0;
+  const reply = { plan: [], left: ["p1"], asked: [], note: "The model did not answer." };
+  const server = { fillForm: async () => (calls++, reply) };
+  const { fillForm } = setup({ server, fields: [field("p1", "Why us?", { type: "textarea" })] });
+  await (
+    await fillForm.start(7, { useAi: true })
+  ).done;
+  await (
+    await fillForm.start(7, { useAi: true })
+  ).done;
+  assert.equal(calls, 2);
 });
