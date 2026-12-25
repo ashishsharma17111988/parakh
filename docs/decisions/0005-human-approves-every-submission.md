@@ -10,7 +10,7 @@ Auto apply tools exist for LinkedIn, Naukri, Indeed and others. LinkedIn bans bo
 
 - The agent may fill an application form. It never submits one.
 - `fill_application_form` does not click submit, next, send or apply controls. A static test and an end to end test check this.
-- The popup asks for approval before the tool runs and shows what will be filled. Denied means nothing is filled.
+- Nothing is filled until the person presses Fill, and that press is the approval. The person checks the fields on the page afterwards, and is told which ones AI wrote and which are left (changed 2026-12-25, see ADR 0015; before, the popup showed a preview first).
 - Real job sites are added one at a time after reading their terms. LinkedIn is last, if at all.
 
 ## Consequences

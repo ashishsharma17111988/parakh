@@ -77,6 +77,10 @@ No content scripts that run in the background. No broad host permissions.
 
 The resume page (`resume-page/`) takes one rated job from the tracker and lists its missing skills. If the user says what they did with one, the worker (`suggest-line.js`) checks the skill is missing for that job and sends the skill and that description to the server, and nothing else from the profile. `suggest.py` makes one model call and checks the draft in code: it must name the skill and add no number the user did not give. The employer is used only if the user typed it. The line is shown with "If true:". Drafts are kept only while the page is open. What the user wrote is saved (`tools/skill-notes.js`, encrypted), filled in again when a later job misses the same skill, and can be deleted there or in settings. The score is unchanged until the resume is.
 
+## Form filling
+
+The popup asks the worker whether the open page has an application form. Fill runs `background/fill-form.js`: `ports/form-fields.js` reads the visible questions (never what is typed), the server's `POST /forms` plans the answers, and the same file types them in without clicking anything. `parakh/forms.py` fills matches in code, converts the notice period when it comes out whole, and runs the agent loop only for long written questions the person pressed Ask AI for (`tools/fill-cache.js` keeps the answers so none is asked twice), with the tools `get_form_questions`, `get_my_profile`, `get_saved_answers`, `calculate_experience` and `fill_application_form`. `ports/fill-panel.js` leaves a button on the page, lists every value typed, marks what AI wrote and says what is left (ADR 0015).
+
 ## Job page icon
 
 On install, `toolbar-icon.js` hands Chrome the addresses in `job-sites.js`. Chrome shows the dark green icon there and the light green one elsewhere (ADR 0011), and settings says what the two mean.

@@ -30,6 +30,20 @@ ul {
 #linkedin {
   margin-top: 0.5rem;
 }
+#apply-form {
+  padding: 1.25rem;
+}
+#apply-form button {
+  width: 100%;
+  margin-top: 0.6rem;
+}
+/* A submit button is filled by the shared look. Beside the form card it steps back. */
+#start.secondary {
+  border-color: var(--line);
+  background: var(--card);
+  box-shadow: none;
+  color: var(--brand);
+}
 #status {
   color: var(--muted);
 }

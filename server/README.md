@@ -43,6 +43,7 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 | `POST /details` with `{"profile", "answers"}` | Drafts details and standard answers with the agent loop, improving the current `answers` if given. Answers `{"details", "answers"}`, or `502 {"detail"}` |
 | `POST /skills` with `{"profile"}` | Picks out the skills the resume and LinkedIn text name, with the agent loop. Answers `{"skills"}`, or `502 {"detail"}` |
 | `POST /connection` with `{"model"}` | Checks that the model answers and calls a tool. Answers `{"ok": true}` or `502 {"detail"}` |
+| `POST /forms` | `{"fields", "profile", "details", "answers", "useAi"}` gives `{"plan", "left", "askable", "asked", "note"}`: what to type in an application form. The model is called only with `useAi`, only for long written questions code cannot match, and never about salary, visa or notice period |
 | `GET /reviews/{id}` | `{"id", "status", "events", "match", "error"}`. Status is queued, running, done, error, step_limit or cancelled |
 | `DELETE /reviews/{id}` | Cancels it |
 | `POST /suggestions` with `{"skill", "done"}` | Drafts one resume line for something the user says they did. Answers `{"line", "employer", "place"}`, or `502 {"detail"}` when there is no usable draft. One model call, not queued |

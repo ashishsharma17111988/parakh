@@ -1,0 +1,70 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { fillFormFields, readFormFields } from "../../src/ports/form-fields.js";
+
+const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
+
+// Notes every submit and click, so a test can say none happened.
+async function open(page) {
+  await page.setContent(form);
+  await page.evaluate(() => {
+    window.pressed = [];
+    document.addEventListener("submit", (event) => (event.preventDefault(), window.pressed.push("submit")));
+    document.addEventListener("click", () => window.pressed.push("click"));
+  });
+  const fields = await page.evaluate(readFormFields);
+  return { fields, id: (label) => fields.find((field) => field.label.startsWith(label)).id };
+}
+
+test("reads the questions of a form and none of what is typed in it", async ({ page }) => {
+  const { fields } = await open(page);
+  expect(fields.map((field) => [field.label.replace(/ (Choose one).*/, ""), field.type])).toEqual([
+    ["Full name", "text"],
+    ["Email", "email"],
+    ["Phone", "tel"],
+    ["Notice period (months)", "number"],
+    ["Total experience", "select"],
+    ["Do you need visa sponsorship?", "radio"],
+    ["Why should we hire you?", "textarea"],
+    ["Expected salary", "text"],
+    ["Resume", "file"],
+    ["I agree to the terms", "checkbox"],
+  ]);
+  expect(fields.find((field) => field.type === "radio").options).toEqual(["Yes", "No"]);
+  expect(fields.find((field) => field.type === "select").options).toHaveLength(3);
+  expect(fields.find((field) => field.type === "tel").filled).toBe(true);
+  expect(JSON.stringify(fields)).not.toMatch(/98000|secret-token/);
+});
+
+test("fills what it is given and never presses anything", async ({ page }) => {
+  const { id } = await open(page);
+  const result = await page.evaluate(fillFormFields, [
+    { id: id("Full name"), value: "Asha Rao" },
+    { id: id("Notice period"), value: "2" },
+    { id: id("Total experience"), value: "6 or more years" },
+    { id: id("Do you need"), value: "no" },
+    { id: id("Why should"), value: "I have built these services before." },
+  ]);
+  expect(result.failed).toEqual([]);
+  await expect(page.getByLabel("Full name")).toHaveValue("Asha Rao");
+  await expect(page.getByLabel("Total experience")).toHaveValue("3");
+  await expect(page.getByLabel("No", { exact: true })).toBeChecked();
+  expect(await page.evaluate(() => window.pressed)).toEqual([]);
+});
+
+test("leaves alone what is the person's to do or does not fit", async ({ page }) => {
+  const { id } = await open(page);
+  const plan = [
+    { id: id("Phone"), value: "12345" }, // already filled
+    { id: id("I agree"), value: "yes" },
+    { id: id("Resume"), value: "resume.pdf" },
+    { id: id("Total experience"), value: "7 years" }, // no option reads like this
+    { id: id("Notice period"), value: "two" },
+    { id: id("Why should"), value: "x".repeat(301) },
+    { id: "p99", value: "nowhere" },
+  ];
+  const result = await page.evaluate(fillFormFields, plan);
+  expect(result).toEqual({ filled: [], failed: plan.map((item) => item.id) });
+  await expect(page.getByLabel("Phone")).toHaveValue("+91 98000 00000");
+  await expect(page.getByLabel("I agree")).not.toBeChecked();
+});
