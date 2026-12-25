@@ -3,10 +3,12 @@
 // so it must stay self contained: no imports and no outside variables. All text
 // goes in as text, and only a real click of the person counts.
 
-// state: { mode: "button" | "busy" | "done" | "error", filled, values, left, ask, note }
+// state: { mode: "button" | "busy" | "done" | "error", values, open, left, note }
+// values: what was typed. open: [{ id, label, type, options, required, draft }]
+// for the person to answer here. left: names of what only they can do.
 export function showFillPanel(state) {
   const HOST = "parakh-fill";
-  const SHOWN = 6;
+  const TYPED = ["number", "email", "tel", "url", "date", "month"];
   let host = document.querySelector(HOST);
   if (!host) {
     host = document.createElement(HOST);
@@ -23,73 +25,228 @@ export function showFillPanel(state) {
   const style = make(
     "style",
     `:host{all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;font:14px/1.5 system-ui,sans-serif;color:#141824}
-    .box{display:flex;flex-direction:column;gap:8px;width:280px;max-height:60vh;overflow:auto;padding:14px 16px;background:#fff;border:1px solid #d5d8e0;border-top:4px solid #0f766e;border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/20%)}
+    .box{display:flex;flex-direction:column;gap:10px;width:300px;max-height:70vh;overflow:auto;padding:14px 16px 16px;background:#fff;border:1px solid #d5d8e0;border-top:4px solid #0f766e;border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/20%)}
+    .box>*{flex-shrink:0}
     .pill{display:flex;gap:4px;padding:4px;background:#0f766e;border-radius:999px;box-shadow:0 6px 18px rgb(0 0 0/25%)}
-    button{border:0;border-radius:999px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:inherit}
+    button{border:1px solid transparent;border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:inherit}
+    button:disabled{opacity:.6;cursor:default}
     .pill button{color:#fff}
     .primary{background:#0f766e;color:#fff}
+    .outline{border-color:#0f766e;color:#0f766e}
     .quiet{color:#0f766e}
-    .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .wrap{position:relative}
+    .wrap.pencil input,.wrap.pencil textarea{padding-right:38px}
+    svg{width:17px;height:17px;vertical-align:-3px}
+    .outline svg{margin-right:6px}
+    .pen{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;bottom:6px;width:26px;height:26px;padding:0;background:#e6f5f2;color:#0f766e}
+    .head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-14px;margin-top:-14px;padding-top:14px;background:#fff;z-index:1}
     p{margin:0;color:#5d6679;overflow-wrap:anywhere}
-    .left{color:#93590c}
-    .row{border-top:1px solid #e6e8ef;padding-top:8px}
-    .question{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#5d6679;overflow-wrap:anywhere}
-    .question b{color:#93590c;white-space:nowrap}
+    .hint{font-size:12px;text-align:center}
+    .warn{color:#93590c}
+    details{border:1px solid #e0e3ea;border-radius:10px;padding:8px 12px}
+    summary{cursor:pointer;font-weight:700;color:#0f766e}
+    .row{border-top:1px solid #e6e8ef;padding-top:8px;margin-top:8px}
+    .name{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#5d6679;overflow-wrap:anywhere}
+    .name b{color:#93590c;white-space:nowrap}
     .value{color:#141824;white-space:pre-wrap}
-    button:focus-visible{outline:2px solid #14b8a6;outline-offset:2px}`,
+    .field{display:flex;flex-direction:column;gap:5px}
+    label{font-weight:700;overflow-wrap:anywhere}
+    .star{color:#b42318}
+    input,select,textarea{box-sizing:border-box;width:100%;font:inherit;color:#141824;background:#fff;border:1px solid #cfd3dd;border-radius:8px;padding:7px 9px}
+    textarea{resize:vertical}
+    :focus-visible{outline:2px solid #14b8a6;outline-offset:2px}`,
   );
 
-  const press = (text, step, attributes = {}) => {
-    const button = make("button", text, attributes.className);
-    button.type = "button";
-    if (attributes.label) button.setAttribute("aria-label", attributes.label);
-    button.addEventListener("click", async (event) => {
+  const send = (step, answers) => chrome.runtime.sendMessage({ action: "form", step, answers });
+  const button = (text, className, onPress) => {
+    const node = make("button", text, className);
+    node.type = "button";
+    node.addEventListener("click", (event) => {
       if (!event.isTrusted) return; // a page cannot press it for the person
+      onPress(node);
+    });
+    return node;
+  };
+  // A pencil with sparkles, the usual sign for "written by AI".
+  const aiPencil = () => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const draw = (d, fill) => {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      path.setAttribute("fill", fill ? "currentColor" : "none");
+      path.setAttribute("stroke", "currentColor");
+      path.setAttribute("stroke-width", fill ? "0.5" : "1.8");
+      path.setAttribute("stroke-linejoin", "round");
+      svg.append(path);
+    };
+    draw("M3 21l1-4L15 6l3 3L7 20z");
+    draw("M7 2l1.2 3.3L11.500 6.500 8.200 7.700 7 11 5.800 7.700 2.500 6.500 5.800 5.300z", true);
+    draw("M18.500 13l.9 2.600 2.600.9-2.600.9-.9 2.600-.9-2.600-2.600-.9 2.600-.9z", true);
+    return svg;
+  };
+  const press = (text, step, className) =>
+    button(text, className, async () => {
       if (step === "dismiss") host.remove();
-      const reply = await chrome.runtime.sendMessage({ action: "form", step });
+      const reply = await send(step);
       if (reply && !reply.ok) showFillPanel({ mode: "error", note: reply.error });
     });
-    return button;
-  };
-  const close = () => press("×", "dismiss", { label: "Remove the Parakh button" });
-  const names = (title, list, className) => {
-    if (!list?.length) return [];
-    const more = list.length > SHOWN ? ` and ${list.length - SHOWN} more` : "";
-    return [make("p", `${title}: ${list.slice(0, SHOWN).join(", ")}${more}`, className)];
+  const close = () => {
+    const node = press("\u00d7", "dismiss");
+    node.setAttribute("aria-label", "Remove the Parakh button");
+    return node;
   };
 
+  const boxes = new Map(); // question id to its input and the line under it
+  const status = make("p", state.note ?? "", "warn hint");
+  status.setAttribute("role", "status");
+
+  // Asks for drafts and puts them in the boxes. Nothing reaches the page yet.
+  async function draft(questions, pressed) {
+    pressed.disabled = true;
+    status.textContent = "Drafting...";
+    status.textContent = "";
+    const reply = await send(
+      "draft",
+      questions.map(({ id, label: name }) => ({ id, label: name })),
+    );
+    pressed.disabled = false;
+    status.textContent = "";
+    if (!reply?.ok) return void (status.textContent = reply?.error ?? "Parakh did not answer.");
+    for (const { id, value } of reply.drafts) {
+      const box = boxes.get(id);
+      if (!box) continue;
+      box.input.value = value;
+      box.mark.textContent = "AI draft, change anything";
+    }
+  }
+
+  // Fills the page with what was typed here and keeps it for next time.
+  async function save(pressed) {
+    const answers = state.open
+      .map(({ id, label }) => ({ id, label, value: boxes.get(id).input.value.trim() }))
+      .filter((answer) => answer.value);
+    if (answers.length === 0) return void (status.textContent = "Type an answer first.");
+    pressed.disabled = true;
+    const reply = await send("save", answers);
+    pressed.disabled = false;
+    if (!reply?.ok) return void (status.textContent = reply?.error ?? "Parakh did not answer.");
+    const typed = answers.filter(({ id }) => reply.filled.includes(id));
+    const missed = answers.length - typed.length;
+    showFillPanel({
+      mode: "done",
+      values: [...state.values, ...typed],
+      open: state.open.filter(({ id }) => !reply.filled.includes(id)),
+      left: state.left,
+      note: missed ? `Saved. ${missed} did not fit the form, so check there.` : "Saved for next time.",
+    });
+  }
+
+  function field(question) {
+    const { id, label, type, options, required } = question;
+    const wrap = make("div", "", "field");
+    const name = make("label", "");
+    name.htmlFor = `q-${id}`;
+    if (required) {
+      const star = make("span", "* ", "star");
+      star.title = "Required";
+      name.append(star);
+    }
+    name.append(label);
+    let input;
+    if (options?.length) {
+      input = make("select");
+      const choice = (text, value) => {
+        const node = make("option", text);
+        node.value = value;
+        return node;
+      };
+      input.append(choice("Choose one", ""), ...options.map((option) => choice(option, option)));
+    } else if (type === "textarea") {
+      input = make("textarea");
+      input.rows = 3;
+    } else {
+      input = make("input");
+      input.type = TYPED.includes(type) ? type : "text";
+    }
+    input.id = `q-${id}`;
+    input.required = required;
+    const mark = make("p", "", "warn hint");
+    boxes.set(id, { input, mark });
+    const holder = make("div", "", question.draft ? "wrap pencil" : "wrap");
+    holder.append(input);
+    if (question.draft) {
+      const pen = button("", "pen", (node) => draft([question], node));
+      pen.append(aiPencil());
+      pen.setAttribute("aria-label", `Draft with AI: ${label}`);
+      pen.title = "Draft with AI";
+      holder.append(pen);
+    }
+    wrap.append(name, holder, mark);
+    return wrap;
+  }
+
+  // Closed until asked, so the panel stays short.
+  function filledList(values) {
+    const list = make("details");
+    const ai = values.filter((value) => value.ai).length;
+    list.append(make("summary", `Filled answers (${values.length})${ai ? `, ${ai} by AI` : ""}`));
+    for (const { label, value, ai: byAi } of values) {
+      const name = make("div", "", "name");
+      name.append(make("span", label), make("b", byAi ? "AI, check this" : ""));
+      const row = make("div", "", "row");
+      row.append(name, make("p", value, "value"));
+      list.append(row);
+    }
+    return list;
+  }
+
+  function done() {
+    const { values = [], open = [], left = [] } = state;
+    const parts = [];
+    if (values.length) parts.push(filledList(values));
+    if (open.length) {
+      parts.push(make("strong", `Not filled yet (${open.length})`));
+      const writable = open.filter((question) => question.draft);
+      if (writable.length > 0) {
+        // nothing AI may write, no button
+        const all = button("", "outline", (node) => draft(writable, node));
+        all.append(aiPencil(), "Draft all with AI");
+        parts.push(all);
+      }
+      parts.push(...open.map(field));
+    }
+    if (left.length) parts.push(make("p", `Only you can do: ${left.join(", ")}`, "warn"));
+    parts.push(status);
+    if (open.length) {
+      parts.push(button("Save", "primary", save));
+      parts.push(make("p", "Fills the page and remembers your answers", "hint"));
+    } else {
+      parts.push(make("p", "Check them, then send the form yourself."));
+    }
+    // A form that changes without loading a new page needs this again.
+    parts.push(press("Fill this page", "fill", open.length ? "quiet" : "primary"));
+    return parts;
+  }
+
   const box = make("div", "", state.mode === "button" ? "pill" : "box");
-  box.setAttribute("role", "status");
   if (state.mode === "button") {
     box.append(press("Fill this page", "fill"), close());
   } else {
+    const count = state.values?.length ?? 0;
     const titles = {
       busy: "Filling this page...",
-      done: `Parakh filled ${state.filled} ${state.filled === 1 ? "field" : "fields"}`,
+      done: `Parakh filled ${count} ${count === 1 ? "field" : "fields"}`,
       error: "Parakh could not fill this page",
     };
     const head = make("div", "", "head");
+    head.setAttribute("role", "status");
     head.append(make("strong", titles[state.mode]), close());
     box.append(head);
-    if (state.mode === "done") box.append(make("p", "Check them, then send the form yourself."));
-    // Every value typed, so nothing has to be hunted for in the form.
-    for (const { label, value, ai } of state.values ?? []) {
-      const question = make("div", "", "question");
-      question.append(make("span", label), make("b", ai ? "AI, check this" : ""));
-      const row = make("div", "", "row");
-      row.append(question, make("p", value, "value"));
-      box.append(row);
-    }
-    box.append(...names("Left for you", state.left, "left"));
-    if (state.note) box.append(make("p", state.note));
-    if (state.mode !== "busy") {
-      // AI costs money, so it is asked only when the person presses for it.
-      if (state.ask) {
-        const questions = state.ask === 1 ? "question" : "questions";
-        box.append(press(`Ask AI for ${state.ask} ${questions}`, "ask", { className: "primary" }));
-      }
-      box.append(press("Fill this page", "fill", { className: state.ask ? "quiet" : "primary" }));
-    }
+    if (state.mode === "done") box.append(...done());
+    else if (state.note) box.append(make("p", state.note));
+    if (state.mode === "error") box.append(press("Fill this page", "fill", "primary"));
   }
   host.shadowRoot.replaceChildren(style, box);
 }

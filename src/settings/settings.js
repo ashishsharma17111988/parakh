@@ -8,6 +8,7 @@ import { el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
 import { PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
+import { readSaved, SAVED_ANSWERS_KEY, writeSaved } from "../tools/answer-bank.js";
 import { DETAILS_KEY, mergeDraft, normalizeDetails, readDetails, saveDetails } from "../tools/details.js";
 import { modelField } from "../tools/model-choice.js";
 import { MODEL_KEY, SERVICES, formToChoice, readModelChoice, saveModelChoice } from "../tools/model-choice.js";
@@ -15,6 +16,7 @@ import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
 import { readDetailsForm, renderDetails } from "./details-view.js";
+import { readAnswersForm, renderAnswers } from "./answers-view.js";
 import { GUIDE_HIDDEN_KEY, guideSteps } from "./guide.js";
 import { renderGuide } from "./guide-view.js";
 import { pageFromHash, pageTitle, showPages } from "./pages.js";
@@ -137,6 +139,7 @@ async function loadSummaries() {
     profile: normalizeProfile(await storage.get(PROFILE_KEY)),
     choice: await readModelChoice(storage),
     details: await readDetails(storage),
+    saved: await readSaved(storage),
   };
   const lines = summaries({ ...saved, notes: await listSkillNotes(storage) });
   for (const [page, line] of Object.entries(lines)) say(`sum-${page}`, line);
@@ -171,6 +174,12 @@ async function loadDetails() {
     saved ?? { details: {}, answers: {} },
     normalizeProfile(await storage.get(PROFILE_KEY)),
   );
+}
+
+async function loadAnswers() {
+  const saved = await readSaved(storage);
+  $("answers-empty").hidden = saved.length > 0;
+  renderAnswers($("answers-list"), saved);
 }
 
 async function draftDetails() {
@@ -329,6 +338,15 @@ $("profile-form").addEventListener(
 
 $("details-draft").addEventListener("click", guard(draftDetails));
 
+$("answers-form").addEventListener(
+  "submit",
+  guard(async (event) => {
+    event.preventDefault();
+    await writeSaved(storage, readAnswersForm($("answers-list")));
+    backToList();
+  }),
+);
+
 $("details-form").addEventListener(
   "submit",
   guard(async (event) => {
@@ -373,9 +391,10 @@ $("lock-now").addEventListener("click", async () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[PROFILE_KEY]) guard(loadProfile)();
   if (area === "local" && changes[SKILL_NOTES_KEY]) guard(loadNotes)();
+  if (area === "local" && changes[SAVED_ANSWERS_KEY]) guard(loadAnswers)();
   if (
     area === "local" &&
-    [PROFILE_KEY, SKILL_NOTES_KEY, MODEL_KEY, DETAILS_KEY, APPLICATIONS_KEY, GUIDE_HIDDEN_KEY].some(
+    [PROFILE_KEY, SKILL_NOTES_KEY, MODEL_KEY, DETAILS_KEY, APPLICATIONS_KEY, SAVED_ANSWERS_KEY, GUIDE_HIDDEN_KEY].some(
       (key) => changes[key],
     )
   )
@@ -388,6 +407,7 @@ async function start() {
   await guard(loadNotes)();
   await guard(loadModel)();
   await guard(loadDetails)();
+  await guard(loadAnswers)();
   await guard(loadSummaries)();
   await guard(draftOnFirstVisit)();
 }

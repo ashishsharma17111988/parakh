@@ -20,12 +20,22 @@ test.beforeAll(async () => {
     asked.push(body);
     const id = (label) => body.fields.find((field) => field.label.startsWith(label)).id;
     const why = id("Why should");
-    const plan = body.useAi
-      ? [{ id: why, value: "I have built these services before.", by: "draft" }]
-      : [{ id: id("Full name"), value: "Asha Rao", by: "code" }];
-    const left = [id("Expected salary"), id("Resume"), ...(body.useAi ? [] : [why])];
-    const askable = body.useAi ? [] : [why];
-    await route.fulfill({ json: { plan, left, askable, asked: body.useAi ? [why] : [], note: null } });
+    const degree = id("Highest qualification");
+    if (body.useAi) {
+      const wanted = body.fields.map((field) => field.id);
+      const answers = { [why]: "I have built these services before.", [degree]: "B.Tech" };
+      const plan = wanted.map((one) => ({ id: one, value: answers[one], by: "draft" }));
+      return route.fulfill({ json: { plan, left: [], askable: [], asked: wanted, note: null } });
+    }
+    // Code on the server types what the person saved. The stub does it for the salary.
+    const salary = body.answers["Expected salary"];
+    const plan = [{ id: id("Full name"), value: "Asha Rao", by: "code" }].filter(() =>
+      body.fields.some((field) => field.label === "Full name"),
+    );
+    if (salary) plan.push({ id: id("Expected salary"), value: salary, by: "code" });
+    const askable = body.fields.filter((field) => [why, degree].includes(field.id)).map((field) => field.id);
+    const left = body.fields.map((field) => field.id).filter((one) => !plan.some((item) => item.id === one));
+    await route.fulfill({ json: { plan, left, askable, asked: [], note: null } });
   });
   await context.route("http://careers.test/**", (route) => route.fulfill({ contentType: "text/html", body: form }));
 
@@ -57,32 +67,62 @@ test("fills from the popup, leaves a button for the next page and never submits"
 
   const panel = site.locator("parakh-fill");
   await expect(panel).toContainText("Parakh filled 1 field");
-  await expect(panel).toContainText("Asha Rao");
-  await expect(panel).toContainText("Left for you: Expected salary, Resume");
-  await expect(site.getByLabel("Full name")).toHaveValue("Asha Rao");
-  await expect(site.getByLabel("Why should we hire you?")).toHaveValue("");
+  await expect(panel.getByText("Asha Rao")).toBeHidden(); // closed until asked
+  await panel.getByText("Filled answers (1)").click();
+  await expect(panel.getByText("Asha Rao")).toBeVisible();
+  await expect(panel).toContainText("Only you can do: Resume, I agree to the terms");
+  await expect(site.locator('input[name="name"]')).toHaveValue("Asha Rao");
+  await expect(panel.getByLabel(/Password/)).toHaveCount(0);
   expect(asked.map((body) => body.useAi)).toEqual([false]); // no AI without being asked
   // The page's questions went to the server, and nothing typed in it.
   expect(JSON.stringify(asked[0])).not.toMatch(/98000|secret-token/);
+  // Salary and choices get no pencil.
+  await expect(panel.getByRole("button", { name: /^Draft with AI/ })).toHaveCount(2);
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/filled.png` });
 
   // A script on the page cannot press a button for the person.
-  const ask = panel.getByRole("button", { name: "Ask AI for 1 question" });
-  await ask.evaluate((button) => button.click());
+  const all = panel.getByRole("button", { name: "Draft all with AI" });
+  await all.evaluate((button) => button.click());
   await site.waitForTimeout(300);
   expect(asked).toHaveLength(1);
 
-  await ask.click();
-  await expect(panel).toContainText("AI, check this");
-  await expect(panel).toContainText("I have built these services before.");
-  await expect(site.getByLabel("Why should we hire you?")).toHaveValue("I have built these services before.");
+  // Drafts land in the panel for reading, not in the page.
+  await all.click();
+  const why = panel.getByRole("textbox", { name: "Why should we hire you?" });
+  await expect(why).toHaveValue("I have built these services before.");
+  await expect(site.locator('textarea[name="why"]')).toHaveValue("");
+  expect(asked).toHaveLength(2); // one call for all of them
+  await why.fill("I built these services at Globex.");
+  await panel.getByRole("textbox", { name: /Expected salary/ }).fill("24 LPA");
+  await panel.getByLabel(/Do you need visa sponsorship/).selectOption("No");
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/answers.png` });
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(panel).toContainText("Saved for next time.");
+  await expect(site.locator('textarea[name="why"]')).toHaveValue("I built these services at Globex.");
+  await expect(site.locator('input[name="salary"]')).toHaveValue("24 LPA");
+  await expect(site.locator('input[value="n"]')).toBeChecked();
   expect(site.url()).toBe(FORM_URL); // nothing was submitted
 
-  // The next page is filled from what is already known, AI answer included.
+  // The next form gets what was saved, with no AI.
   await site.goto(`${FORM_URL}?again`);
   await panel.getByRole("button", { name: "Fill this page" }).click();
-  await expect(panel).toContainText("Parakh filled");
+  await expect(panel).toContainText("Parakh filled 2 fields");
+  await expect(panel.getByRole("button", { name: "Draft all with AI" })).toBeVisible();
+  await expect(site.locator('input[name="salary"]')).toHaveValue("24 LPA");
   expect(asked.filter((body) => body.useAi)).toHaveLength(1);
+
+  // And it can be read and removed in settings.
+  const settings = await context.newPage();
+  await settings.goto(`${extension.settingsUrl}#answers`);
+  await expect(settings.getByRole("textbox", { name: "Expected salary" })).toHaveValue("24 LPA");
+  await settings.getByRole("textbox", { name: "Expected salary" }).fill("26 LPA");
+  await settings.getByRole("button", { name: "Delete the answer to Do you need visa sponsorship?" }).click();
+  await settings.getByRole("button", { name: "Save answers" }).click();
+  await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await settings.goto(`${extension.settingsUrl}#answers`);
+  await expect(settings.getByRole("textbox", { name: "Expected salary" })).toHaveValue("26 LPA");
+  await expect(settings.getByLabel(/visa sponsorship/)).toHaveCount(0);
+  await settings.close();
 
   await panel.getByRole("button", { name: "Remove the Parakh button" }).click();
   await expect(panel).toHaveCount(0);

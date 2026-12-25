@@ -16,6 +16,11 @@ const PLAN = {
   note: null,
 };
 
+const VALUES = [
+  { label: "Full name", value: "Asha", ai: false },
+  { label: "Why us?", value: "Because.", ai: true },
+];
+const open = (id, label) => ({ id, label, type: "text", options: [], required: undefined, draft: false });
 const page = { readFields: () => {}, fillFields: () => {}, showPanel: () => {} };
 
 // A page that answers the three functions the worker injects.
@@ -59,13 +64,9 @@ test("fills the page and lists every value typed, marks AI, and says what is lef
   assert.deepEqual(seen.panels.at(-1), {
     tab: 7,
     mode: "done",
-    filled: 2,
-    values: [
-      { label: "Full name", value: "Asha", ai: false },
-      { label: "Why us?", value: "Because.", ai: true },
-    ],
-    left: ["Salary", "Phone"],
-    ask: 0,
+    values: VALUES,
+    open: [open("p2", "Salary"), open("p3", "Phone")],
+    left: [],
     note: null,
   });
   assert.equal(seen.panels[0].mode, "busy");
@@ -133,34 +134,91 @@ test("the page's button fills its own tab, and only this extension may ask", asy
     start: async (tab) => (asked.push(tab), tab ? { ok: true, done: null } : { ok: false, error: "no" }),
     dismiss: async (tab) => (asked.push(`dismiss ${tab}`), { ok: true }),
     detect: async () => ({ ok: true, data: { found: false } }),
+    draft: async (tab) => (asked.push(`draft ${tab}`), { ok: true }),
+    save: async (tab) => (asked.push(`save ${tab}`), { ok: true }),
   };
-  const send = (step, sender) => handleMessage({ action: "form", step }, sender, "me", { fillForm });
+  const send = (step, sender, answers) => handleMessage({ action: "form", step, answers }, sender, "me", { fillForm });
   assert.deepEqual(await send("fill", { id: "me", tab: { id: 9 } }), { ok: true });
   assert.deepEqual(await send("fill", { id: "me" }), { ok: false, error: "no" });
   await send("fill", { id: "me", tab: { id: 4 }, url: "chrome-extension://me/popup/popup.html" });
   await send("dismiss", { id: "me", tab: { id: 9 } });
   assert.equal((await send("detect", { id: "me" })).data.found, false);
   assert.match((await send("submit", { id: "me" })).error, /needs a step/);
-  await send("ask", { id: "me", tab: { id: 5 } });
+  const tab = { id: "me", tab: { id: 5 } };
+  const answers = [{ id: "p1", label: "Why us?", value: "x" }];
+  await send("draft", tab, answers);
+  await send("save", tab, answers);
+  assert.match((await send("save", tab, [{ id: 1 }])).error, /needs a step/);
   assert.equal((await send("fill", { id: "other" })).ok, false);
-  assert.deepEqual(asked, [9, undefined, undefined, "dismiss 9", 5]);
+  assert.deepEqual(asked, [9, undefined, undefined, "dismiss 9", "draft 5", "save 5"]);
 });
 
-test("AI is used only when it is asked for", async () => {
+const WHY = field("p1", "Why us?", { type: "textarea" });
+const SALARY = field("p2", "Expected salary");
+
+test("AI is used only to draft, and the draft stays out of the page", async () => {
   const sent = [];
-  const reply = { plan: [], left: ["p1", "p4"], askable: ["p1"], asked: [], note: null };
-  const server = { fillForm: async (body) => (sent.push(body.useAi), reply) };
-  const fields = [field("p1", "Why us?", { type: "textarea" }), field("p4", "Notes")];
-  const { fillForm, seen } = setup({ server, fields });
+  const server = {
+    fillForm: async (body) => {
+      sent.push(body.useAi);
+      return body.useAi
+        ? { plan: [{ id: "p1", value: "A draft.", by: "draft" }], left: [], asked: ["p1"], note: null }
+        : { plan: [], left: ["p1", "p4"], askable: ["p1"], asked: [], note: null };
+    },
+  };
+  const { fillForm, seen } = setup({ server, fields: [WHY, field("p4", "I agree", { type: "checkbox" })] });
   await (
     await fillForm.start()
   ).done;
-  assert.equal(seen.panels.at(-1).ask, 1);
-  assert.deepEqual(seen.panels.at(-1).left, ["Notes"]);
-  await (
-    await fillForm.start(7, { useAi: true })
-  ).done;
+  assert.equal(seen.panels.at(-1).open[0].draft, true);
+  assert.deepEqual(seen.panels.at(-1).left, ["I agree"]);
+  const shown = seen.panels.length;
+  const reply = await fillForm.draft(undefined, [{ id: "p1", label: "Why us?" }]);
+  assert.deepEqual(reply, { ok: true, drafts: [{ id: "p1", value: "A draft." }] });
   assert.deepEqual(sent, [false, true]);
+  assert.equal(seen.panels.length, shown);
+  assert.match((await fillForm.draft(7, [{ id: "p1", label: "Changed" }])).error, /page has changed/);
+});
+
+test("a draft that could not be written says why", async () => {
+  const server = { fillForm: async () => ({ plan: [], left: ["p1"], asked: [], note: "No key." }) };
+  const { fillForm } = setup({ server, fields: [WHY] });
+  assert.equal((await fillForm.draft(7, [{ id: "p1", label: "Why us?" }])).error, "No key.");
+});
+
+test("Save fills the page, and the next form gets the answer without asking", async () => {
+  const sent = [];
+  const server = { fillForm: async (body) => (sent.push(body.answers), { plan: [], left: ["p0"], note: null }) };
+  const fields = [field("p0", "Expected salary"), field("p9", "Card number")];
+  const { fillForm } = setup({ server, fields });
+  const reply = await fillForm.save(7, [
+    { id: "p0", label: "Expected salary", value: "24" },
+    { id: "p9", label: "Card number", value: "4111" },
+  ]);
+  assert.equal(reply.ok, true);
+  await (
+    await fillForm.start()
+  ).done;
+  assert.deepEqual(sent, [{ "Expected salary": "24" }]);
+  assert.match((await fillForm.save(7, [{ id: "p0", label: "Other", value: "x" }])).error, /page has changed/);
+});
+
+test("a saved answer beats what the model once said", async () => {
+  const sent = [];
+  const reply = { plan: [], left: ["p2"], asked: ["p2"], note: null };
+  const server = { fillForm: async (body) => (sent.push(body.answers), reply) };
+  const { fillForm } = setup({ server, fields: [SALARY] });
+  await (
+    await fillForm.start()
+  ).done;
+  await (
+    await fillForm.start()
+  ).done;
+  await fillForm.save(7, [{ id: "p2", label: "Expected salary", value: "24" }]);
+  await (
+    await fillForm.start()
+  ).done;
+  assert.deepEqual(sent, [{}, { "Expected salary": "24" }]);
 });
 
 test("the model is never asked the same question twice", async () => {
@@ -172,7 +230,7 @@ test("the model is never asked the same question twice", async () => {
     note: null,
   };
   const server = { fillForm: async () => (calls++, reply) };
-  const fields = [field("p1", "Why us?", { type: "textarea" }), field("p4", "Notes")];
+  const fields = [WHY];
   const { fillForm } = setup({ server, fields });
   await (
     await fillForm.start(7, { useAi: true })

@@ -127,7 +127,7 @@ Done when: on the fixture form the agent reviews, asks approval, fills, and the 
 
 Added: remembered answers. On an application form the user presses "Remember my answers". Parakh reads the fields they filled (label, type, value) and shows a checklist. Only ticked items are saved, locally, and the list is editable in settings. Never saved: passwords, card or bank numbers, government ID numbers, one time codes, anything the user does not tick. Later forms are matched by the normalised question text and field type (dropdowns by option text). Sensitive questions (salary, visa, notice period, relocation, demographics) fill only from an answer saved for that exact question. The extension needs one visible place for this: a "Remember my answers" button in the popup on application pages, and a saved answers section in settings, so people can find it without being told. Mockup first: that section and the remember checklist.
 
-Status: "Your details" is built. The model drafts them (`POST /details`), the person checks and saves them. Form filling is built and tested on the fixture form, with a button that stays on the website (ADR 0015). Still to do: the answer bank with its settings page, and "Did you submit this application?".
+Status: "Your details" is built. The model drafts them (`POST /details`), the person checks and saves them. Form filling is built and tested on the fixture form, with a button that stays on the website (ADR 0015). Answers typed on the panel are saved and reused, with a Saved answers settings page. Pressing Save is the consent, so there is no tick list. Still to do: "Did you submit this application?".
 
 ## 8. Polish, docs, demo, release
 
