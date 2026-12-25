@@ -14,10 +14,19 @@ export const ACTIONS = Object.freeze({
   QUICK_CHECK: "quick_check",
   OPEN_SAVED: "open_saved",
   SET_SKILL: "set_skill",
+  FORM: "form",
 });
 
 const allowedList = Object.values(ACTIONS).join(", ");
 const fail = (error) => ({ ok: false, error });
+
+async function formStep(fillForm, step, tabId) {
+  if (step === "detect") return fillForm.detect();
+  if (step === "dismiss") return fillForm.dismiss(tabId);
+  if (step !== "fill") return fail("A form message needs a step: detect, fill or dismiss.");
+  const { ok, error } = await fillForm.start(tabId);
+  return ok ? { ok } : { ok, error };
+}
 
 export async function handleMessage(message, sender, selfId, deps) {
   try {
@@ -29,7 +38,7 @@ export async function handleMessage(message, sender, selfId, deps) {
 }
 
 async function route(message, sender, selfId, deps) {
-  const { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, setSkill } = deps;
+  const { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, setSkill, fillForm } = deps;
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
@@ -57,6 +66,13 @@ async function route(message, sender, selfId, deps) {
       return openSaved({ url: message.url });
     case ACTIONS.SET_SKILL:
       return setSkill({ skill: message.skill, have: message.have });
+    case ACTIONS.FORM:
+      // From the button on a page it is that tab. Parakh's own pages mean the one in front.
+      return formStep(
+        fillForm,
+        message.step,
+        sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id,
+      );
     default:
       return fail(`Unknown action "${String(message.action).slice(0, 20)}". Allowed actions: ${allowedList}.`);
   }

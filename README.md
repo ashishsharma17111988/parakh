@@ -2,7 +2,7 @@
 
 A Chrome extension that checks how well a job posting matches your resume. Open a job page, click the extension, and an agent reads the page, reads your saved profile, compares skills, works out your years of experience and gives a rating with the reasons.
 
-Status: in development, iteration 6 of 8. The review and the job tracker work. Resume suggestions and form filling come next. See `docs/plan.md`.
+Status: in development, iteration 6 of 8. The review and the job tracker work. Form filling works on a test form. Saved answers come next. See `docs/plan.md`.
 
 ## How it works
 
@@ -12,7 +12,7 @@ Details are in `docs/architecture.md`.
 
 ## What it will not do
 
-- It does not submit applications for you. It can fill a form after you approve, and you press Submit. Sites such as LinkedIn restrict automation, so this keeps you in control and lowers, but does not remove, the risk to your accounts.
+- It does not submit applications for you. It fills a form when you press Fill, and you check it and press Submit. Sites such as LinkedIn restrict automation, so this keeps you in control and lowers, but does not remove, the risk to your accounts.
 - It does not predict whether you will be hired. The score is how many of the listed skills you cover.
 - It does not send anything anywhere except to its server on your computer and from there to the OpenAI API, and only when you click.
 

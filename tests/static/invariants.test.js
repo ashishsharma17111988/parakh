@@ -41,6 +41,12 @@ test("the icon loader only reads files inside the extension", () => {
   assert.deepEqual(source.match(/fetch\([^)]*\)/g), ["fetch(chromeApi.runtime.getURL(`icons/icon${size}.png`)"]);
 });
 
+test("the form filler never clicks, submits or presses a key", () => {
+  const source = read(join(root, "src", "ports", "form-fields.js"));
+  assert.match(read(join(root, "src", "ports", "fill-panel.js")), /if \(!event\.isTrusted\) return/);
+  assert.doesNotMatch(source, /\.click\(|\.submit\(|requestSubmit|KeyboardEvent|"submit"\)/);
+});
+
 test("the extension holds no API key and never calls OpenAI itself", () => {
   const hits = srcScripts.filter((f) => /api\.openai\.com|Authorization/.test(read(f))).map(rel);
   assert.deepEqual(hits, []);

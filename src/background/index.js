@@ -1,6 +1,8 @@
 // Service worker entry. Wiring only: listeners are registered at top level so
 // they survive the worker being stopped and restarted.
 import { createAgentServer } from "../ports/agent-server.js";
+import { showFillPanel } from "../ports/fill-panel.js";
+import { fillFormFields, readFormFields } from "../ports/form-fields.js";
 import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
@@ -8,6 +10,7 @@ import { createProtectedStorage } from "../vault/compose.js";
 import { readProfile } from "../tools/profile.js";
 import { saveReview } from "../tools/saved-reviews.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
+import { createFillForm } from "./fill-form.js";
 import { createJobPage } from "./job-page.js";
 import { JOB_PAGES, PROFILE_PAGES } from "./job-sites.js";
 import { handleMessage } from "./messages.js";
@@ -55,11 +58,21 @@ const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
 const suggestLine = createSuggestLine({ storage, server, clock });
 const openSaved = createOpenSaved({ storage, runs });
 const setSkill = createSetSkill({ storage });
+const fillForm = createFillForm({
+  chromeApi: chrome,
+  page: { readFields: readFormFields, fillFields: fillFormFields, showPanel: showFillPanel },
+  storage,
+  session: createStorage(chrome.storage.session),
+  server,
+  keepAlive,
+});
+
+chrome.tabs.onUpdated.addListener((tabId, change) => void fillForm.onUpdated(tabId, change));
 
 chrome.runtime.onInstalled.addListener(() => void lightUpOn(chrome, [...JOB_PAGES, ...PROFILE_PAGES]));
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  const actions = { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, setSkill };
+  const actions = { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, setSkill, fillForm };
   handleMessage(message, sender, chrome.runtime.id, actions)
     .then(sendResponse)
     .catch(() => sendResponse({ ok: false, error: "Something went wrong in the background worker. Try again." }));

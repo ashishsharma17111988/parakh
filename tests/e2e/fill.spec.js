@@ -1,0 +1,84 @@
+// Filling an application form the way a person does it: the popup first, then
+// the button left on the page. The server is played by a stub.
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { launchExtension } from "../helpers/launch-extension.js";
+
+const FORM_URL = "http://careers.test/apply";
+const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
+
+let extension;
+let context;
+let asked = [];
+
+test.beforeAll(async () => {
+  extension = await launchExtension({ hostPermissions: ["http://127.0.0.1/*", "http://careers.test/*"] });
+  context = extension.context;
+  await context.route("http://127.0.0.1:8000/**", async (route) => {
+    if (!route.request().url().endsWith("/forms")) return route.fulfill({ json: { skills: [] } });
+    const body = route.request().postDataJSON();
+    asked.push(body);
+    const id = (label) => body.fields.find((field) => field.label.startsWith(label)).id;
+    const plan = [
+      { id: id("Full name"), value: "Asha Rao", by: "code" },
+      { id: id("Why should"), value: "I have built these services before.", by: "draft" },
+    ];
+    const left = [id("Expected salary"), id("Resume")];
+    await route.fulfill({ json: { plan, left, note: null } });
+  });
+  await context.route("http://careers.test/**", (route) => route.fulfill({ contentType: "text/html", body: form }));
+
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
+  await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
+  await settings.getByRole("button", { name: "Create passphrase" }).click();
+  await settings.goto(`${extension.settingsUrl}#resume`);
+  await settings.getByLabel(/Resume text/).fill("Asha Rao, backend engineer.");
+  await settings.getByRole("button", { name: "Save profile" }).click();
+  await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await settings.close();
+});
+
+test.afterAll(() => extension?.close());
+
+test("fills from the popup, leaves a button for the next page and never submits", async () => {
+  const site = await context.newPage();
+  await site.goto(FORM_URL);
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.goto(extension.popupUrl);
+  await site.bringToFront(); // the popup runs in a tab here, so the form must be in front
+  await popup.reload();
+  await expect(popup.getByRole("heading", { name: "Application form found" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/apply.png` });
+  await popup.getByRole("button", { name: "Fill this form" }).evaluate((button) => button.click());
+
+  const panel = site.locator("parakh-fill");
+  await expect(panel).toContainText("Parakh filled 2 fields");
+  await expect(panel).toContainText("Written by AI, check these: Why should we hire you?");
+  await expect(panel).toContainText("Left for you: Expected salary, Resume");
+  await expect(site.getByLabel("Full name")).toHaveValue("Asha Rao");
+  await expect(site.getByLabel("Expected salary")).toHaveValue("");
+  expect(site.url()).toBe(FORM_URL); // nothing was submitted
+  // The page's questions went to the server, and nothing typed in it.
+  expect(JSON.stringify(asked[0])).not.toMatch(/98000|secret-token/);
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/filled.png` });
+
+  // A script on the page cannot press the button for the person.
+  await panel.getByRole("button", { name: "Fill this page" }).evaluate((button) => button.click());
+  await site.waitForTimeout(300);
+  expect(asked).toHaveLength(1);
+
+  await site.goto(`${FORM_URL}/2`);
+  await panel.getByRole("button", { name: "Fill this page" }).click();
+  await expect(panel).toContainText("Parakh filled 2 fields");
+  expect(asked).toHaveLength(2);
+
+  await panel.getByRole("button", { name: "Remove the Parakh button" }).click();
+  await expect(panel).toHaveCount(0);
+  await site.reload();
+  await site.waitForTimeout(500);
+  await expect(panel).toHaveCount(0);
+  await site.close();
+});

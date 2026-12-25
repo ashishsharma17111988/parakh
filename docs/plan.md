@@ -24,7 +24,7 @@ Who it is for, what other tools get wrong and the two phase plan are in `docs/pr
 | 4 | OpenAI client, page reader, settings | done |
 | 5 | Popup with live reasoning chain, end to end | done |
 | 6 | Tracker and enhancements | in progress |
-| 7 | Apply assist (fills forms, never submits) | planned |
+| 7 | Apply assist (fills forms, never submits) | in progress |
 | 8 | Polish, docs, demo, release zip | planned |
 
 ## 0. Plan and context files
@@ -116,7 +116,7 @@ Decided on 2026-12-24, and it replaces anything below that says otherwise:
 - An application page offers "Fill this form?". Open questions are drafted when the form asks them, and you edit them.
 - New answers go to the question bank when you tick them.
 - The separate answer helper and the cover note are dropped.
-Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. The popup asks for approval before the tool runs (see ADR 0005). Sensitive fields (salary, visa and sponsorship, notice period, relocation, demographic questions) stay empty unless the user saved an answer for that exact question, and the fill report lists them as needing the user's answer.
+Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. Pressing Fill is the approval (see ADR 0005 and 0015). Sensitive fields (salary, visa and sponsorship, notice period, relocation, demographic questions) stay empty unless the user saved an answer for that exact question, and the fill report lists them as needing the user's answer.
 Scope: tested on a fixture form only. Real sites come after the assignment, one at a time, after reading each site's terms. LinkedIn is the riskiest and comes last, if at all.
 Marking applied (chosen by the owner): a job becomes Applied only when an application really goes out, never by hand. Until then Apply only opens the posting and shows the job as Applying. After filling, Parakh watches that tab for the user's submit and then marks the job. It will not always see it: a site may submit in steps or without a normal form, or move to another address, where `activeTab` access ends. When it cannot tell, the popup asks "Did you submit this application?" the next time it opens. Jobs applied to without Parakh stay as they were.
 Mockup first: approval prompt and fill report.
@@ -125,7 +125,7 @@ Done when: on the fixture form the agent reviews, asks approval, fills, and the 
 
 Added: remembered answers. On an application form the user presses "Remember my answers". Parakh reads the fields they filled (label, type, value) and shows a checklist. Only ticked items are saved, locally, and the list is editable in settings. Never saved: passwords, card or bank numbers, government ID numbers, one time codes, anything the user does not tick. Later forms are matched by the normalised question text and field type (dropdowns by option text). Sensitive questions (salary, visa, notice period, relocation, demographics) fill only from an answer saved for that exact question. The extension needs one visible place for this: a "Remember my answers" button in the popup on application pages, and a saved answers section in settings, so people can find it without being told. Mockup first: that section and the remember checklist.
 
-Status: "Your details" is built. The model drafts them (`POST /details`), the person checks and saves them. The answer bank and form filling come next.
+Status: "Your details" is built. The model drafts them (`POST /details`), the person checks and saves them. Form filling is built and tested on the fixture form, with a button that stays on the website (ADR 0015). Still to do: the answer bank with its settings page, and "Did you submit this application?".
 
 ## 8. Polish, docs, demo, release
 

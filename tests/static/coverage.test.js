@@ -13,6 +13,8 @@ const END_TO_END_ONLY = [
   "src/popup/quick-view.js",
   "src/popup/review-view.js",
   "src/popup/skill-tag.js",
+  "src/ports/fill-panel.js",
+  "src/ports/form-fields.js",
   "src/ports/toolbar-icon.js",
   "src/resume-page/resume.js",
   "src/resume-page/skill-card.js",

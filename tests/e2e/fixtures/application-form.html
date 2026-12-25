@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Apply: Senior Backend Engineer at Acme</title>
+  </head>
+  <body>
+    <main>
+      <h1>Apply for Senior Backend Engineer</h1>
+      <form id="apply" action="/submitted" method="post">
+        <label>Full name <input name="name" required /></label>
+        <label>Email <input name="email" type="email" required /></label>
+        <label>Phone <input name="phone" type="tel" value="+91 98000 00000" /></label>
+        <label>Notice period (months) <input name="notice" type="number" /></label>
+        <label
+          >Total experience
+          <select name="experience">
+            <option value="">Choose one</option>
+            <option value="1">0 to 2 years</option>
+            <option value="2">3 to 5 years</option>
+            <option value="3">6 or more years</option>
+          </select></label
+        >
+        <fieldset>
+          <legend>Do you need visa sponsorship?</legend>
+          <label><input type="radio" name="visa" value="y" /> Yes</label>
+          <label><input type="radio" name="visa" value="n" /> No</label>
+        </fieldset>
+        <label>Why should we hire you? <textarea name="why" maxlength="300"></textarea></label>
+        <label>Expected salary <input name="salary" /></label>
+        <label>Resume <input name="resume" type="file" /></label>
+        <label><input type="checkbox" name="terms" /> I agree to the terms</label>
+        <input type="hidden" name="token" value="secret-token" />
+        <label style="display: none">Leave this empty <input name="trap" /></label>
+        <label>Password <input name="password" type="password" /></label>
+        <button type="submit">Submit application</button>
+      </form>
+    </main>
+  </body>
+</html>

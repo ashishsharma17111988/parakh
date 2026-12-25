@@ -3,6 +3,7 @@ README.md describes it. It is meant for this computer only."""
 
 import time
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -12,6 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from .connection import ConnectionCheckError, check_model
 from .details import DetailsError, draft_details
 from .find_skills import SkillsError, find_skills
+from .forms import fill_form
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
 from .review import run_review
@@ -52,6 +54,23 @@ class DetailsRequest(BaseModel):
 class SkillsRequest(BaseModel):
     model: ModelChoice | None = None
     profile: dict
+
+
+class FormField(BaseModel):
+    id: str = Field(max_length=20)
+    label: str = Field("", max_length=200)
+    type: str = Field(max_length=30)
+    options: list[str] = Field([], max_length=300)
+    required: bool = False
+    filled: bool = False
+
+
+class FormRequest(BaseModel):
+    model: ModelChoice | None = None
+    fields: list[FormField] = Field(min_length=1, max_length=100)
+    profile: dict
+    details: dict[str, str] = {}
+    answers: dict[str, str] = {}
 
 
 class ReviewRequest(BaseModel):
@@ -123,6 +142,24 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
             return await find_skills(profile=body.profile, llm=llm_for(body.model))
         except (LlmError, SkillsError) as error:
             raise HTTPException(502, str(error)) from None
+
+    # The model is made only if a question is left that code cannot answer.
+    @app.post("/forms")
+    async def plan_form(body: FormRequest):
+        def make_llm():
+            try:
+                return llm_for(body.model)
+            except HTTPException as error:
+                raise LlmError(error.detail) from None
+
+        return await fill_form(
+            fields=[field.model_dump() for field in body.fields],
+            profile=body.profile,
+            details=body.details,
+            answers=body.answers,
+            make_llm=make_llm,
+            now=lambda: datetime.now(UTC),
+        )
 
     @app.post("/connection")
     async def test_connection(body: ConnectionRequest):

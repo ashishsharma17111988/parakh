@@ -252,6 +252,21 @@ for (const { button, action } of jobButtons()) {
   });
 }
 
+$("fill-form").addEventListener("click", async () => {
+  $("fill-form").disabled = true;
+  const reply = await send({ action: "form", step: "fill" });
+  if (reply.ok) return window.close(); // the page shows what happens next
+  $("fill-form").disabled = false;
+  say(reply.error);
+});
+
+// A form to fill comes first, and reviewing steps back.
+async function offerFill() {
+  const found = (await send({ action: "form", step: "detect" })).data?.found === true;
+  $("apply-form").hidden = !found;
+  if (found) $("start").classList.add("secondary");
+}
+
 $("linkedin-save").addEventListener("click", async () => {
   say("Reading the page...");
   const reply = await send({ action: "capture_linkedin" });
@@ -272,6 +287,7 @@ async function start() {
   $("linkedin").hidden = !onProfile;
   $("start-form").hidden = onProfile;
   if (onProfile) return;
+  offerFill();
   await loadSkills();
   const reply = await send({ action: "get_run" });
   if (!reply.ok) return say(reply.error);
