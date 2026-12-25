@@ -6,18 +6,18 @@ Experienced professionals who are choosy about the next role. Freshers can use i
 
 ## Two phases
 
-1. **Extension (the assignment).** Review the job you are looking at against your resume. Prepare an application and stop before submit. The agent runs on a small Python server on the user's computer with their own OpenAI key (ADR 0010).
-2. **Website and discovery (after the assignment).** A small site where a person registers, uploads a resume and sets filters. It finds new roles through legitimate sources and shows the matches in the extension. See ADR 0006. This needs a backend, accounts and a privacy policy, so it is a separate piece of work.
+1. **Extension.** Review the job you are looking at against your resume. Prepare an application and stop before submit. The agent runs on a small Python server on the user's computer with the model service and key they choose (ADR 0010, 0013).
+2. **Website and discovery (later).** A small site where a person registers, uploads a resume and sets filters. It finds new roles through legitimate sources and shows the matches in the extension. See ADR 0006. This needs a backend, accounts and a privacy policy, so it is a separate piece of work.
 
 ## What other tools get complained about
 
 This comes from Trustpilot, Firefox add-on reviews and review roundups. Several roundups are written by competing vendors, and the Chrome Web Store page we fetched showed no review text. Treat it as a strong hint, not proof.
 
-| Complaint | Seen on | What Parakh does |
+| Complaint | Seen on | What Parakh does or plans to do |
 | --- | --- | --- |
 | Auto apply fills wrong answers, especially salary and visa | LazyApply reviews | Says after filling what AI wrote and what is left. Sensitive fields stay empty unless the user saved an answer for that exact question |
-| Wrong or missing document attached | LazyApply reviews | The fill report names the file that will be attached |
-| Forms skipped or half done, sessions break, Workday is brittle | LazyApply, Simplify | Fewer sites done well. A report button that sends page diagnostics only with consent |
+| Wrong or missing document attached | LazyApply reviews | Parakh attaches no files. The person does |
+| Forms skipped or half done, sessions break, Workday is brittle | LazyApply, Simplify | Fewer sites done well. Planned: a report button that sends page diagnostics only with consent |
 | Annual billing up front, no trial, refund trouble | LazyApply | Free tier, monthly plans, one click cancel (phase 2) |
 | High monthly price, billing and cancellation trouble | Jobscan | Same as above, priced for India |
 | Vague free score, detail behind a paywall | ATS checker reviews | The full explanation is always free |
@@ -40,7 +40,7 @@ This is the wording for the settings screen. It must stay true, so any change to
 
 The encryption protects data stored on disk and data in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked. The settings screen says this too.
 
-The OpenAI key lives only in the server's `.env` file. It is plain text there, is never written to logs, never sent anywhere but api.openai.com, and never included in an error message.
+A model key lives in the server's `.env` file, where it is plain text, or encrypted in the browser when entered in settings (ADR 0013). It is never written to logs, is only sent to the service it belongs to, and is never included in an error message.
 
 ## Contact
 

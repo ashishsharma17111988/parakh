@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Every review costs several model calls. The owner asked for a free first look, with the model used only when the person chooses it. The AI review is what the assignment is about, so it stays as it was.
+Every review costs several model calls. The owner asked for a free first look, with the model used only when the person chooses it. The AI review is the core of the product, so it stays as it was.
 
 ## Decision
 

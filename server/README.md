@@ -54,7 +54,7 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 
 ## How it is put together
 
-`main.py` picks the real parts and passes them in: the model client, the job store and the queue (`ports.py` says what each must do). Tests pass fakes. `agent.py` is the loop, `tools/` holds the five tools and `llm.py` is the only file that speaks the OpenAI chat API.
+`main.py` picks the real parts and passes them in: the model client, the job store and the queue (`ports.py` says what each must do). Tests pass fakes. `agent.py` is the loop, `tools/` holds the review tools (`details.py`, `find_skills.py` and `forms.py` add their own) and `llm.py` speaks the OpenAI chat API, with `claude.py` translating for Claude.
 
 ## Privacy and limits
 
