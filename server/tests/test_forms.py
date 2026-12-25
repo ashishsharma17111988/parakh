@@ -31,14 +31,14 @@ def field(identifier, label, kind="text", options=(), filled=False):
     }
 
 
-def fill(fields, *replies, make_llm=None, use_ai=True):
+def fill(fields, *replies, make_llm=None, use_ai=True, answers=ANSWERS):
     llm = ScriptedLlm([*replies, DONE])
     result = asyncio.run(
         fill_form(
             fields=fields,
             profile=PROFILE,
             details=DETAILS,
-            answers=ANSWERS,
+            answers=answers,
             make_llm=make_llm or (lambda: llm),
             now=lambda: datetime(2026, 1, 1, tzinfo=UTC),
             use_ai=use_ai,
@@ -208,3 +208,16 @@ def test_a_reworded_question_needs_no_model(label, expected):
 def test_it_says_which_questions_the_model_considered():
     result, _ = fill([field("a", "Email"), field("b", "Why us?", "textarea")])
     assert result["asked"] == ["b"] and result["left"] == ["b"]
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        (["Yes, now", "Yes, in the future", "No"], "No"),
+        (["I will need it later", "I do not require it", "Not sure"], None),
+    ],
+)
+def test_a_saved_answer_picks_only_the_option_that_reads_the_same(options, expected):
+    question = "Do you need visa sponsorship?"
+    result, _ = fill([field("a", question, "radio", options)], make_llm=no_model, answers={question: "No"})
+    assert [item["value"] for item in result["plan"]] == ([expected] if expected else [])

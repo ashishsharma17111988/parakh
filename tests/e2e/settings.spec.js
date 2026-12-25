@@ -222,6 +222,7 @@ test("saving a changed resume asks the model for its skills, and chips can be re
 
   // Saving preferences asks nothing. Find again does.
   await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings"); // or the save lands after the next step
   await page.goto(`${settingsUrl}#preferences`);
   expect(asked).toHaveLength(1);
   await page.getByRole("button", { name: "Find again" }).click();

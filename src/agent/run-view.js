@@ -3,6 +3,8 @@
 // the record outlives the run and the popup does not need them.
 
 export const RUN_KEY = "run";
+export const TRACE_KEY = "trace"; // the finished reviews the trace page lists
+const MAX_TRACED = 10;
 const MAX_DETAIL = 1500;
 const MAX_TEXT = 4000;
 
@@ -60,6 +62,11 @@ export function finishRun(run, { status, error = null }) {
   return { ...run, status, error, steps };
 }
 
+// Newest first. Session storage holds them, so they go when the browser closes.
+export const withRun = (history, run) => [run, ...history.filter((old) => old.id !== run.id)].slice(0, MAX_TRACED);
+
+const timed = ({ ms }) => (ms === undefined ? {} : { ms });
+
 export function applyEvent(run, event) {
   switch (event.type) {
     case "model": {
@@ -70,6 +77,7 @@ export function applyEvent(run, event) {
         sent: event.sent,
         text: clip(event.message.content ?? "", MAX_TEXT),
         asked,
+        ...timed(event),
       };
       return { ...run, steps: [...run.steps, step] };
     }
@@ -91,6 +99,7 @@ export function applyEvent(run, event) {
         status: result.ok ? "ok" : "error",
         summary: summaryOf(event.name, result),
         output: detailOf(result),
+        ...timed(event),
       };
       const index = run.steps.findLastIndex((step) => step.kind === "tool" && step.id === event.id);
       const steps = run.steps.map((step, i) => (i === index ? { ...step, ...done } : step));

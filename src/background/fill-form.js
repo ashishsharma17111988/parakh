@@ -69,11 +69,13 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
       }
       const { plan, left, askable, note } = await planFor(tabId, empty, profile, useAi);
       const { filled, failed } = (await inject(tabId, page.fillFields, [plan])) ?? { filled: [], failed: [] };
-      const byAi = plan.filter((item) => item.by !== "code" && filled.includes(item.id)).map((item) => item.id);
+      const values = plan
+        .filter((item) => filled.includes(item.id))
+        .map((item) => ({ label: labelsOf(fields, [item.id])[0], value: item.value, ai: item.by !== "code" }));
       await show(tabId, {
         mode: "done",
         filled: filled.length,
-        ai: labelsOf(fields, byAi),
+        values,
         left: labelsOf(fields, [...left.filter((id) => !askable.includes(id)), ...failed]),
         ask: askable.length,
         note,

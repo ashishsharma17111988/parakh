@@ -163,3 +163,19 @@ test("a record left running by a stopped worker is reported as interrupted", asy
   assert.match(run.error, /Chrome stopped the review/);
   assert.equal(store.data.run.status, "error");
 });
+
+test("each finished review is kept for the trace", async () => {
+  let n = 0;
+  const { runs, store } = setup({ newId: () => `r${++n}` });
+  await runs.start({});
+  await settle();
+  await runs.start({});
+  await settle();
+  assert.deepEqual(
+    (await store.get("trace")).map((run) => [run.id, run.status]),
+    [
+      ["r2", "done"],
+      ["r1", "done"],
+    ],
+  );
+});

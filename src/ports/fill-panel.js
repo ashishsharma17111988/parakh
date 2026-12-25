@@ -3,7 +3,7 @@
 // so it must stay self contained: no imports and no outside variables. All text
 // goes in as text, and only a real click of the person counts.
 
-// state: { mode: "button" | "busy" | "done" | "error", filled, ai, left, ask, note }
+// state: { mode: "button" | "busy" | "done" | "error", filled, values, left, ask, note }
 export function showFillPanel(state) {
   const HOST = "parakh-fill";
   const SHOWN = 6;
@@ -32,6 +32,10 @@ export function showFillPanel(state) {
     .head{display:flex;justify-content:space-between;align-items:center;gap:8px}
     p{margin:0;color:#5d6679;overflow-wrap:anywhere}
     .left{color:#93590c}
+    .row{border-top:1px solid #e6e8ef;padding-top:8px}
+    .question{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#5d6679;overflow-wrap:anywhere}
+    .question b{color:#93590c;white-space:nowrap}
+    .value{color:#141824;white-space:pre-wrap}
     button:focus-visible{outline:2px solid #14b8a6;outline-offset:2px}`,
   );
 
@@ -68,7 +72,15 @@ export function showFillPanel(state) {
     head.append(make("strong", titles[state.mode]), close());
     box.append(head);
     if (state.mode === "done") box.append(make("p", "Check them, then send the form yourself."));
-    box.append(...names("Written by AI, check these", state.ai), ...names("Left for you", state.left, "left"));
+    // Every value typed, so nothing has to be hunted for in the form.
+    for (const { label, value, ai } of state.values ?? []) {
+      const question = make("div", "", "question");
+      question.append(make("span", label), make("b", ai ? "AI, check this" : ""));
+      const row = make("div", "", "row");
+      row.append(question, make("p", value, "value"));
+      box.append(row);
+    }
+    box.append(...names("Left for you", state.left, "left"));
     if (state.note) box.append(make("p", state.note));
     if (state.mode !== "busy") {
       // AI costs money, so it is asked only when the person presses for it.

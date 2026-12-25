@@ -50,7 +50,7 @@ function setup({ fields = FIELDS, server, saved, blocked = false } = {}) {
   return { fillForm, seen };
 }
 
-test("fills the page and says what AI wrote and what is left", async () => {
+test("fills the page and lists every value typed, marks AI, and says what is left", async () => {
   const { fillForm, seen } = setup();
   const started = await fillForm.start();
   await started.done;
@@ -60,7 +60,10 @@ test("fills the page and says what AI wrote and what is left", async () => {
     tab: 7,
     mode: "done",
     filled: 2,
-    ai: ["Why us?"],
+    values: [
+      { label: "Full name", value: "Asha", ai: false },
+      { label: "Why us?", value: "Because.", ai: true },
+    ],
     left: ["Salary", "Phone"],
     ask: 0,
     note: null,

@@ -4,7 +4,7 @@
 
 import { createStorage } from "../ports/storage.js";
 import { createVaultStorage } from "../ports/vault-storage.js";
-import { RUN_KEY } from "../agent/run-view.js";
+import { RUN_KEY, TRACE_KEY } from "../agent/run-view.js";
 import { FILL_CACHE_KEY } from "../tools/fill-cache.js";
 import { MODEL_KEY } from "../tools/model-choice.js";
 import { APPLICATIONS_KEY } from "../tools/applications.js";
@@ -37,6 +37,7 @@ export function createProtectedStorage(chromeApi) {
     onReset: async () => {
       for (const key of PROTECTED_KEYS) await local.remove(key);
       await session.remove(RUN_KEY);
+      await session.remove(TRACE_KEY);
       await session.remove(FILL_CACHE_KEY);
     },
   });

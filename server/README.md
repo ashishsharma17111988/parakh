@@ -50,7 +50,7 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 
 `POST /reviews`, `/suggestions`, `/details`, `/skills` and `/connection` also take an optional `model`: `{"provider", "model", "apiKey", "baseUrl"}`, the choice made in the extension's settings. Without it, `.env` decides.
 
-`events` lists what happened so far: `model`, `tool_call`, `tool_result`, `final`, `error`, `step_limit`. `preferences` holds `locations`, `workModes` and `noticePeriodDays`. With the server running, `/docs` shows the request shapes. `../contract/review-example.json` is one full answer.
+`events` lists what happened so far: `model`, `tool_call`, `tool_result`, `final`, `error`, `step_limit`. `model` and `tool_result` carry `ms`, how long the call took. `preferences` holds `locations`, `workModes` and `noticePeriodDays`. With the server running, `/docs` shows the request shapes. `../contract/review-example.json` is one full answer.
 
 ## How it is put together
 

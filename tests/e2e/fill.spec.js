@@ -57,6 +57,7 @@ test("fills from the popup, leaves a button for the next page and never submits"
 
   const panel = site.locator("parakh-fill");
   await expect(panel).toContainText("Parakh filled 1 field");
+  await expect(panel).toContainText("Asha Rao");
   await expect(panel).toContainText("Left for you: Expected salary, Resume");
   await expect(site.getByLabel("Full name")).toHaveValue("Asha Rao");
   await expect(site.getByLabel("Why should we hire you?")).toHaveValue("");
@@ -72,7 +73,8 @@ test("fills from the popup, leaves a button for the next page and never submits"
   expect(asked).toHaveLength(1);
 
   await ask.click();
-  await expect(panel).toContainText("Written by AI, check these: Why should we hire you?");
+  await expect(panel).toContainText("AI, check this");
+  await expect(panel).toContainText("I have built these services before.");
   await expect(site.getByLabel("Why should we hire you?")).toHaveValue("I have built these services before.");
   expect(site.url()).toBe(FORM_URL); // nothing was submitted
 

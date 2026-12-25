@@ -1,34 +1,130 @@
-#steps {
+/* The trace page only. The shared look is in ../ui/theme.css. */
+main {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem;
+}
+p {
+  margin: 0.3rem 0;
+  overflow-wrap: anywhere;
+}
+.review {
+  margin-top: 0.9rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+summary {
+  display: grid;
+  gap: 0.75rem;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+summary::before {
+  content: "\25B8";
+  color: var(--muted);
+}
+details[open] > summary::before {
+  content: "\25BE";
+}
+.review > summary {
+  grid-template-columns: 0.9rem 1fr auto;
+  padding: 1rem 1.1rem;
+}
+.review > .inside {
+  padding: 0.5rem 1.1rem 1rem;
+  border-top: 1px solid var(--line);
+}
+.row > summary {
+  grid-template-columns: 0.9rem 1fr 7rem 3.5rem;
+  padding: 0.45rem 0;
+}
+.row > .inside {
+  padding-left: 1.65rem;
+}
+.what {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.what > * {
+  display: block;
+}
+.what .note,
+.what .good,
+.what .low {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.time {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bar-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+}
+.bar-track i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--brand-fill);
+}
+
+/* Tool calls hang from the model call that asked for them. */
+.tree,
+.tree ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-#steps > li {
-  padding: 0.6rem 0;
-  border-top: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+.tree > li {
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--line);
 }
-#steps p {
-  margin: 0;
-  overflow-wrap: anywhere;
+.tree ul {
+  margin-left: 0.4rem;
+}
+.tree ul li {
+  position: relative;
+  padding-left: 1.6rem;
+}
+.tree ul li::before,
+.tree ul li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  border-color: var(--line);
+  border-style: solid;
+}
+.tree ul li::before {
+  top: 0;
+  bottom: 0;
+  border-width: 0 0 0 2px;
+}
+.tree ul li:last-child::before {
+  bottom: auto;
+  height: 1.3rem;
+}
+.tree ul li::after {
+  top: 1.3rem;
+  width: 1.1rem;
+  border-width: 2px 0 0;
 }
 .said {
   white-space: pre-wrap;
 }
-.what {
-  font-weight: 600;
-}
-.good {
-  color: light-dark(#17683a, #7fd6a0);
-}
-.bad {
-  color: light-dark(#b3261e, #f2b8b5);
-}
 pre {
   max-height: 20rem;
-  margin: 0.4rem 0;
+  margin: 0.3rem 0 0.6rem;
   padding: 0.6rem;
   overflow: auto;
-  background: color-mix(in srgb, currentcolor 7%, transparent);
+  background: var(--bg);
+  border-radius: 8px;
   font-size: 0.8rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
