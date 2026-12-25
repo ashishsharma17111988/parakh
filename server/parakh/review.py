@@ -1,5 +1,6 @@
 """One review: build the tools for this page and profile, then run the loop."""
 
+import time
 from datetime import UTC, datetime
 
 from .agent import run_agent
@@ -13,11 +14,18 @@ NO_TOOLS_ERROR = (
 )
 
 
-async def run_review(*, page, profile, llm, on_step=lambda event: None, now=lambda: datetime.now(UTC)):
+async def run_review(
+    *, page, profile, llm, on_step=lambda event: None, now=lambda: datetime.now(UTC), timer=time.perf_counter
+):
     state = RunState()
     tools = create_tools(page=page, profile=normalize_profile(profile), now=now, state=state)
     result = await run_agent(
-        llm=llm, registry=Registry(tools), system=SYSTEM_PROMPT, user_request=REVIEW_REQUEST, on_step=on_step
+        llm=llm,
+        registry=Registry(tools),
+        system=SYSTEM_PROMPT,
+        user_request=REVIEW_REQUEST,
+        on_step=on_step,
+        timer=timer,
     )
     # Common with small local models: they reply in text and never call a tool.
     if result["status"] == "done" and not any(message["role"] == "tool" for message in result["messages"]):

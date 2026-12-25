@@ -5,19 +5,32 @@ message, the request, each model reply, each tool call and each tool result.
 """
 
 import json
+import time
 
 MAX_STEPS = 8
 MAX_TOOL_CALLS_PER_STEP = 8
 
 
 async def run_agent(
-    *, llm, registry, system, user_request, on_step=lambda event: None, max_steps=MAX_STEPS, finished=lambda: False
+    *,
+    llm,
+    registry,
+    system,
+    user_request,
+    on_step=lambda event: None,
+    max_steps=MAX_STEPS,
+    finished=lambda: False,
+    timer=time.perf_counter,
 ):
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user_request}]
     tools = registry.descriptors()
 
+    def since(started):  # milliseconds, for the trace
+        return round((timer() - started) * 1000)
+
     for step in range(1, max_steps + 1):
         sent = len(messages)
+        started = timer()
         try:
             reply = await llm.chat(list(messages), tools)
         except Exception as error:
@@ -25,7 +38,7 @@ async def run_agent(
             return {"status": "error", "error": str(error), "messages": messages}
 
         messages.append(reply)
-        on_step({"type": "model", "step": step, "sent": sent, "message": reply})
+        on_step({"type": "model", "step": step, "sent": sent, "message": reply, "ms": since(started)})
 
         calls = reply.get("tool_calls") or []
         if not calls:
@@ -39,6 +52,7 @@ async def run_agent(
             name, arguments = function.get("name"), function.get("arguments")
             on_step({"type": "tool_call", "step": step, "id": call_id, "name": name, "arguments": arguments})
 
+            started = timer()
             if index >= MAX_TOOL_CALLS_PER_STEP:
                 result = {
                     "ok": False,
@@ -48,7 +62,16 @@ async def run_agent(
                 result = registry.run(name, arguments)
 
             messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(result)})
-            on_step({"type": "tool_result", "step": step, "id": call_id, "name": name, "result": result})
+            on_step(
+                {
+                    "type": "tool_result",
+                    "step": step,
+                    "id": call_id,
+                    "name": name,
+                    "result": result,
+                    "ms": since(started),
+                }
+            )
 
         # A tool has all that was wanted, so no further call is made for a closing remark.
         if finished():
