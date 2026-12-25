@@ -220,3 +220,6 @@ summary {
   overflow: hidden;
   clip-path: inset(50%);
 }
+.guide-show {
+  text-align: center;
+}

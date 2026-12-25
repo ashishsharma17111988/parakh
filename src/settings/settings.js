@@ -126,13 +126,14 @@ async function loadSummaries() {
 
   const guide = guideSteps({ ...saved, reviewed: (await listApplications(storage)).length > 0 });
   renderGuide($("guide"), guide);
-  $("guide").hidden = guide.next === -1 || Boolean(await storage.get(GUIDE_HIDDEN_KEY));
+  const hidden = Boolean(await storage.get(GUIDE_HIDDEN_KEY));
+  $("guide").hidden = guide.next === -1 || hidden;
+  $("guide-show").hidden = guide.next === -1 || !hidden;
 }
 
-$("guide-hide").addEventListener("click", async () => {
-  await storage.set(GUIDE_HIDDEN_KEY, true);
-  $("guide").hidden = true;
-});
+// The list redraws itself when this is saved (the storage listener below).
+$("guide-hide").addEventListener("click", () => storage.set(GUIDE_HIDDEN_KEY, true));
+$("guide-show").addEventListener("click", () => storage.set(GUIDE_HIDDEN_KEY, false));
 
 // The first visit to Your details drafts them, so nobody has to find the button.
 let drafted = false; // once per page load, so a failed draft is not retried on every visit
