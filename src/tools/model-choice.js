@@ -12,7 +12,7 @@ export const SERVICES = Object.freeze({
     steps: [
       "Sign in at platform.openai.com and add billing. A ChatGPT subscription does not include this.",
       "Create a key under API keys.",
-      "Paste it below, press Save model, then Test connection.",
+      "Paste it below, press Test connection, then Save model.",
     ],
   },
   claude: {
@@ -22,7 +22,7 @@ export const SERVICES = Object.freeze({
     steps: [
       "Sign in at platform.claude.com and add credit. A Claude.ai subscription does not include this.",
       "Create a key under API keys.",
-      "Paste it below, press Save model, then Test connection.",
+      "Paste it below, press Test connection, then Save model.",
     ],
   },
   ollama: {
@@ -32,7 +32,7 @@ export const SERVICES = Object.freeze({
     steps: [
       "Install Ollama from ollama.com and keep it running.",
       "Download a model that supports tools, for example: ollama pull llama3.2",
-      "Enter its name below, press Save model, then Test connection. The Parakh server on this computer talks to Ollama at localhost:11434.",
+      "Enter its name below, press Test connection, then Save model. The Parakh server on this computer talks to Ollama at localhost:11434.",
     ],
   },
   compatible: {
@@ -41,7 +41,7 @@ export const SERVICES = Object.freeze({
     goesTo: "Your resume and the job text go to this address.",
     steps: [
       "Enter the service's address, the model name and its key if it needs one.",
-      "Press Save model, then Test connection. The model must support tools.",
+      "Press Test connection, then Save model. The model must support tools.",
     ],
   },
 });

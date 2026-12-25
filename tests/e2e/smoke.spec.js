@@ -80,19 +80,28 @@ test("the chosen model is saved encrypted and its key is never shown again", asy
   await expect(page.getByText("Sign in at platform.claude.com")).toBeVisible();
   await page.getByLabel("API key").fill("sk-ant-distinctive");
   await page.getByRole("button", { name: "Save model" }).click();
-  await expect(page.getByText("Saved. The next review uses it.")).toBeVisible();
+  await expect(page.getByRole("link", { name: /AI model Claude/ })).toBeVisible();
+  await page.getByRole("link", { name: /AI model/ }).click();
   await expect(page.getByLabel("API key")).toHaveValue("");
   const [worker] = extension.context.serviceWorkers();
   expect(JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)))).not.toContain(
     "sk-ant-distinctive",
   );
   let sent;
-  await extension.context.route("http://127.0.0.1:8000/connection", (route) => {
+  let answer;
+  const held = new Promise((resolve) => (answer = resolve));
+  await extension.context.route("http://127.0.0.1:8000/connection", async (route) => {
     sent = route.request().postDataJSON();
+    await held;
     return route.fulfill({ json: { ok: true } });
   });
   await page.getByRole("button", { name: "Test connection" }).click();
-  await expect(page.getByText("It works.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Testing" })).toBeDisabled();
+  await expect(page.getByRole("status").filter({ hasText: "Testing connection" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/testing.png` });
+  answer();
+  await expect(page.getByText("Connected. The model is ready.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Test connection" })).toBeEnabled();
   expect(sent.model).toMatchObject({ provider: "claude", apiKey: "sk-ant-distinctive" });
   if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/settings-model.png` });
   // A wrong key or model: the server's reason is shown on the page.
