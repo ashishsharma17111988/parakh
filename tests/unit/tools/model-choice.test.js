@@ -32,3 +32,8 @@ test("a request carries the choice only when one is saved", async () => {
   await saveModelChoice(storage, null);
   assert.deepEqual(await modelField(storage), {});
 });
+
+test("OpenAI takes an optional model name", () => {
+  assert.equal(formToChoice({ provider: "openai", model: " gpt-other " }, null).choice.model, "gpt-other");
+  assert.equal(formToChoice({ provider: "openai", model: "" }, null).ok, true);
+});

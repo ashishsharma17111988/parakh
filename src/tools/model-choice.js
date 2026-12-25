@@ -7,7 +7,7 @@ export const SERVICES = Object.freeze({
   "": { label: "Choose a service", fields: [], goesTo: "", steps: [] },
   openai: {
     label: "OpenAI",
-    fields: ["apiKey"],
+    fields: ["apiKey", "model"],
     goesTo: "Your resume and the job text go to OpenAI.",
     steps: [
       "Sign in at platform.openai.com and add billing. A ChatGPT subscription does not include this.",

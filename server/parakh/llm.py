@@ -50,7 +50,16 @@ class OpenAiClient:
     extra_body: ClassVar = {"reasoning_effort": REASONING_EFFORT}
     status_messages = STATUS_MESSAGES
 
-    def __init__(self, api_key, *, log_messages=False, transport=None, sleep=asyncio.sleep):
+    def __init__(self, api_key, *, model=None, log_messages=False, transport=None, sleep=asyncio.sleep):
+        if model:  # the person's own choice, so the messages name it
+            self.model = model
+            self.status_messages = {
+                **STATUS_MESSAGES,
+                400: f"OpenAI could not accept the request. Check that the model {model} supports tool calling, "
+                "or review a shorter job text.",
+                403: f"This key is not allowed to use the model {model}. Check the key's limits at platform.openai.com.",
+                404: f"OpenAI has no model called {model} for this key. Check Model name in Parakh settings.",
+            }
         self._api_key = api_key
         self._log_messages = log_messages
         self._transport = transport  # tests pass a fake network here
@@ -84,6 +93,10 @@ class OpenAiClient:
 
         body = {"model": self.model, **self.extra_body, "messages": messages, "tools": tools}
         response = await self._post(body)
+        # Some models the person can choose have no reasoning setting and refuse it.
+        if response.status_code == 400 and "reasoning_effort" in body and "reasoning_effort" in response.text:
+            del body["reasoning_effort"]
+            response = await self._post(body)
         if response.status_code == 429:
             await self._sleep(_retry_delay(response))
             response = await self._post(body)
