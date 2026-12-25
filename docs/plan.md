@@ -90,6 +90,8 @@ Saved reviews and skills: the last rating of a job page is shown again with no m
 
 Until Parakh is unlocked, no page shows the Tracker, Resume or Settings menu.
 
+Saving a changed resume or LinkedIn profile picks out the skills it names (`POST /skills`, tools `get_my_profile` and `save_skills`). Skills show as removable buttons.
+
 ## Python server
 
 Status: done (ADR 0010). The assignment needs Python, so the loop, tools and OpenAI call moved to `server/` and the extension talks to it on this computer.

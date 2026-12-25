@@ -71,7 +71,8 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
   await page.getByRole("link", { name: "All settings" }).click();
   await expect(page.getByRole("link", { name: "All settings" })).toBeHidden();
   await page.getByRole("link", { name: /Skills and preferences/ }).click();
-  await page.getByLabel("Skills, separated by commas").fill("Node.js, SQL");
+  await page.getByLabel("Add a skill").fill("Node.js, SQL");
+  await page.getByLabel("Add a skill").press("Enter");
   await page.getByLabel("Your notice period in days").fill("60");
   await page.getByLabel("Remote").check();
   await page.getByRole("button", { name: "Save profile" }).click();
@@ -79,7 +80,7 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
 
   await page.goto(`${settingsUrl}#preferences`);
   await page.reload();
-  await expect(page.getByLabel("Skills, separated by commas")).toHaveValue("Node.js, SQL");
+  await expect(page.getByRole("list", { name: "Your skills" }).getByRole("listitem")).toHaveText([/Node\.js/, /SQL/]);
   await expect(page.getByLabel("Remote")).toBeChecked();
   await page.goto(`${settingsUrl}#resume`);
   await expect(page.getByLabel(/Resume text/)).toHaveValue(/six years/);
@@ -190,5 +191,42 @@ test("the vault encrypts what is saved, locks, rejects a wrong passphrase and re
   const after = JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)));
   expect(after).not.toContain('"profile"');
   expect(after).not.toContain('"vault"');
+  await page.close();
+});
+
+test("saving a changed resume asks the model for its skills, and chips can be removed", async () => {
+  const asked = [];
+  await context.route("http://127.0.0.1:8000/skills", async (route) => {
+    asked.push(route.request().postDataJSON());
+    await route.fulfill({ json: { skills: ["Terraform", "Kafka"] } });
+  });
+  const page = await openSettings("resume");
+  await page.getByLabel(/Resume text/).fill("Ran Terraform and Kafka at Globex.");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await page.goto(`${settingsUrl}#preferences`);
+  const skills = page.getByRole("list", { name: "Your skills" });
+  await expect(skills.getByText("Terraform")).toBeVisible();
+  expect(asked).toHaveLength(1);
+
+  // Typing elsewhere survives adding and removing a skill, and Enter adds.
+  await page.getByLabel("Preferred locations").fill("Pune");
+  await page.getByLabel("Add a skill").fill("Scrum");
+  await page.getByLabel("Add a skill").press("Enter");
+  await expect(skills.getByText("Scrum")).toBeVisible();
+  await page.getByRole("button", { name: "Remove Kafka" }).click();
+  await expect(skills.getByText("Kafka")).toHaveCount(0);
+  await expect(page.getByLabel("Preferred locations")).toHaveValue("Pune");
+  if (process.env.PARAKH_SHOTS)
+    await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/skills.png`, fullPage: true });
+
+  // Saving preferences asks nothing. Find again does.
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.goto(`${settingsUrl}#preferences`);
+  expect(asked).toHaveLength(1);
+  await page.getByRole("button", { name: "Find again" }).click();
+  await expect(skills.getByText("Kafka")).toBeVisible();
+  await expect(page.getByText("1 added with AI.")).toBeVisible();
+  await context.unroute("http://127.0.0.1:8000/skills");
   await page.close();
 });

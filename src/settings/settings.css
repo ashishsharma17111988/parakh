@@ -223,3 +223,68 @@ summary {
 .guide-show {
   text-align: center;
 }
+
+/* Cards with a heading and room between their parts. */
+.roomy {
+  padding: 1.25rem 1.3rem;
+}
+.roomy h2 {
+  margin: 0;
+}
+.roomy > .note {
+  margin: 0.25rem 0 1rem;
+}
+.roomy label,
+.roomy legend {
+  margin: 1.2rem 0 0.4rem;
+  font-weight: 600;
+}
+.roomy label.inline {
+  margin: 0 1.4rem 0 0;
+  font-weight: 400;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+.chips:empty {
+  display: none;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.4rem 0.3rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.85rem;
+}
+.chip button {
+  width: 1.25rem;
+  min-height: 0;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+}
+.card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+.card-foot .note {
+  margin: 0;
+}

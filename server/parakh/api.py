@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .connection import ConnectionCheckError, check_model
 from .details import DetailsError, draft_details
+from .find_skills import SkillsError, find_skills
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
 from .review import run_review
@@ -46,6 +47,11 @@ class DetailsRequest(BaseModel):
     model: ModelChoice | None = None
     profile: dict
     answers: dict[str, str] = {}
+
+
+class SkillsRequest(BaseModel):
+    model: ModelChoice | None = None
+    profile: dict
 
 
 class ReviewRequest(BaseModel):
@@ -109,6 +115,13 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
         try:
             return await draft_details(profile=body.profile, llm=llm_for(body.model), answers=body.answers)
         except (LlmError, DetailsError) as error:
+            raise HTTPException(502, str(error)) from None
+
+    @app.post("/skills")
+    async def add_skills(body: SkillsRequest):
+        try:
+            return await find_skills(profile=body.profile, llm=llm_for(body.model))
+        except (LlmError, SkillsError) as error:
             raise HTTPException(502, str(error)) from None
 
     @app.post("/connection")

@@ -6,7 +6,7 @@ import { readResumeFile } from "../resume/read-resume-file.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
-import { PROFILE_KEY, hasExperience, normalizeProfile } from "../tools/profile.js";
+import { PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { DETAILS_KEY, mergeDraft, normalizeDetails, readDetails, saveDetails } from "../tools/details.js";
 import { modelField } from "../tools/model-choice.js";
@@ -19,6 +19,7 @@ import { GUIDE_HIDDEN_KEY, guideSteps } from "./guide.js";
 import { renderGuide } from "./guide-view.js";
 import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
+import { createSkillsView } from "./skills-view.js";
 import { summaries } from "./summaries.js";
 
 const $ = (id) => document.getElementById(id);
@@ -66,12 +67,13 @@ const guard =
     }
   };
 
+const skillsView = createSkillsView({ storage, server, guard });
+
 function fillForm(profile) {
   const form = profileToForm(profile);
   $("resume-text").value = form.resumeText;
   $("linkedin-text").value = form.linkedinText;
   $("linkedin-url").value = form.linkedinUrl;
-  $("skills").value = form.skills;
   $("locations").value = form.locations;
   $("notice").value = form.noticeDays;
   for (const box of modeBoxes()) box.checked = form.workModes.includes(box.value);
@@ -88,7 +90,7 @@ function readForm() {
     resumeText: $("resume-text").value,
     linkedinText: $("linkedin-text").value,
     linkedinUrl: $("linkedin-url").value,
-    skills: $("skills").value,
+    skills: savedSkills.join(", "),
     locations: $("locations").value,
     workModes: modeBoxes()
       .filter((box) => box.checked)
@@ -97,8 +99,22 @@ function readForm() {
   };
 }
 
+let savedSkills = []; // the chips are saved as they change, not with the form
+let shownForm = null; // what the form was last filled with, apart from skills
+let seenText = null; // resume and LinkedIn as last seen, to notice a change
+
 async function loadProfile() {
-  fillForm(normalizeProfile(await storage.get(PROFILE_KEY)));
+  const profile = normalizeProfile(await storage.get(PROFILE_KEY));
+  savedSkills = profile?.skills ?? [];
+  skillsView.render(savedSkills);
+  // Adding or removing a skill must not wipe what is being typed elsewhere.
+  const form = JSON.stringify({ ...profileToForm(profile), skills: "" });
+  if (form !== shownForm) fillForm(profile);
+  shownForm = form;
+  const text = experienceText(profile);
+  const changed = seenText !== null && text !== "" && text !== seenText;
+  seenText = text;
+  if (changed) skillsView.find();
 }
 
 async function loadNotes() {
