@@ -2,7 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAX_REVIEWS, REVIEWS_KEY, findReview, saveReview, stampOf } from "../../../src/tools/saved-reviews.js";
 import { createOpenSaved } from "../../../src/background/open-saved.js";
-import { createAddSkill } from "../../../src/background/add-skill.js";
+import { createSetSkill } from "../../../src/background/set-skill.js";
+import { showsSkill } from "../../../src/tools/quick-check.js";
 import { memoryStorage, sampleProfile } from "../../helpers/memory-storage.js";
 
 const run = (url, id = "a") => ({
@@ -42,18 +43,25 @@ test("opening a saved page shows it again and says whether the profile changed",
   assert.equal((await open({ url: "https://jobs.test/1" })).data.found, true);
   assert.equal(shown.profileChanged, false);
 
-  await createAddSkill({ storage })({ skill: "Kubernetes" });
+  await createSetSkill({ storage })({ skill: "Kubernetes", have: true });
   await open({ url: "https://jobs.test/1" });
   assert.equal(shown.profileChanged, true);
   assert.notEqual(stampOf(null), stampOf(sampleProfile));
 });
 
-test("+ adds a skill once and refuses what is not a name", async () => {
+test("+ adds a skill once, × takes it off, and what is not a name is refused", async () => {
   const storage = memoryStorage({ profile: { skills: ["SQL"] } });
-  const add = createAddSkill({ storage });
-  await add({ skill: " Kafka " });
-  await add({ skill: "kafka" });
+  const set = createSetSkill({ storage });
+  await set({ skill: " Kafka ", have: true });
+  await set({ skill: "kafka", have: true });
   assert.deepEqual(storage.data.profile.skills, ["SQL", "Kafka"]);
-  assert.equal((await add({ skill: "x".repeat(61) })).ok, false);
-  assert.equal((await add({ skill: 5 })).ok, false);
+  await set({ skill: "kafka", have: false });
+  assert.deepEqual(storage.data.profile.skills, ["SQL"]);
+  assert.equal((await set({ skill: "x".repeat(61), have: true })).ok, false);
+  assert.equal((await set({ skill: 5, have: true })).ok, false);
+});
+
+test("the resume is checked for a skill under every name", () => {
+  assert.equal(showsSkill("Ran K8s clusters.", "Kubernetes"), true);
+  assert.equal(showsSkill("Wrote JavaScript.", "Java"), false);
 });

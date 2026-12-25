@@ -329,7 +329,10 @@ test("a rated page shows again with no model call, and + adds a missing skill", 
   const popup = await openPopup();
   const job = await reviewJobPage(popup);
   await expect(popup.getByText("Review finished.")).toBeVisible();
-  await expect(popup.getByText(/typescript: inferred from your Node.js work/i)).toBeVisible();
+  const about = popup.getByRole("button", { name: "About these skills" });
+  await expect(popup.getByText(/from your Node.js work/i)).toHaveCount(0);
+  await about.evaluate((button) => button.click());
+  await expect(popup.getByText(/typescript, from your Node.js work/i)).toBeVisible();
   if (process.env.PARAKH_SHOTS)
     await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/related.png`, fullPage: true });
   const before = sent.length;
@@ -342,12 +345,27 @@ test("a rated page shows again with no model call, and + adds a missing skill", 
   await expect(popup.getByText(/Saved review .* no AI call/)).toBeVisible();
   expect(sent).toHaveLength(before);
 
-  await popup.getByRole("button", { name: /Add typescript to my skills/i }).evaluate((button) => button.click());
-  await expect(popup.getByRole("listitem").filter({ hasText: /✓ typescript/i })).toBeVisible();
-  await expect(popup.getByText("+ adds the skill to your skills in Parakh.")).toBeVisible();
-  await expect(popup.getByText("It counts the next time you review.")).toBeVisible();
+  const press = (name) =>
+    popup.getByRole("button", { name, exact: typeof name === "string" }).evaluate((button) => button.click());
+  const added = popup.getByRole("listitem").filter({ hasText: /✓ typescript/i });
+  // The first + asks. Cancel adds nothing.
+  await press(/Add typescript to my skills/i);
+  await expect(popup.getByText("Add typescript to your skills?")).toBeVisible();
+  await press("Cancel");
+  await expect(added).toHaveCount(0);
+  await press(/Add typescript to my skills/i);
+  if (process.env.PARAKH_SHOTS)
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/first-plus.png`, fullPage: true });
+  await press("Add");
+  await expect(added).toBeVisible();
+  // × takes it off again, and from now on + adds without asking.
+  await press(/Remove typescript from my skills/i);
+  await expect(added).toHaveCount(0);
+  await press(/Add typescript to my skills/i);
+  await expect(added).toBeVisible();
   await popup.reload();
   await expect(popup.getByText("Your profile has changed since.")).toBeVisible();
+  await expect(popup.getByRole("button", { name: /Remove typescript from my skills/i })).toBeVisible();
   if (process.env.PARAKH_SHOTS)
     await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/saved.png`, fullPage: true });
   await popup.close();

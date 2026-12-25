@@ -6,6 +6,7 @@ import { RUN_KEY } from "../agent/run-view.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { cleanUrl } from "../tools/applications.js";
 import { readProfile } from "../tools/profile.js";
+import { showsSkill } from "../tools/quick-check.js";
 import { renderBrandBar } from "../ui/brand.js";
 import { el } from "../ui/dom.js";
 import { createProtectedStorage } from "../vault/compose.js";
@@ -28,7 +29,13 @@ function say(text) {
 }
 
 let tabUrl = ""; // the page Parakh was opened on
-let mySkills = new Set(); // in lower case, to mark what + has added
+let mySkills = new Set(); // in lower case
+let myText = ""; // resume and LinkedIn, to tell which skills came from them
+const removedSkills = new Set(); // taken off with ×, so the card offers + again
+let pendingSkill = null; // waiting for the first-time confirmation
+let plusExplained = false;
+let whyOpen = false;
+const PLUS_EXPLAINED_KEY = "plusExplained"; // a plain yes or no, nothing personal
 let onScreen = {}; // the run and the quick check now shown, to redraw after +
 let onProfile = false; // a profile page offers to save it, not to review it
 let shownId = null; // the run on screen, so a new one resets the job buttons
@@ -79,21 +86,55 @@ function offerReview({ rated }) {
 async function loadSkills() {
   const profile = await readProfile(storage);
   mySkills = new Set((profile?.skills ?? []).map((skill) => skill.toLowerCase()));
+  myText = `${profile?.resumeText ?? ""}\n${profile?.linkedinText ?? ""}`;
+  plusExplained = Boolean(await storage.get(PLUS_EXPLAINED_KEY));
 }
 
-async function addSkill(skill) {
-  const reply = await send({ action: "add_skill", skill });
-  if (!reply.ok) return say(reply.error);
-  mySkills.add(skill.toLowerCase());
+function redraw() {
   if (onScreen.quick) renderQuick($("quick"), onScreen.quick, reviewWithAi, skillActions);
   else if (onScreen.run) renderCard($("card"), onScreen.run, skillActions);
 }
 
-// What the cards need for the + buttons.
+async function changeSkill(skill, adding) {
+  const reply = await send({ action: "set_skill", skill, have: adding });
+  if (!reply.ok) return say(reply.error);
+  const name = skill.toLowerCase();
+  if (adding) mySkills.add(name);
+  else mySkills.delete(name);
+  if (adding) removedSkills.delete(name);
+  else removedSkills.add(name);
+  redraw();
+}
+
+// What the cards need for the skill buttons.
 const skillActions = {
   has: (skill) => mySkills.has(skill.toLowerCase()),
-  add: addSkill,
-  reviewAgain: () => reviewWithAi($("saved-again")),
+  removed: (skill) => removedSkills.has(skill.toLowerCase()),
+  // Only a skill that is not in the resume or LinkedIn can be taken off here.
+  removable: (skill) => mySkills.has(skill.toLowerCase()) && !showsSkill(myText, skill),
+  remove: (skill) => changeSkill(skill, false),
+  add(skill) {
+    if (plusExplained) return changeSkill(skill, true);
+    pendingSkill = skill;
+    redraw();
+  },
+  pending: () => pendingSkill,
+  async confirm() {
+    const skill = pendingSkill;
+    pendingSkill = null;
+    plusExplained = true;
+    await storage.set(PLUS_EXPLAINED_KEY, true);
+    await changeSkill(skill, true);
+  },
+  cancel() {
+    pendingSkill = null;
+    redraw();
+  },
+  whyOpen: () => whyOpen,
+  toggleWhy() {
+    whyOpen = !whyOpen;
+    redraw();
+  },
 };
 
 function showSaved(run) {
@@ -191,7 +232,7 @@ $("start-form").addEventListener("submit", async (event) => {
   offerReview({ rated: false });
 });
 
-$("saved-again").addEventListener("click", skillActions.reviewAgain);
+$("saved-again").addEventListener("click", () => reviewWithAi($("saved-again")));
 $("again").addEventListener("click", () => $("start-form").requestSubmit());
 $("cancel").addEventListener("click", () => send({ action: "cancel_run" }));
 

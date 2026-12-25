@@ -89,6 +89,12 @@ function mentions(text, group) {
   return forms.some((form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`).test(text));
 }
 
+// Whether a piece of text names a skill, under any of its names.
+export function showsSkill(text, skill) {
+  const lower = text.toLowerCase();
+  return groupOf(skill).some((form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`).test(lower));
+}
+
 const YEARS = /(\d{1,2})\s*(?:\+|(?:-|to)\s*\d{1,2})?\s*(?:years|yrs)(?:[^.\n]{0,40}?experience)?/;
 const statedYears = (text) => Number(YEARS.exec(text)?.[1] ?? NaN);
 

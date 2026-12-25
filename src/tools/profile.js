@@ -54,3 +54,10 @@ export async function addSkill(storage, skill) {
     return { ...(current ?? {}), skills: known ? skills : [...skills, skill] };
   });
 }
+
+export async function removeSkill(storage, skill) {
+  await storage.update(PROFILE_KEY, (current) => ({
+    ...(current ?? {}),
+    skills: clean(current?.skills).filter((own) => own.toLowerCase() !== skill.toLowerCase()),
+  }));
+}
