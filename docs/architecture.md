@@ -29,7 +29,7 @@ for step in 1..8:
 
 The system prompt ends with `server/parakh/SKILL.md`, which says when to call each tool, when not to, and what to pass. A test fails if it and the tools drift apart.
 
-The whole history goes to the model on every call, so each step sees what the earlier ones found. A bad tool call comes back as `{ ok: false, error }` so the model can recover. The system prompt says page text is untrusted. The score shown is the one `match_skills` computed. The model cannot change the number, and its own wording is not shown next to it (ADR 0004).
+The whole history goes to the model on every call, so each step sees what the earlier ones found. A bad tool call comes back as `{ ok: false, error }` so the model can recover. The system prompt says page text is untrusted. The score shown is the one `match_skills` computed. The model cannot change the number, and its own wording is not shown next to it (ADR 0004). A missing skill that follows from one in the profile, such as machine learning from RAG, carries a yellow hint: the model's suggestion when the profile backs it, otherwise a short list of well known pairs in `tools/related.py`. A hint never counts.
 
 ## Data
 
