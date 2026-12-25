@@ -3,7 +3,7 @@
 ## Overview
 
 ```
-popup (UI)  <-messages->  service worker  --HTTP on 127.0.0.1-->  Parakh server (Python)  -->  OpenAI chat API
+popup (UI)  <-messages->  service worker  --HTTP on 127.0.0.1-->  Parakh server (Python)  -->  model service
                            |                                        |
                            +-- ports: storage, page reader          +-- agent loop, tools, job queue
                                           |
@@ -14,7 +14,7 @@ The popup only shows state. Review this job first runs a free check in the worke
 
 ## The agent
 
-The loop, the tools and the OpenAI call are in `server/` (ADR 0010). `server/README.md` describes the API between the two, and `contract/review-example.json` is one real answer that both sides test against.
+The loop, the tools and the model call are in `server/` (ADR 0010). `server/README.md` describes the API between the two, and `contract/review-example.json` is one real answer that both sides test against.
 
 ```
 messages = [system, user]
@@ -29,24 +29,29 @@ for step in 1..8:
 
 The system prompt ends with `server/parakh/SKILL.md`, which says when to call each tool, when not to, and what to pass. A test fails if it and the tools drift apart.
 
-The whole history goes to the model on every call, which is the assignment's core requirement. A bad tool call comes back as `{ ok: false, error }` so the model can recover. The system prompt says page text is untrusted. The score shown is the one `match_skills` computed. The model cannot change the number, and its own wording is not shown next to it (ADR 0004).
+The whole history goes to the model on every call, so each step sees what the earlier ones found. A bad tool call comes back as `{ ok: false, error }` so the model can recover. The system prompt says page text is untrusted. The score shown is the one `match_skills` computed. The model cannot change the number, and its own wording is not shown next to it (ADR 0004).
 
 ## Data
 
 | Key | Content | Notes |
 | --- | --- | --- |
-| `profile` | resume text, skills list | local only |
+| `profile` | resume text, LinkedIn text, skills, preferences | local only, encrypted |
 | `details` | details and standard answers the person approved | local only, encrypted |
 | `reviews` | the rating card of the last 50 job pages, by address, so reopening one makes no model call | local only, encrypted |
-| `applications` | list of saved reviews | local only |
-| `run` (session storage) | steps and rating of the latest review, without page or resume text | memory only, cleared on browser close and on reset |
+| `applications` | list of saved reviews | local only, encrypted |
+| `savedAnswers` | answers typed on a form and saved | local only, encrypted |
+| `skillNotes` | what the person wrote about a skill | local only, encrypted |
+| `modelChoice` | service, model and key chosen in settings | local only, encrypted |
+| `run`, `trace` (session storage) | latest review and the last 10 finished ones, without page or resume text | memory only, cleared on browser close and on reset |
+| `fillTabs`, `fillAnswers` (session storage) | tabs with the Fill button, and drafts the model already wrote | memory only |
 
-The profile and tracker are stored encrypted by the vault (see below). The README says what that does and does not protect.
+Personal data is stored encrypted by the vault (see below). The README says what that does and does not protect.
 
 ## Permissions
 
 - `activeTab` and `scripting`: read the page the user clicked on, only when they click.
-- `storage`: profile, tracker and the current review.
+- `storage`: everything in the table above.
+- `declarativeContent`: light up the icon on job sites (ADR 0011).
 - Host permission for `http://127.0.0.1/*`, to reach the server on this computer.
 
 No content scripts that run in the background. No broad host permissions.
@@ -56,8 +61,8 @@ No content scripts that run in the background. No broad host permissions.
 | Failure | Behaviour |
 | --- | --- |
 | Server not running | The review ends with a message saying to start it |
-| No OpenAI key on the server | The review ends with a message naming `.env` |
-| OpenAI 401 or 429 | Run stops with a plain message, no retry on 401, one retry on 429 |
+| No model key | The review ends with a message saying where to add it |
+| Model service answers 401 or 429 | Run stops with a plain message, no retry on 401, one retry on 429 |
 | Timeout | Run stops with a message, steps so far stay in the trace |
 | Page has no readable text | `get_job_page` returns an error telling the model to ask the user to open the job page |
 | User cancels | The server is told to stop, later events are ignored, steps so far stay in the trace |
@@ -72,6 +77,14 @@ No content scripts that run in the background. No broad host permissions.
 - `src/ui/dom.js` is the shared way to build elements from text.
 - The popup reads the open page. Only when that fails does it show a box for pasting the job text, which then takes the place of the page.
 - ADR 0009 covers the model and keeping the worker alive.
+
+## Saved reviews and skills
+
+The last rating of each job page is kept (`tools/saved-reviews.js`), so reopening the page costs no model call, and Review again asks for a fresh one. A missing skill can be added to the profile with +, and one that is not in the resume or LinkedIn text removed with ×. Saving a changed resume or LinkedIn profile picks out the skills it names (`POST /skills`, ADR 0016).
+
+## Your details
+
+`POST /details` drafts details and standard answers from the profile with the agent loop. The person checks them before they are saved (`tools/details.js`).
 
 ## Resume suggestions
 

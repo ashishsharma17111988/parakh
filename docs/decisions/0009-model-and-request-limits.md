@@ -23,7 +23,7 @@ Chrome also stops an extension service worker when a request takes more than 30 
 
 - At the listed prices on 23 December 2026 (0.10 USD per million input tokens, 0.50 USD per million output tokens) a typical review of about six calls should cost less than one US cent. This is an estimate, not a measurement.
 - Using reasoning together with tools would mean moving to the Responses API. That changes how history is sent, so it needs its own decision.
-- There is no model setting. Changing the model means changing one line in `src/ports/openai.js`.
+- The model is chosen in settings or the server's `.env` (ADR 0012, 0013).
 
 ## Sources
 

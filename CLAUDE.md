@@ -14,4 +14,4 @@
 
 ## When unsure
 
-Ask one short question rather than guessing, especially about permissions, anything that sends data off the machine, and anything that changes the assignment demo.
+Ask one short question rather than guessing, especially about permissions, anything that sends data off the machine, and anything that changes what the person sees.

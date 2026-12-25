@@ -6,7 +6,7 @@ Context for any AI coding agent or person working on Parakh. Read this first. `C
 
 A Chrome extension (Manifest V3) that rates how well a job posting matches your resume. You open a job page on LinkedIn, Naukri, Monster, a Gmail job email or any other site, click the extension, and an agent reviews the page against your saved profile.
 
-It is also a course assignment: a simple agentic AI plugin. The assignment rules are in `docs/assignment-checklist.md`. Every design choice should keep those rules easy to show in a demo.
+It is a job application assistant: it rates a job, then helps fill the application form. The agent is deliberately simple: one loop, a few tools of our own, and no framework.
 
 "Parakh" (परख) means to test or assess. The name is a working name and may change.
 
@@ -26,6 +26,9 @@ The extension sends the job page and profile to the Python server in `server/`. 
 | `check_dealbreakers` | Compares hard requirements (years, location, work mode, notice period) with the user's preferences | Must haves should not hide inside an average |
 | `calculate_experience` | Total years from role date ranges, overlaps merged | Models are poor at date math |
 | `fill_application_form` | Drafts answers for text questions code could not match, only when the person presses Draft with AI. The extension types them when the person presses Save. Never submits | The model cannot touch the page, and submitting is the user's decision |
+| `get_form_questions`, `get_saved_answers` | The open form questions, and the details and answers the person approved. Salary, visa and notice period are left out | The model cannot see the page or storage |
+| `save_skills` | Takes the skills the resume and LinkedIn text name | The list is checked in code before it is shown |
+| `save_detail`, `save_answer` | Take the drafted details and standard answers | The person checks each draft before it is used |
 
 The model reads `server/parakh/SKILL.md` with every review, so change it in the same commit as a tool.
 
@@ -63,7 +66,7 @@ src/
   resume-page/  resume lines for one job's missing skills
   ui/           the shared look: theme, brand bar, score ring
   icons/        logo and toolbar icons
-  trace/        every step of the latest review, for checking and for the demo
+  trace/        every step of the latest review, for checking how it got there
   tracker/      the rated jobs, highest score first
 tests/
   unit/         mirrors src/
@@ -116,7 +119,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 - Never commit or push to `main`. Work on a branch and open a PR. Only the owner merges, with CI green.
 - Show a mockup and wait for a go-ahead before building UI changes.
 - Commit messages: imperative summary plus a short why. Keep unrelated changes out.
-- Update docs in the same PR as the change. `docs/plan.md` tracks iteration status.
+- Update docs in the same PR as the change: README, `docs/architecture.md`, `docs/plan.md` and, for a design choice, an ADR in `docs/decisions/`.
 
 ### Writing
 
@@ -126,4 +129,4 @@ docs/           architecture, decisions (ADRs), testing, plan
 
 ## Out of scope for now
 
-PDF upload, Firefox and Edge builds, accounts, sync. See `docs/plan.md` for when each might come.
+Firefox and Edge builds, accounts, sync. See `docs/plan.md` for when each might come.

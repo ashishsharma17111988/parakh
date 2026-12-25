@@ -11,7 +11,7 @@ Parakh is a job application assistant in a Chrome extension. As the owner put it
 3. It uses them to fill job application forms. You press Submit.
 4. Answers you type that Parakh did not already have go into a question and answer bank, saved only when you agree, and suggested next time.
 
-Rating a job against your resume comes before applying: a free check in the browser, then an AI review only if you ask (the assignment's agent loop).
+Rating a job against your resume comes before applying: a free check in the browser, then an AI review only if you ask.
 
 Who it is for, what other tools get wrong and the two phase plan are in `docs/product.md`.
 
@@ -23,13 +23,13 @@ Who it is for, what other tools get wrong and the two phase plan are in `docs/pr
 | 3 | Tools: match skills, dealbreakers, experience, profile, save | done |
 | 4 | OpenAI client, page reader, settings | done |
 | 5 | Popup with live reasoning chain, end to end | done |
-| 6 | Tracker and enhancements | in progress |
+| 6 | Tracker and enhancements | done |
 | 7 | Apply assist (fills forms, never submits) | in progress |
-| 8 | Polish, docs, demo, release zip | planned |
+| 8 | Polish, docs, release zip | planned |
 
 ## 0. Plan and context files
 
-Goal: agree on scope before code. AGENTS.md, CLAUDE.md, architecture, ADRs, testing notes, assignment checklist.
+Goal: agree on scope before code. AGENTS.md, CLAUDE.md, architecture, ADRs, testing notes.
 Done when: the owner has read the docs and said go.
 
 ## 1. Project skeleton, tooling, CI
@@ -67,7 +67,7 @@ Done when: a manual run against a real job page returns page text, and the clien
 
 Status: done. After the first look, the owner moved the steps out of the popup to a trace page linked from settings, and the paste box now shows only when the page cannot be read. Saving a reviewed job from the popup comes with the tracker in iteration 6.
 
-Goal: the full demo path.
+Goal: the whole review path.
 Includes: popup that shows each step live (model message, tool call, tool result), final rating card, cancel button, state restored if the popup is reopened.
 Mockup first: popup and rating card.
 Tests: Playwright with OpenAI mocked, including a planted injection on a fixture job page.
@@ -75,11 +75,11 @@ Done when: one click on a fixture page produces a rating with at least 4 model c
 
 ## 6. Tracker and enhancements
 
-Status: tracker in review. Resume suggestions are the next pull request, as drawn in the approved mockup.
+Status: done. The tracker and resume suggestions are built.
 
 Added: gap coaching. For each missing skill, the rating card suggests how the user could phrase it in their resume or LinkedIn profile if it is true for them (wording, format, where to place it, ATS friendly). Rules: only suggest for things the user says they have done, label every line "if true", never add skills the user lacks, and keep the score untouched. The card does not show free model text (ADR 0004), so suggestions need their own tool whose fields code can check.
 
-Goal: make it useful past the demo.
+Goal: make it useful day to day.
 Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rated jobs start as Skipped) changed with Apply, Save and Skip buttons, plus Applying until a submission is confirmed, gap fixes (suggested honest resume lines for missing skills). Each enhancement is its own PR if it grows.
 Mockup first: tracker.
 Done when: two reviewed jobs appear in the tracker and sort correctly.
@@ -94,7 +94,7 @@ Saving a changed resume or LinkedIn profile picks out the skills it names (`POST
 
 ## Python server
 
-Status: done (ADR 0010). The assignment needs Python, so the loop, tools and OpenAI call moved to `server/` and the extension talks to it on this computer.
+Status: done (ADR 0010). The loop, tools and model call moved to `server/` and the extension talks to it on this computer.
 
 Resume suggestions: built as their own page, with the draft worded by the server. The same PR added the teal branding and one look across the pages, from the approved mockup.
 
@@ -119,7 +119,7 @@ Decided on 2026-12-24, and it replaces anything below that says otherwise:
 - New answers go to the question bank when you tick them.
 - The separate answer helper and the cover note are dropped.
 Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. Pressing Fill is the approval (see ADR 0005 and 0015). Sensitive fields (salary, visa and sponsorship, notice period, relocation, demographic questions) stay empty unless the user saved an answer for that exact question, and the fill report lists them as needing the user's answer.
-Scope: tested on a fixture form only. Real sites come after the assignment, one at a time, after reading each site's terms. LinkedIn is the riskiest and comes last, if at all.
+Scope: tested on a fixture form only. Real sites come next, one at a time, after reading each site's terms. LinkedIn is the riskiest and comes last, if at all.
 Marking applied (chosen by the owner): a job becomes Applied only when an application really goes out, never by hand. Until then Apply only opens the posting and shows the job as Applying. After filling, Parakh watches that tab for the user's submit and then marks the job. It will not always see it: a site may submit in steps or without a normal form, or move to another address, where `activeTab` access ends. When it cannot tell, the popup asks "Did you submit this application?" the next time it opens. Jobs applied to without Parakh stay as they were.
 Mockup first: approval prompt and fill report.
 Tests: tool never triggers a submit control (static and e2e), approval denied means nothing is filled, unknown fields are reported not guessed.
@@ -129,19 +129,19 @@ Added: remembered answers. On an application form the user presses "Remember my 
 
 Status: "Your details" is built. The model drafts them (`POST /details`), the person checks and saves them. Form filling is built and tested on the fixture form, with a button that stays on the website (ADR 0015). Answers typed on the panel are saved and reused, with a Saved answers settings page. Pressing Save is the consent, so there is no tick list. Still to do: "Did you submit this application?".
 
-## 8. Polish, docs, demo, release
+## 8. Polish, docs, release
 
-Goal: ready to submit.
-Includes: accessibility pass, dark mode, README with screenshots and honest limits, demo video script followed, `npm run build` producing a zip, final review of docs for tone.
-Done when: the checklist in `assignment-checklist.md` is all ticked.
+Goal: ready for the Chrome Web Store.
+Includes: accessibility pass, dark mode, README with screenshots and honest limits, `npm run build` producing a zip, final review of docs for tone.
+Done when: an end to end review on real job sites passes and the zip loads cleanly.
 
-## Later, not in this assignment
+## Later
 
-PDF resume upload (needs pdf.js, so an ADR), other providers, Firefox and Edge builds, Gmail specific extraction, export of the tracker.
+Firefox and Edge builds, Gmail specific extraction, export of the tracker.
 
-Phase 2 (website, accounts, job discovery through legitimate sources) is described in ADR 0006 and starts after submission.
+Phase 2 (website, accounts, job discovery through legitimate sources) is described in ADR 0006 and starts after the extension is released.
 
-Product ideas to test after the assignment, in this order:
+Product ideas to test after release, in this order:
 1. Give it to a few people who are job hunting for two weeks and see if they open it daily.
 2. Triage mode: score a whole search results page and rank it.
 3. India specific details such as notice period, CTC and location.

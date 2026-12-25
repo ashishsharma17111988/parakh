@@ -4,7 +4,7 @@ Status: accepted by the owner, 2026-12-23.
 
 ## Context
 
-The assignment needs Python. The owner also wants to step through the agent with pdb and read the model's replies.
+The owner wants the agent in Python, and wants to step through the agent with pdb and read the model's replies.
 
 ## Decision
 
