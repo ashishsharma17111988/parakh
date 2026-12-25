@@ -132,6 +132,9 @@ test("the guide can be hidden and stays hidden", async () => {
   await page.reload();
   await expect(page.getByRole("link", { name: /Your resume/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Get started/ })).toBeHidden();
+  await page.getByRole("button", { name: "Show setup guide" }).click();
+  await expect(page.getByRole("heading", { name: /Get started/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show setup guide" })).toBeHidden();
   await page.close();
 });
 
