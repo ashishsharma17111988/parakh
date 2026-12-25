@@ -47,9 +47,16 @@ input[type="number"] {
   border-radius: 10px;
   background: var(--card);
   color: inherit;
-  font-size: 1.3rem;
-  line-height: 1;
   text-decoration: none;
+}
+/* Drawn, not typed: an arrow character sits high or low depending on the font. */
+.back::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-left: 2px solid currentcolor;
+  border-bottom: 2px solid currentcolor;
+  transform: translateX(0.12rem) rotate(45deg);
 }
 .steps {
   padding-left: 1.2rem;

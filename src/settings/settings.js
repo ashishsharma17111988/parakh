@@ -27,6 +27,16 @@ function say(id, text) {
   $(id).textContent = text;
 }
 
+const dots = () =>
+  withChildren(el("span", "", { class: "dots", "aria-hidden": "true" }), el("i", "."), el("i", "."), el("i", "."));
+
+// The connection line is grey while testing, then green or red with a mark, so
+// the outcome does not rest on colour alone.
+function sayConnection(text, tone = "note") {
+  $("model-status").className = tone;
+  say("model-status", text);
+}
+
 // The passphrase screen decides what the page shows. If the vault locks while
 // the page is open (idle limit), the next action brings the unlock screen back.
 async function refresh() {
@@ -171,7 +181,7 @@ async function readModelForm() {
   );
   const result = formToChoice(form, await readModelChoice(storage));
   $("model-errors").replaceChildren(...(result.ok ? [] : result.errors.map((error) => el("li", error))));
-  say("model-status", "");
+  sayConnection("");
   return result;
 }
 
@@ -179,7 +189,7 @@ $("model-provider").append(...Object.entries(SERVICES).map(([value, { label }]) 
 $("model-provider").addEventListener("change", () => {
   $("model-model").value = $("model-baseUrl").value = $("model-apiKey").value = "";
   $("model-apiKey").placeholder = "";
-  say("model-status", "");
+  sayConnection("");
   showModelFields();
 });
 
@@ -200,12 +210,19 @@ $("model-test").addEventListener(
   guard(async () => {
     const result = await readModelForm();
     if (!result.ok) return;
-    say("model-status", "Testing. A local model can take a minute to start.");
+    const button = $("model-test");
+    button.disabled = true;
+    button.replaceChildren("Testing", dots());
+    sayConnection("Testing connection");
+    $("model-status").append(dots());
     try {
       await server.testConnection(result.choice ? { model: result.choice } : {});
-      say("model-status", "It works. The model answered and can use Parakh's tools.");
+      sayConnection("\u2713 Connected. The model is ready.", "good outcome");
     } catch (error) {
-      say("model-status", error.message);
+      sayConnection(`\u2715 ${error.message}`, "low outcome");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Test connection";
     }
   }),
 );

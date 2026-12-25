@@ -88,12 +88,20 @@ test("the chosen model is saved encrypted and its key is never shown again", asy
     "sk-ant-distinctive",
   );
   let sent;
-  await extension.context.route("http://127.0.0.1:8000/connection", (route) => {
+  let answer;
+  const held = new Promise((resolve) => (answer = resolve));
+  await extension.context.route("http://127.0.0.1:8000/connection", async (route) => {
     sent = route.request().postDataJSON();
+    await held;
     return route.fulfill({ json: { ok: true } });
   });
   await page.getByRole("button", { name: "Test connection" }).click();
-  await expect(page.getByText("It works.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Testing" })).toBeDisabled();
+  await expect(page.getByRole("status").filter({ hasText: "Testing connection" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/testing.png` });
+  answer();
+  await expect(page.getByText("Connected. The model is ready.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Test connection" })).toBeEnabled();
   expect(sent.model).toMatchObject({ provider: "claude", apiKey: "sk-ant-distinctive" });
   if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/settings-model.png` });
   await page.close();
