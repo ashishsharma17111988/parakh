@@ -9,7 +9,7 @@ const form = readFileSync(new URL("./fixtures/application-form.html", import.met
 
 let extension;
 let context;
-let asked = [];
+const asked = [];
 
 test.beforeAll(async () => {
   extension = await launchExtension({ hostPermissions: ["http://127.0.0.1/*", "http://careers.test/*"] });
