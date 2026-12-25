@@ -32,10 +32,18 @@ export const readDetails = async (storage) => {
 
 export const saveDetails = (storage, values) => storage.set(DETAILS_KEY, normalizeDetails(values));
 
-// A new draft fills the gaps and never replaces what the person already approved.
-export function mergeDraft(current, draft) {
-  const [mine, drafted] = [normalizeDetails(current), normalizeDetails(draft)];
-  return { details: { ...drafted.details, ...mine.details }, answers: { ...drafted.answers, ...mine.answers } };
+// A draft fills the empty details and never replaces one the person has. The
+// standard answers are refined, so the draft replaces them, unless the person
+// typed in a box while the model was working (`sent` is what it was given).
+export function mergeDraft(current, draft, sent = current) {
+  const [mine, drafted, before] = [current, draft, sent].map(normalizeDetails);
+  const refined = Object.entries(drafted.answers).filter(
+    ([question]) => mine.answers[question] === before.answers[question],
+  );
+  return {
+    details: { ...drafted.details, ...mine.details },
+    answers: { ...mine.answers, ...Object.fromEntries(refined) },
+  };
 }
 
 // Where a detail was found, so the person knows what to check it against.

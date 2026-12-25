@@ -107,6 +107,11 @@ test("saving returns to the guide, and details are drafted on the first visit", 
   await expect(page.getByLabel("Email")).toHaveValue("asha@example.com");
   await expect(page.getByText("From resume")).toBeVisible();
   expect(sent.profile.resumeText).toContain("Asha Rao");
+  await expect(page.getByText("Drafted by AI")).toBeVisible();
+  await page.getByLabel("Tell us about yourself").fill("I build services, mostly payments.");
+  await page.getByRole("button", { name: "Refine with AI" }).click();
+  await expect(page.getByLabel("Tell us about yourself")).toHaveValue("I build services.");
+  expect(sent.answers).toEqual({ "Tell us about yourself": "I build services, mostly payments." });
   await page.getByLabel("City").fill("Pune");
   if (process.env.PARAKH_SHOTS)
     await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/details.png`, fullPage: true });

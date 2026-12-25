@@ -40,7 +40,7 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 | Request | Does |
 | --- | --- |
 | `POST /reviews` with `{"page": {"title", "url", "text"}, "profile": {"resumeText", "linkedinText", "skills", "preferences"}}` | Queues a review. Answers `202 {"id"}`, or `429` when too many wait |
-| `POST /details` with `{"profile"}` | Drafts details and standard answers with the agent loop. Answers `{"details", "answers"}`, or `502 {"detail"}` |
+| `POST /details` with `{"profile", "answers"}` | Drafts details and standard answers with the agent loop, improving the current `answers` if given. Answers `{"details", "answers"}`, or `502 {"detail"}` |
 | `POST /connection` with `{"model"}` | Checks that the model answers and calls a tool. Answers `{"ok": true}` or `502 {"detail"}` |
 | `GET /reviews/{id}` | `{"id", "status", "events", "match", "error"}`. Status is queued, running, done, error, step_limit or cancelled |
 | `DELETE /reviews/{id}` | Cancels it |

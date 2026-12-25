@@ -23,7 +23,12 @@ export function renderDetails(host, values, profile) {
   host.replaceChildren(
     el("p", "Your details", { class: "group" }),
     withChildren(el("ul", "", { class: "fields" }), ...fields),
-    el("p", "Standard answers", { class: "group" }),
+    withChildren(el("p", "Standard answers ", { class: "group" }), el("span", "Drafted by AI", { class: "tag brand" })),
+    el(
+      "p",
+      "The AI model wrote these from your resume and LinkedIn profile. They can be wrong. Edit them before you approve.",
+      { class: "note" },
+    ),
     withChildren(el("ul", "", { class: "fields" }), ...answers),
   );
 }

@@ -8,7 +8,7 @@ import { el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
 import { PROFILE_KEY, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
-import { DETAILS_KEY, mergeDraft, readDetails, saveDetails } from "../tools/details.js";
+import { DETAILS_KEY, mergeDraft, normalizeDetails, readDetails, saveDetails } from "../tools/details.js";
 import { modelField } from "../tools/model-choice.js";
 import { MODEL_KEY, SERVICES, formToChoice, readModelChoice, saveModelChoice } from "../tools/model-choice.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
@@ -159,10 +159,12 @@ async function draftDetails() {
   const profile = normalizeProfile(await storage.get(PROFILE_KEY));
   if (!profile) return say("details-status", "Save your resume first.");
   $("details-draft").disabled = true;
-  say("details-status", "Drafting from your profile. A local model can take a minute.");
+  say("details-status", "Refining with AI. A local model can take a minute.");
   try {
-    const draft = await server.draftDetails({ profile, ...(await modelField(storage)) });
-    renderDetails($("details-fields"), mergeDraft(readDetailsForm($("details-fields")), draft), profile);
+    const sent = readDetailsForm($("details-fields"));
+    const { answers } = normalizeDetails(sent);
+    const draft = await server.draftDetails({ profile, answers, ...(await modelField(storage)) });
+    renderDetails($("details-fields"), mergeDraft(readDetailsForm($("details-fields")), draft, sent), profile);
     say("details-status", "Check these, then press Approve and save.");
   } catch (error) {
     say("details-status", error.message);
