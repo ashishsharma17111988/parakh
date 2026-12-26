@@ -16,8 +16,7 @@
     [hidden]{display:none!important}
     button{all:unset;cursor:pointer;position:fixed;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgb(0 0 0/28%)}
     button:focus-visible{outline:3px solid #0f766e}
-    /* Half way up, clear of the Fill box in the bottom corner. */
-    .open{right:16px;top:calc(50% - 24px);width:48px;height:48px}
+    .open{right:16px;bottom:24px;width:48px;height:48px}
     .open img{width:34px;height:34px}
     iframe{position:fixed;top:10px;right:10px;width:380px;height:calc(100vh - 20px);border:0;border-radius:14px;background:#fff;box-shadow:0 10px 30px rgb(0 0 0/30%);color-scheme:normal}`;
 
@@ -25,6 +24,10 @@
   // open. A rule on the page also covers a box that appears later.
   const hideFill = document.createElement("style");
   hideFill.textContent = "parakh-fill{display:none!important}";
+
+  // While the icon is on the page, the Fill box sits just above it.
+  const liftFill = document.createElement("style");
+  liftFill.textContent = "parakh-fill{bottom:84px!important}";
 
   function button(className, label, onClick) {
     const node = document.createElement("button");
@@ -85,6 +88,7 @@
     if (!on) {
       host?.remove();
       hideFill.remove();
+      liftFill.remove();
       discard();
       host = null;
       return;
@@ -96,7 +100,7 @@
     style.textContent = STYLE;
     root.append(style);
     showIcon();
-    document.documentElement.append(host);
+    document.documentElement.append(host, liftFill);
   }
 
   // The popup cannot act on its own frame, so it asks. Close takes the icon

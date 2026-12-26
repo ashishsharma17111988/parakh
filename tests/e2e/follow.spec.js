@@ -115,7 +115,7 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   await site.goto("http://careers.test/float");
   await expect(site.locator("parakh-float")).toHaveCount(1);
   const panel = () => site.frames().find((frame) => frame.url().endsWith("/popup/popup.html"));
-  const icon = () => site.mouse.click(1000 - 40, 350); // the shadow root is closed
+  const icon = () => site.mouse.click(1000 - 40, 700 - 48); // the shadow root is closed
   await expect(async () => {
     await icon();
     expect(panel()).toBeTruthy();
@@ -130,6 +130,10 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   await panel().evaluate(() => (document.body.dataset.kept = "yes"));
   await site.mouse.click(200, 400);
   await expect(fill).toBeVisible();
+  // The Fill box stays above the icon in the corner.
+  const box = await fill.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(700 - 24 - 48);
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-corner.png` });
   await icon();
   await expect(fill).toBeHidden();
   await panel().getByRole("button", { name: "Minimize" }).click();
