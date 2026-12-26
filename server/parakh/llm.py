@@ -1,11 +1,10 @@
 """The only file that speaks the OpenAI chat API, to OpenAI itself or to any
-service that copies it, such as Ollama. The key is sent only in the
+service that copies it, such as Grok, Gemini or Ollama. The key is sent only in the
 Authorization header and never put into an error message or a log."""
 
 import asyncio
 import json
 import logging
-from typing import ClassVar
 
 import httpx
 
@@ -15,6 +14,8 @@ MODEL = "gpt-6-luna"
 # This model accepts function tools on chat completions only with reasoning off.
 REASONING_EFFORT = "none"
 TIMEOUT_SECONDS = 60
+# These models may think before they answer. The extension waits this long too.
+HOSTED_TIMEOUT_SECONDS = 120
 # A model on your own computer can take minutes to answer.
 COMPATIBLE_TIMEOUT_SECONDS = 300
 OPENAI_URL = "https://api.openai.com/v1"
@@ -47,7 +48,6 @@ class OpenAiClient:
     model = MODEL
     base_url = OPENAI_URL
     timeout = TIMEOUT_SECONDS
-    extra_body: ClassVar = {"reasoning_effort": REASONING_EFFORT}
     status_messages = STATUS_MESSAGES
 
     def __init__(self, api_key, *, model=None, log_messages=False, transport=None, sleep=asyncio.sleep):
@@ -60,6 +60,7 @@ class OpenAiClient:
                 403: f"This key is not allowed to use the model {model}. Check the key's limits at platform.openai.com.",
                 404: f"OpenAI has no model called {model} for this key. Check Model name in Parakh settings.",
             }
+        self.extra_body = {"reasoning_effort": REASONING_EFFORT}
         self._api_key = api_key
         self._log_messages = log_messages
         self._transport = transport  # tests pass a fake network here
@@ -94,7 +95,8 @@ class OpenAiClient:
         body = {"model": self.model, **self.extra_body, "messages": messages, "tools": tools}
         response = await self._post(body)
         # Some models the person can choose have no reasoning setting and refuse it.
-        if response.status_code == 400 and "reasoning_effort" in body and "reasoning_effort" in response.text:
+        refused = response.text.lower().replace("_", "")  # Grok has spelled it reasoningEffort
+        if response.status_code == 400 and "reasoning_effort" in body and "reasoningeffort" in refused:
             del body["reasoning_effort"]
             response = await self._post(body)
         if response.status_code == 429:
@@ -128,18 +130,46 @@ class OpenAiClient:
         return message
 
 
+class HostedClient(OpenAiClient):
+    """A named service on the internet with the same API. providers.py lists them."""
+
+    timeout = HOSTED_TIMEOUT_SECONDS
+
+    def __init__(self, api_key, *, service, base_url, model, extra_body, **options):
+        super().__init__(api_key, **options)
+        self.service = service
+        self.base_url = base_url
+        self.model = model
+        self.extra_body = extra_body
+        self.status_messages = {
+            # Some services answer 400, not 401, to a wrong key.
+            400: f"{service} could not accept the request. Check the key, and that the model {model} supports tool calling.",
+            401: f"{service} rejected the key. Check it in Parakh settings, or PARAKH_API_KEY in the server's .env file.",
+            402: f"Your {service} account is out of credit. Add some and try again.",
+            403: f"{service} does not allow this key to use the model {model}. Check the key's limits and your credit.",
+            404: f"{service} has no model called {model} that fits this request. Check Model name in Parakh settings.",
+            429: f"{service} says the key is out of quota or sending too fast. Check your billing and try again in a minute.",
+        }
+
+    def _check_key(self):
+        if not self._api_key:
+            raise LlmError(
+                f"No {self.service} key is set. Add it in Parakh settings, or PARAKH_API_KEY in the server's .env file."
+            )
+
+
 class CompatibleClient(OpenAiClient):
     """Any other service with the same API. It needs an address and a model, and
     a key only if the service asks for one."""
 
     service = "The model service"
     timeout = COMPATIBLE_TIMEOUT_SECONDS
-    extra_body: ClassVar = {}
 
     def __init__(self, api_key, *, base_url, model, **options):
         super().__init__(api_key, **options)
         self.base_url = base_url.rstrip("/")
         self.model = model
+        self.extra_body = {}
         self.status_messages = {
             400: "The model service could not accept the request. Check that the model in PARAKH_MODEL supports tool calling.",
             401: "The model service rejected the key. Check it in Parakh settings, or PARAKH_API_KEY in the server's .env file.",

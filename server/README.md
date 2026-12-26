@@ -81,7 +81,16 @@ Then `ollama pull llama3.2` and restart the server. Meta's Llama models run this
 
 Give Ollama a larger context. On smaller graphics cards it starts at 4,000 tokens, which is too little for a resume and a job page, and it drops the rest without saying. Raise the context length in the Ollama app's settings to 32,000 or more, or set `OLLAMA_CONTEXT_LENGTH` before starting it. Small models may also call tools badly. Drafting a resume line stops after 25 seconds, so a slow model can miss that.
 
-For a hosted service, use its address and key:
+Grok, Gemini and OpenRouter need only a key, and OpenRouter also a model name such as `company/model`:
+
+```
+PARAKH_PROVIDER=grok
+PARAKH_API_KEY=your-key
+```
+
+With `PARAKH_MODEL` empty, `grok` uses `grok-4.7` and `gemini` uses `gemini-3.8-flash`. Both are asked for low reasoning effort, because their thinking is billed and the score is worked out by code. OpenRouter passes your text on to the company that runs the model you pick.
+
+For any other hosted service, use its address and key:
 
 ```
 PARAKH_PROVIDER=compatible
