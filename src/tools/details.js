@@ -2,6 +2,8 @@
 // drafts them, the person checks them, and only what they approve is saved.
 
 export const DETAILS_KEY = "details";
+// Drafted and not yet approved. Nothing fills a form from it.
+export const DRAFT_KEY = "detailsDraft";
 
 export const FIELDS = Object.freeze({
   fullName: "Full name",
@@ -30,7 +32,17 @@ export const readDetails = async (storage) => {
   return saved ? normalizeDetails(saved) : null;
 };
 
-export const saveDetails = (storage, values) => storage.set(DETAILS_KEY, normalizeDetails(values));
+export const readDraft = async (storage) => {
+  const draft = await storage.get(DRAFT_KEY);
+  return draft ? normalizeDetails(draft) : null;
+};
+
+export const saveDraft = (storage, values) => storage.set(DRAFT_KEY, normalizeDetails(values));
+
+export async function saveDetails(storage, values) {
+  await storage.set(DETAILS_KEY, normalizeDetails(values));
+  await storage.remove(DRAFT_KEY);
+}
 
 // A draft fills the empty details and never replaces one the person has. The
 // standard answers are refined, so the draft replaces them, unless the person

@@ -37,6 +37,7 @@ The whole history goes to the model on every call, so each step sees what the ea
 | --- | --- | --- |
 | `profile` | resume text, LinkedIn text, skills, preferences | local only, encrypted |
 | `details` | details and standard answers the person approved | local only, encrypted |
+| `detailsDraft` | drafted details not yet approved | local only, encrypted |
 | `reviews` | the rating card of the last 50 job pages, by address, so reopening one makes no model call | local only, encrypted |
 | `applications` | list of saved reviews | local only, encrypted |
 | `savedAnswers` | answers typed on a form and saved | local only, encrypted |
@@ -88,7 +89,7 @@ The last rating of each job page is kept (`tools/saved-reviews.js`), so reopenin
 
 ## Your details
 
-`POST /details` drafts details and standard answers from the profile with the agent loop. The person checks them before they are saved (`tools/details.js`).
+`POST /details` drafts details and standard answers from the profile with the agent loop. It runs when the settings page sees a new resume or LinkedIn text and nothing is approved yet. The draft is kept encrypted as `detailsDraft`, which nothing fills from. The person checks it before it is saved as `details` (`tools/details.js`).
 
 ## Resume suggestions
 

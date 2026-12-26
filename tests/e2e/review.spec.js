@@ -41,6 +41,8 @@ test.beforeAll(async () => {
       });
     }
     if (request.url().endsWith("/skills")) return route.fulfill({ json: { skills: [] } });
+    // Settings drafts details once a resume is saved. Not what these tests are about.
+    if (request.url().endsWith("/details")) return route.fulfill({ json: { details: {}, answers: {} } });
     if (request.method() === "POST") sent.push(request.postDataJSON());
     if (request.method() === "DELETE") cancelled += 1;
     const json = request.method() === "GET" ? answer() : { id: "example" };

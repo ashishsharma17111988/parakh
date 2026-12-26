@@ -1,7 +1,8 @@
-// Remembers which resume and LinkedIn text skills were last picked from, so the
-// model is asked once per change, however and whenever the text was saved.
+// Remembers which resume and LinkedIn text something was last drafted from, so
+// the model is asked once per change, however and whenever the text was saved.
 
 export const SKILLS_SOURCE_KEY = "skillsSource";
+export const DETAILS_SOURCE_KEY = "detailsSource";
 
 // A short fingerprint (FNV-1a) to compare by, so the text is not stored twice.
 const fingerprint = (text) => {
@@ -10,21 +11,21 @@ const fingerprint = (text) => {
   return `${text.length}:${hash.toString(16)}`;
 };
 
-export function createSkillsSource(storage) {
+export function createSkillsSource(storage, key = SKILLS_SOURCE_KEY) {
   let seen = null; // taken before the first await, so two quick loads ask once
 
   return {
     async isNew(text) {
       if (!text) {
         seen = null;
-        await storage.remove(SKILLS_SOURCE_KEY);
+        await storage.remove(key);
         return false;
       }
       const mark = fingerprint(text);
       if (mark === seen) return false;
       seen = mark;
-      if ((await storage.get(SKILLS_SOURCE_KEY)) === mark) return false;
-      await storage.set(SKILLS_SOURCE_KEY, mark);
+      if ((await storage.get(key)) === mark) return false;
+      await storage.set(key, mark);
       return true;
     },
   };

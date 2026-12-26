@@ -87,10 +87,14 @@ test("the profile saves and survives a reload, and bad input shows errors", asyn
   await page.close();
 });
 
-test("saving returns to the guide, and details are drafted on the first visit", async () => {
+test("saving returns to the guide, and details are drafted as soon as a resume is saved", async () => {
   let sent;
-  await context.route("http://127.0.0.1:8000/details", (route) => {
+  let asked = 0; // for the resume saved here, not one left by an earlier test
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await context.route("http://127.0.0.1:8000/details", async (route) => {
     sent = route.request().postDataJSON();
+    if (sent.profile.resumeText.includes("Asha Rao") && ++asked === 1) await held;
     return route.fulfill({
       json: { details: { email: "asha@example.com" }, answers: { "Tell us about yourself": "I build services." } },
     });
@@ -101,8 +105,11 @@ test("saving returns to the guide, and details are drafted on the first visit", 
   const guide = page.getByRole("region", { name: /Get started/ });
   await expect(guide).toContainText("Adding LinkedIn too gives better results.");
   await expect(guide.getByRole("link", { name: "Add LinkedIn" })).toBeVisible();
+  await expect(guide).toContainText("Gathering your details from your resume");
+  if (process.env.PARAKH_SHOTS) await guide.screenshot({ path: `${process.env.PARAKH_SHOTS}/gathering.png` });
+  release();
+  await expect(guide.getByRole("link", { name: "View resume" })).toBeVisible();
   await expect(guide.getByRole("link", { name: "Check details" })).toBeVisible();
-  expect(sent).toBeUndefined(); // nothing is sent until the details are opened
   if (process.env.PARAKH_SHOTS)
     await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/guide.png`, fullPage: true });
   await page.getByRole("link", { name: /Your details/ }).click();
@@ -123,6 +130,10 @@ test("saving returns to the guide, and details are drafted on the first visit", 
   await page.goto(`${settingsUrl}#details`);
   await page.reload();
   await expect(page.getByLabel("City")).toHaveValue("Pune");
+  expect(asked).toBe(2); // once after saving, once for Refine
+  await page.goto(`${settingsUrl}#`);
+  await expect(guide.getByRole("link", { name: "View or edit details" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await guide.screenshot({ path: `${process.env.PARAKH_SHOTS}/done-links.png` });
   const [worker] = context.serviceWorkers();
   expect(JSON.stringify(await worker.evaluate(() => chrome.storage.local.get(null)))).not.toContain("Pune");
   await page.close();
