@@ -186,6 +186,10 @@ summary {
   display: block;
   margin: 0;
 }
+#guide li .note .dots,
+#guide li .note .dots i {
+  display: inline;
+}
 #guide .mark {
   display: grid;
   place-items: center;
@@ -206,6 +210,10 @@ summary {
 }
 #guide .todo strong {
   color: var(--muted);
+}
+.guide-link {
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 .guide-actions {
   display: flex;

@@ -37,6 +37,7 @@ The whole history goes to the model on every call, so each step sees what the ea
 | --- | --- | --- |
 | `profile` | resume text, LinkedIn text, skills, preferences | local only, encrypted |
 | `details` | details and standard answers the person approved | local only, encrypted |
+| `detailsDraft` | drafted details not yet approved | local only, encrypted |
 | `reviews` | the rating card of the last 50 job pages, by address, so reopening one makes no model call | local only, encrypted |
 | `applications` | list of saved reviews | local only, encrypted |
 | `savedAnswers` | answers typed on a form and saved | local only, encrypted |
@@ -56,7 +57,7 @@ Personal data is stored encrypted by the vault (see below). The README says what
 - `declarativeContent`: light up the icon on job sites (ADR 0011).
 - Host permission for `http://127.0.0.1/*`, to reach the server on this computer.
 
-- Optional `http://*/*` and `https://*/*`, off until the person turns on Follow me to company sites (ADR 0017). `background/follow.js` then acts only on a tab opened from a reviewed job, and `background/floating.js` puts the floating icon (`content/floating.js`) on pages, which frames the popup. The toolbar icon opens the same panel, and the panel can move to a tab of its own (ADR 0019).
+- Optional `http://*/*` and `https://*/*`, off until the person turns on Follow me (ADR 0017). `background/follow.js` then acts only on a tab opened from a reviewed job, and `background/floating.js` puts the floating icon (`content/floating.js`) on pages, which frames the popup. The toolbar icon opens the same panel, and the panel can move to a tab of its own (ADR 0019).
 
 No content scripts unless that switch is on. No broad host permissions unless that switch is on.
 
@@ -88,7 +89,7 @@ The last rating of each job page is kept (`tools/saved-reviews.js`), so reopenin
 
 ## Your details
 
-`POST /details` drafts details and standard answers from the profile with the agent loop. The person checks them before they are saved (`tools/details.js`).
+`POST /details` drafts details and standard answers from the profile with the agent loop. It runs when the settings page sees a new resume or LinkedIn text and nothing is approved yet. The draft is kept encrypted as `detailsDraft`, which nothing fills from. The person checks it before it is saved as `details` (`tools/details.js`).
 
 ## Resume suggestions
 
@@ -110,7 +111,7 @@ On install, `toolbar-icon.js` hands Chrome the addresses in `job-sites.js`. Chro
 
 ## The tracker
 
-`src/tools/applications.js` is the one place that knows the shape of the saved list. The popup's Apply, Save and Skip buttons and the tracker page all go through it. The buttons ask the worker (`save-job.js`), which takes the score and requirement results from its own record of the review, so no page can supply them. Job title and company come from the server's `match_skills`, which keeps them only when the words are in the job text. Statuses are never picked from a list, and as little as possible is up to the person (chosen by the owner). Every review that ends with a score lists the job as skipped (`run-controller.js` calls `onFinished`), and the Apply, Save and Skip buttons move it. Apply opens the posting and marks it applying, and the popup says nothing was sent. The status itself is a label, not a field to edit. Applied is set by the applied check (`background/applied-check.js`): in a tab where Apply was pressed or a form was filled, a new page that says the application was received, with no form left on it, marks the job and shows Undo. Only a yes or no comes back from the page. It sees only the same website, so otherwise the popup shows how many jobs are left to ask about, pressing that count opens the list, and the tracker shows the same on each one, asking whether you finished, and Not yet is not asked again until the browser restarts or Apply is pressed again (chosen by the owner). A review never overwrites a status the user chose, and a full list drops the oldest skipped job first. `src/tracker/` lists jobs highest score first, with totals and a filter by status, with the buttons for the other statuses and remove. It reads the encrypted storage directly.
+`src/tools/applications.js` is the one place that knows the shape of the saved list. The popup's Apply, Save and Skip buttons and the tracker page all go through it. The buttons ask the worker (`save-job.js`), which takes the score and requirement results from its own record of the review, so no page can supply them. Job title and company come from the server's `match_skills`, which keeps them only when the words are in the job text. Statuses are never picked from a list, and as little as possible is up to the person (chosen by the owner). Every review that ends with a score lists the job as skipped (`run-controller.js` calls `onFinished`), and the Apply, Save and Skip buttons move it. Apply opens the posting and marks it applying, and the popup says nothing was sent. The status itself is a label, not a field to edit. A job Parakh saw closed also keeps the address it was seen at, and a career page whose address names the company and the job title counts too, because a closed page often names neither. Applied is set by the applied check (`background/applied-check.js`): in a tab where Apply was pressed or a form was filled, a new page that says the application was received, with no form left on it, marks the job and shows Undo. Only a yes or no comes back from the page. It sees only the same website, so otherwise the popup shows how many jobs are left to ask about, pressing that count opens the list, and the tracker shows the same on each one, asking whether you finished, and Not yet is not asked again until the browser restarts or Apply is pressed again (chosen by the owner). A review never overwrites a status the user chose, and a full list drops the oldest skipped job first. `src/tracker/` lists jobs highest score first, with totals and a filter by status, with the buttons for the other statuses and remove. It reads the encrypted storage directly.
 
 ## Network
 

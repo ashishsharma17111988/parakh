@@ -84,7 +84,7 @@ Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rat
 Mockup first: tracker.
 Done when: two reviewed jobs appear in the tracker and sort correctly.
 
-First-run setup (added after the owner's first local test): a "Get started" list in settings that ticks itself off, saving returns to that list, Your details drafts on the first visit, one of resume or LinkedIn is required, and a LinkedIn profile page offers only to save the profile.
+First-run setup (added after the owner's first local test): a "Get started" list in settings that ticks itself off, saving returns to that list, Your details drafts on the first visit, one of resume or LinkedIn is required, and a LinkedIn profile page offers only to save the profile. After one of the two, the guide ticks that step and still offers the other and Check details. Details are drafted as soon as a resume or LinkedIn text is saved, the guide shows that it is gathering them, and finished steps link to their pages. Preferences tick only for locations, work mode or notice period, because skills fill in by themselves.
 
 Saved reviews and skills: the last rating of a job page is shown again with no model call, with Review again for a fresh one. A missing skill can be added with + (explained on first use, and behind the i button), and a skill that is not in the resume or LinkedIn profile can be removed with ×. The AI review may hint that a missing skill follows from one in the profile, which counts only after +. + and × update the score at once, with no model call.
 
@@ -100,7 +100,7 @@ Applied check: a page that says the application was received marks the job appli
 
 Parakh on the page: while access to all websites is allowed, a floating icon in the bottom right corner and the toolbar icon both open Parakh as a panel on the page. The panel can be minimized, closed, or moved to its own tab (ADR 0019).
 
-Company sites: with a switch that is off at first, at the top of the popup and on the Settings home page, Parakh follows a reviewed job to the company's website and offers to fill the form (ADR 0017). The popup says when you already applied to the job on screen, and a rated job can be marked as already applied. A watched or followed page that says the job takes no more applications marks it Closed, with Undo, by matching common wordings, with no model call. The page is read again for a few seconds, since many career sites fill it in after loading. A rated job can also be marked closed by hand. Opening the popup on a closed job's page shows only that it is closed, with Undo, and no rating or buttons; a LinkedIn posting is matched by its number, whatever tracking is on the link.
+Company sites: with a Follow me switch that is off at first, at the top of the popup and on the Settings home page, Parakh follows a reviewed job to the company's website and offers to fill the form (ADR 0017). The popup says when you already applied to the job on screen, and a rated job can be marked as already applied. A watched or followed page that says the job takes no more applications marks it Closed, with Undo, by matching common wordings, with no model call. The page is read again for a few seconds, since many career sites fill it in after loading. A rated job can also be marked closed by hand. Opening the popup on a closed job's page shows only that it is closed, with Undo, and no rating or buttons; a LinkedIn posting is matched by its number, whatever tracking is on the link.
 
 ## Python server
 

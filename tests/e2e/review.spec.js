@@ -41,6 +41,8 @@ test.beforeAll(async () => {
       });
     }
     if (request.url().endsWith("/skills")) return route.fulfill({ json: { skills: [] } });
+    // Settings drafts details once a resume is saved. Not what these tests are about.
+    if (request.url().endsWith("/details")) return route.fulfill({ json: { details: {}, answers: {} } });
     if (request.method() === "POST") sent.push(request.postDataJSON());
     if (request.method() === "DELETE") cancelled += 1;
     const json = request.method() === "GET" ? answer() : { id: "example" };
@@ -279,7 +281,7 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await expect(status).toHaveText("Saved");
 
   // Following is off until the person turns it on, from the top of the popup.
-  await expect(popup.getByRole("switch", { name: "Follow me to company sites" })).not.toBeChecked();
+  await expect(popup.getByRole("switch", { name: "Follow me", exact: true })).not.toBeChecked();
 
   // Apply in the popup says what it did, since nothing is sent.
   await popup.getByRole("button", { name: "Apply", exact: true }).evaluate((button) => button.click());
