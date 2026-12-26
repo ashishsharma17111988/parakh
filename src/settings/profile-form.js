@@ -2,6 +2,7 @@
 // every rule about what is accepted is covered by unit tests.
 
 import { MAX_LINKEDIN_CHARS, MAX_RESUME_CHARS } from "../tools/profile.js";
+import { skillNames } from "../tools/skill-names.js";
 
 export const WORK_MODES = ["remote", "hybrid", "onsite"];
 export const MAX_NOTICE_DAYS = 365;
@@ -65,7 +66,7 @@ export function formToProfile(form) {
       resumeText,
       linkedinText,
       linkedinUrl,
-      skills: splitList(form.skills),
+      skills: skillNames(form.skills),
       preferences: {
         locations: splitList(form.locations),
         workModes: (form.workModes ?? []).filter((mode) => WORK_MODES.includes(mode)),
