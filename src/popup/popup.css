@@ -8,6 +8,29 @@ body {
 nav {
   gap: 0.8rem;
 }
+#follow-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+#follow-mini input {
+  width: 1.75rem;
+  height: 1rem;
+}
+#follow-mini input::after {
+  width: 0.75rem;
+  height: 0.75rem;
+  top: 0.125rem;
+  left: 0.125rem;
+}
+#follow-mini input:checked::after {
+  translate: 0.75rem;
+}
 main {
   padding: 0 1rem 1rem;
 }

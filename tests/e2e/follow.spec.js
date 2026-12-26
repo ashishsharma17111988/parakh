@@ -51,7 +51,8 @@ test("the job follows to the company tab, and the popup says when it was already
   const popup = await context.newPage();
   await popup.setViewportSize({ width: 380, height: 600 });
   await popup.goto(extension.popupUrl);
-  await expect(popup.getByRole("switch", { name: "Follow me to company sites" })).toBeChecked();
+  await expect(popup.locator("#app-bar").getByRole("switch", { name: "Follow me to company sites" })).toBeChecked();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/switch-on.png` });
   await popup.getByRole("button", { name: /Did you finish applying/ }).evaluate((button) => button.click());
   await popup
     .getByRole("button", { name: "Yes, applied: Backend Engineer at Acme" })
