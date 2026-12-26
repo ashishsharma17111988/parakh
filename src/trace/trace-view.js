@@ -13,6 +13,14 @@ const STATUS = {
 };
 const TOOL_TONE = { ok: "good", error: "low" };
 
+// A label such as [hidden] or [email hidden] stands out from the text around it.
+const LABEL = /(\[[^[\]\n]*hidden[^[\]\n]*\])/;
+
+function marked(tag, text, attributes) {
+  const parts = text.split(LABEL).map((part, i) => (i % 2 ? el("span", part, { class: "masked" }) : part));
+  return withChildren(el(tag, "", attributes), ...parts);
+}
+
 // A row that opens. `key` names it, so it stays open when the page redraws.
 function section(key, className, summary, ...body) {
   const details = el("details", "", { class: className, "data-key": key });
@@ -33,16 +41,16 @@ function row({ key, name, note, ms, longest }, body) {
 function modelRow(key, { step, sent, text, asked, ms }, longest) {
   const decision = asked.length > 0 ? `Asked for ${asked.join(", ")}` : "Wrote the answer";
   const inside = [el("p", `${sent} messages of history sent.`, { class: "note" })];
-  if (text) inside.push(el("p", text, { class: "said" }));
+  if (text) inside.push(marked("p", text, { class: "said" }));
   const name = el("strong", `Model call ${step}`);
   return row({ key, name, note: el("span", decision, { class: "note" }), ms, longest }, inside);
 }
 
 function toolRow(key, { name, status, summary, input, output, ms }, longest) {
   const title = withChildren(el("strong", "Tool "), el("code", name));
-  const note = el("span", summary, { class: TOOL_TONE[status] ?? "note" });
-  const inside = [el("p", "Input", { class: "note" }), el("pre", input)];
-  if (output) inside.push(el("p", "Result", { class: "note" }), el("pre", output));
+  const note = marked("span", summary, { class: TOOL_TONE[status] ?? "note" });
+  const inside = [el("p", "Input", { class: "note" }), marked("pre", input)];
+  if (output) inside.push(el("p", "Result", { class: "note" }), marked("pre", output));
   return row({ key, name: title, note, ms, longest }, inside);
 }
 
@@ -67,7 +75,7 @@ function review({ run, number }) {
     [
       withChildren(
         el("span", "", { class: "what" }),
-        el("strong", titleOf(run)),
+        marked("strong", titleOf(run)),
         el("span", facts.join(" · "), { class: "note" }),
       ),
       el("span", formatMs(total), { class: "time" }),
@@ -75,7 +83,7 @@ function review({ run, number }) {
     withChildren(
       el("div", "", { class: "inside" }),
       el("p", text, { class: "note" }),
-      ...(run.error ? [el("p", run.error, { class: "low" })] : []),
+      ...(run.error ? [marked("p", run.error, { class: "low" })] : []),
       withChildren(el("ol", "", { class: "tree" }), ...calls),
     ),
   );

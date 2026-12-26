@@ -6,6 +6,7 @@ import logging
 
 from jsonschema import Draft202012Validator
 
+from .privacy import where
 from .tools.result import fail
 
 log = logging.getLogger("parakh")
@@ -52,6 +53,6 @@ class Registry:
 
         try:
             return tool.run(arguments)
-        except Exception:
-            log.exception("Tool %s failed", name)
+        except Exception as error:
+            log.error("Tool %s failed: %s", name, where(error))
             return fail(f"Tool {name} failed unexpectedly. Try again or take a different approach.")

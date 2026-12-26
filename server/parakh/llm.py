@@ -3,10 +3,11 @@ service that copies it, such as Grok, Gemini or Ollama. The key is sent only in 
 Authorization header and never put into an error message or a log."""
 
 import asyncio
-import json
 import logging
 
 import httpx
+
+from .privacy import describe
 
 log = logging.getLogger("parakh")
 
@@ -90,7 +91,7 @@ class OpenAiClient:
         self._calls += 1
         log.info("Model call %d: sending %d messages", self._calls, len(messages))
         if self._log_messages:
-            log.info("Request:\n%s", json.dumps(messages, indent=2))
+            log.info("Request:\n%s", describe(messages))
 
         body = {"model": self.model, **self.extra_body, "messages": messages, "tools": tools}
         response = await self._post(body)
@@ -126,7 +127,7 @@ class OpenAiClient:
             (data.get("usage") or {}).get("total_tokens", "not given"),
         )
         if self._log_messages:
-            log.info("Reply:\n%s", json.dumps(message, indent=2))
+            log.info("Reply:\n%s", describe([message], messages))
         return message
 
 

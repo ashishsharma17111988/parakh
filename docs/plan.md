@@ -139,6 +139,8 @@ Added: remembered answers. On an application form the user presses "Remember my 
 
 Status: "Your details" is built. The model drafts them (`POST /details`), the person checks and saves them. Form filling is built and tested on the fixture form, with a button that stays on the website (ADR 0015). Answers typed on the panel are saved and reused, with a Saved answers settings page. Pressing Save is the consent, so there is no tick list. Still to do: "Did you submit this application?".
 
+Keys and personal details are now kept out of the trace and the server window (ADR 0018).
+
 ## 8. Polish, docs, release
 
 Goal: ready for the Chrome Web Store.

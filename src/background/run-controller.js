@@ -2,15 +2,27 @@
 // the record in session storage lets a reopened popup show the steps so far.
 // The popup draws from that record, so this file never talks to the popup.
 
-import { RUN_KEY, TRACE_KEY, applyEvent, finishRun, newRun, withRun } from "../agent/run-view.js";
+import { RUN_KEY, TRACE_KEY, applyEvent, finishRun, newRun, traceCopy, withRun } from "../agent/run-view.js";
+import { createHider } from "../tools/privacy.js";
 
 const INTERRUPTED = "The browser stopped the review before it finished. Start it again.";
 const fail = (error) => ({ ok: false, error });
 
 // runReview({ page, onStep, signal }) runs the agent and resolves to its result.
 // onFinished(run) gets the final record of a review that was not cancelled.
+// loadHider() gives what takes this person's details out of the trace.
 // keepAlive() stops Chrome from idling the worker out and returns a stop function.
-export function createRunController({ store, checkReady, jobPage, runReview, clock, newId, keepAlive, onFinished }) {
+export function createRunController({
+  store,
+  checkReady,
+  jobPage,
+  runReview,
+  clock,
+  newId,
+  keepAlive,
+  onFinished,
+  loadHider = async () => createHider(),
+}) {
   let live = null; // { abort, run } while a review is starting or running
 
   // Late events from a cancelled review are dropped here.
@@ -20,16 +32,17 @@ export function createRunController({ store, checkReady, jobPage, runReview, clo
     return store.set(RUN_KEY, run);
   }
 
-  const keepForTrace = async (run) => store.set(TRACE_KEY, withRun((await store.get(TRACE_KEY)) ?? [], run));
+  const keepForTrace = async (run, hide) =>
+    store.set(TRACE_KEY, withRun((await store.get(TRACE_KEY)) ?? [], traceCopy(run, hide)));
 
   // Resolves to the final record, or null when the review was already over.
   async function finish(review, outcome) {
     if (live !== review) return null;
-    const run = finishRun(review.run, outcome);
+    const run = finishRun(review.run, outcome, review.hide);
     const written = publish(review, run);
     live = null;
     await written;
-    await keepForTrace(run);
+    await keepForTrace(run, review.hide);
     return run;
   }
 
@@ -39,7 +52,7 @@ export function createRunController({ store, checkReady, jobPage, runReview, clo
       const result = await runReview({
         page,
         signal: review.abort.signal,
-        onStep: (event) => void publish(review, applyEvent(review.run, event)),
+        onStep: (event) => void publish(review, applyEvent(review.run, event, review.hide)),
       });
       const run = await finish(review, result);
       // The rating is already shown, so a failure here must not replace it.
@@ -64,6 +77,7 @@ export function createRunController({ store, checkReady, jobPage, runReview, clo
           live = null;
           return page;
         }
+        review.hide = await loadHider();
         await publish(review, newRun({ id: newId(), startedAt: clock.now().toISOString() }));
         execute(review, page);
         return { ok: true };
@@ -96,7 +110,7 @@ export function createRunController({ store, checkReady, jobPage, runReview, clo
       if (run?.status !== "running" || live) return run;
       const stopped = finishRun(run, { status: "error", error: INTERRUPTED });
       await store.set(RUN_KEY, stopped);
-      await keepForTrace(stopped);
+      await keepForTrace(stopped, await loadHider());
       return stopped;
     },
   };

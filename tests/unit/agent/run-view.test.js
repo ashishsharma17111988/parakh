@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { applyEvent, finishRun, newRun } from "../../../src/agent/run-view.js";
 
 const fresh = () => newRun({ id: "r1", startedAt: "2026-06-01T00:00:00Z" });
-const play = (events) => events.reduce(applyEvent, fresh());
+const play = (events) => events.reduce((run, event) => applyEvent(run, event), fresh());
 const call = (id, name, args = "{}") => ({ type: "tool_call", step: 1, id, name, arguments: args });
 const result = (id, name, value) => ({ type: "tool_result", step: 1, id, name, result: value });
 const ok = (data) => ({ ok: true, data });
@@ -30,10 +30,10 @@ test("a tool step runs, then shows its result", () => {
   assert.equal(running.steps[0].status, "running", "the earlier record is not changed");
 });
 
-test("page and resume text never enter the record", () => {
+test("resume text never enters the record, and the job text is shown", () => {
   const run = play([
     call("a", "get_job_page"),
-    result("a", "get_job_page", ok({ title: "Job", url: "", truncated: false, untrustedPageText: "SECRET PAGE" })),
+    result("a", "get_job_page", ok({ title: "Job", url: "", truncated: false, untrustedPageText: "We need SQL." })),
     call("b", "get_my_profile"),
     result(
       "b",
@@ -42,7 +42,9 @@ test("page and resume text never enter the record", () => {
     ),
   ]);
   assert.doesNotMatch(JSON.stringify(run), /SECRET/);
-  assert.match(run.steps[0].output, /11 characters, not shown/);
+  assert.match(run.steps[0].output, /We need SQL\./);
+  assert.match(run.steps[1].output, /hidden: 13 characters/);
+  assert.match(run.steps[1].output, /"preferences": "\[hidden\]"/);
   assert.equal(run.steps[1].summary, "Read your profile: 1 saved skill, 13 characters of resume");
 });
 

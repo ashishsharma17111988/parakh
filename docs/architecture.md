@@ -42,7 +42,7 @@ The whole history goes to the model on every call, so each step sees what the ea
 | `savedAnswers` | answers typed on a form and saved | local only, encrypted |
 | `skillNotes` | what the person wrote about a skill | local only, encrypted |
 | `modelChoice` | service, model and key chosen in settings | local only, encrypted |
-| `run`, `trace` (session storage) | latest review and the last 10 finished ones, without page or resume text | memory only, cleared on browser close and on reset |
+| `run`, `trace` (session storage) | latest review and the last 10 finished ones, with the job text but without resume text or personal details (ADR 0018) | memory only, cleared on browser close and on reset |
 | `skillsSource` | fingerprint of the text skills were last read from | local only |
 | `fillTabs`, `fillAnswers` (session storage) | tabs with the Fill button, and drafts the model already wrote | memory only |
 
@@ -75,7 +75,7 @@ No content scripts that run in the background. No broad host permissions unless 
 ## The review, from click to card
 
 - `src/background/run-controller.js` owns the current review: one at a time, start, cancel, and the record in session storage. It checks that a profile exists (`ready-check.js`), then reads the page at once, so the review is about the page the user clicked on even if they switch tabs. On the server, `get_job_page` hands that text to the model.
-- `src/agent/run-view.js` turns the server's events into the record the popup draws. Page, resume and LinkedIn text are replaced by their length. The score, skills and requirements in the card come from tool results. The model's own text is left off the card and kept in the trace (ADR 0004).
+- `src/agent/run-view.js` turns the server's events into the record the popup draws. Resume and LinkedIn text are replaced by their length, and personal details and keys are hidden (ADR 0018). The job text is kept for the trace. The score, skills and requirements in the card come from tool results. The model's own text is left off the card and kept in the trace (ADR 0004).
 - The popup shows the rating only (`src/popup/review-view.js` draws the card, `popup.js` handles the buttons). The steps are for tracing, so they live on their own page, `src/trace/`, linked at the bottom of settings. It reads the same record and updates while a review runs. It also lists the last 10 finished reviews, each tool call under the model call that asked for it, with the time the server measured for every call. The worker keeps that list in session storage, so it is gone when the browser closes and erased on reset.
 - `src/ui/dom.js` is the shared way to build elements from text.
 - The popup reads the open page. Only when that fails does it show a box for pasting the job text, which then takes the place of the page.

@@ -33,7 +33,7 @@ python -m parakh.debug --fake --pdb
 
 `--fake` replays scripted replies about a sample job: free, no key. Leave it out to call OpenAI. `--pdb` stops before every model call. At the `(Pdb)` prompt, `p messages` shows what is about to be sent, `n` steps, `s` goes into the call and `c` continues. `--job`, `--resume` and `--skills` use your own text.
 
-To stop somewhere else, write `breakpoint()` on any line, for example in `parakh/agent.py`. In the running server, set `PARAKH_LOG_LLM=1` in `.env` to print each request and reply. Both include your resume, so think before sharing the output. The key is never printed.
+To stop somewhere else, write `breakpoint()` on any line, for example in `parakh/agent.py`. In the running server, set `PARAKH_LOG_LLM=1` in `.env` to print what each request and reply holds: the job, tool names and sizes. With `--resume` this command prints the same short form, while `p messages` at the `(Pdb)` prompt still shows everything. The key is never printed.
 
 ## The API
 

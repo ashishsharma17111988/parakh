@@ -13,6 +13,8 @@ import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
 import { createProtectedStorage } from "../vault/compose.js";
+import { readDetails } from "../tools/details.js";
+import { createHider } from "../tools/privacy.js";
 import { readProfile } from "../tools/profile.js";
 import { saveReview } from "../tools/saved-reviews.js";
 import { createAppliedCheck } from "./applied-check.js";
@@ -56,6 +58,7 @@ const runs = createRunController({
   clock,
   newId,
   keepAlive,
+  loadHider: async () => createHider({ details: await readDetails(storage), profile: await readProfile(storage) }),
   onFinished: async (run) => {
     await saveReview(storage, run, await readProfile(storage));
     await trackRun({ storage, clock }, run);

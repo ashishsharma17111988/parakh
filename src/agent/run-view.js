@@ -1,6 +1,9 @@
 // Turns the agent's events into the small record the popup draws. Pure: each
-// function returns a new record. Page text and resume text are left out, since
-// the record outlives the run and the popup does not need them.
+// function returns a new record. The record outlives the run, so resume and
+// LinkedIn text, preferences, personal details and keys are left out of what is
+// kept for the trace (ADR 0018). The job itself is shown.
+
+import { cleanLink, createHider } from "../tools/privacy.js";
 
 export const RUN_KEY = "run";
 export const TRACE_KEY = "trace"; // the finished reviews the trace page lists
@@ -13,17 +16,29 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 const countOf = (list, status) => list.filter((item) => item.status === status).length;
 
 // Fields that hold whole documents are shown as a length only.
-const PRIVATE_FIELDS = new Set(["untrustedPageText", "resumeText", "linkedinText"]);
-const hidePrivate = (key, value) =>
-  PRIVATE_FIELDS.has(key) && typeof value === "string" ? `[${value.length} characters, not shown]` : value;
-const detailOf = (value) => clip(JSON.stringify(value, hidePrivate, 2) ?? "", MAX_DETAIL);
+const DOCUMENTS = new Set(["resumeText", "linkedinText"]);
 
-function readableArguments(raw) {
-  if (typeof raw !== "string") return detailOf(raw ?? {});
+function hideField(key, value, hide) {
+  if (DOCUMENTS.has(key) && typeof value === "string" && value) return `[hidden: ${value.length} characters]`;
+  if (key === "preferences") return "[hidden]";
+  // Past job titles, and dealbreaker sentences that quote the person's preferences.
+  if (key === "roles" && Array.isArray(value))
+    return value.map((role) => (role?.title ? { ...role, title: "[hidden]" } : role));
+  if (key === "results" && Array.isArray(value))
+    return value.map((item) => (item?.detail ? { ...item, detail: "[hidden]" } : item));
+  if (key === "url" && typeof value === "string" && value) return cleanLink(value);
+  return typeof value === "string" ? hide.job(value) : value;
+}
+
+const detailOf = (value, hide, max = MAX_DETAIL) =>
+  clip(JSON.stringify(value, (key, item) => hideField(key, item, hide), 2) ?? "", max);
+
+function readableArguments(raw, hide) {
+  if (typeof raw !== "string") return detailOf(raw ?? {}, hide);
   try {
-    return detailOf(JSON.parse(raw));
+    return detailOf(JSON.parse(raw), hide);
   } catch {
-    return clip(raw, MAX_DETAIL);
+    return clip(hide.words(raw), MAX_DETAIL);
   }
 }
 
@@ -38,7 +53,8 @@ const SUMMARIES = {
     `${countOf(results, "pass")} met, ${countOf(results, "fail")} not met, ${results.length - countOf(results, "pass") - countOf(results, "fail")} not checked`,
 };
 
-const summaryOf = (name, result) => (result.ok ? (SUMMARIES[name]?.(result.data) ?? "Done") : result.error);
+const summaryOf = (name, result, hide) =>
+  result.ok ? hide.job(SUMMARIES[name]?.(result.data) ?? "Done") : hide.words(result.error);
 
 // What the rating card shows comes from tool results only, never from the
 // model's text (ADR 0004). A later call replaces an earlier one.
@@ -55,11 +71,23 @@ export function newRun({ id, startedAt }) {
   return { id, startedAt, status: "running", steps: [], card: {}, error: null };
 }
 
-export function finishRun(run, { status, error = null }) {
+export function finishRun(run, { status, error = null }, hide = createHider()) {
   const steps = run.steps.map((step) =>
     step.status === "running" ? { ...step, status: "stopped", summary: "Stopped" } : step,
   );
-  return { ...run, status, error, steps };
+  return { ...run, status, error: error && hide.words(error), steps };
+}
+
+// The copy of a record that the trace page lists: only what it draws, with the
+// job's title and address cleaned. The popup's own record is left as it is.
+export function traceCopy(run, hide = createHider()) {
+  const { job, posting, match } = run.card;
+  const card = {
+    ...(job && { job: { title: hide.job(job.title ?? ""), url: job.url && cleanLink(job.url) } }),
+    ...(posting && { posting: { title: hide.job(posting.title ?? ""), company: hide.job(posting.company ?? "") } }),
+    ...(match && { match: { score: match.score } }),
+  };
+  return { ...run, card };
 }
 
 // Newest first. Session storage holds them, so they go when the browser closes.
@@ -67,7 +95,8 @@ export const withRun = (history, run) => [run, ...history.filter((old) => old.id
 
 const timed = ({ ms }) => (ms === undefined ? {} : { ms });
 
-export function applyEvent(run, event) {
+export function applyEvent(run, event, given) {
+  const hide = given?.words ? given : createHider();
   switch (event.type) {
     case "model": {
       const asked = (event.message.tool_calls ?? []).map((call) => call?.function?.name ?? "unknown");
@@ -75,7 +104,7 @@ export function applyEvent(run, event) {
         kind: "model",
         step: event.step,
         sent: event.sent,
-        text: clip(event.message.content ?? "", MAX_TEXT),
+        text: clip(hide.words(event.message.content ?? ""), MAX_TEXT),
         asked,
         ...timed(event),
       };
@@ -88,7 +117,7 @@ export function applyEvent(run, event) {
         name: String(event.name),
         status: "running",
         summary: "Running",
-        input: readableArguments(event.arguments),
+        input: readableArguments(event.arguments, hide),
         output: "",
       };
       return { ...run, steps: [...run.steps, step] };
@@ -97,8 +126,9 @@ export function applyEvent(run, event) {
       const { result } = event;
       const done = {
         status: result.ok ? "ok" : "error",
-        summary: summaryOf(event.name, result),
-        output: detailOf(result),
+        summary: summaryOf(event.name, result, hide),
+        // The job text is what people open the trace to read, so it gets more room.
+        output: detailOf(result, hide, event.name === "get_job_page" ? MAX_TEXT : MAX_DETAIL),
         ...timed(event),
       };
       const index = run.steps.findLastIndex((step) => step.kind === "tool" && step.id === event.id);
