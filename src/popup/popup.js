@@ -60,8 +60,6 @@ function markClosed(closed) {
   $("closed-mark").dataset.closed = closed ? "yes" : "";
   $("closed-mark").textContent = closed ? "Marked closed. Undo" : "Job closed";
   if (closed) $("job-actions").hidden = $("apply-note").hidden = true;
-  // The notice above already has an Undo.
-  if (closed && !$("closed-notice").hidden) $("closed-mark").hidden = true;
 }
 
 function showActions(run) {
@@ -333,15 +331,13 @@ function sayClosed({ id, title, company, closedAt, closedSeen }) {
     `${name} no longer accepts applications.${closedAt ? ` ${how} on ${shortDate(closedAt)}.` : ""}`;
   $("closed-reopen").dataset.job = id;
   $("closed-notice").hidden = false;
+  $("review").classList.add("job-closed"); // nothing else to do with this job
 }
 
 async function checkApplied() {
   const job = (await send({ action: "form", step: "applied_here" })).data?.job;
   if (job?.status === "applied") sayApplied(job);
-  else if (job) {
-    sayClosed(job);
-    if (!$("job-actions").hidden) markClosed(true);
-  }
+  else if (job) sayClosed(job);
 }
 
 $("closed-reopen").addEventListener("click", async (event) => {
@@ -366,6 +362,7 @@ $("closed-mark").addEventListener("click", async () => {
   const closed = reply.data.saved.status === "closed";
   $("job-actions").hidden = closed;
   markClosed(closed);
+  if (closed) await checkApplied();
 });
 
 $("linkedin-save").addEventListener("click", async () => {
