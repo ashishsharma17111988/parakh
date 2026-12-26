@@ -1,6 +1,8 @@
 // The saved profile: resume text, skills and job preferences. It is written by
 // the settings page and sent to the server with each review.
 
+import { skillNames } from "./skill-names.js";
+
 export const PROFILE_KEY = "profile";
 export const MAX_RESUME_CHARS = 20000;
 export const MAX_LINKEDIN_CHARS = 20000;
@@ -51,7 +53,7 @@ export async function addSkills(storage, names) {
   await storage.update(PROFILE_KEY, (current) => {
     const skills = clean(current?.skills);
     const known = new Set(skills.map((own) => own.toLowerCase()));
-    for (const name of clean(names)) {
+    for (const name of clean(names).flatMap(skillNames)) {
       if (!known.has(name.toLowerCase())) skills.push(name);
       known.add(name.toLowerCase());
     }
