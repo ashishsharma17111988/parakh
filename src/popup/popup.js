@@ -8,10 +8,10 @@ import { cleanUrl } from "../tools/applications.js";
 import { readProfile } from "../tools/profile.js";
 import { showsSkill } from "../tools/quick-check.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
-import { el } from "../ui/dom.js";
+import { el, withChildren } from "../ui/dom.js";
+import { createFollowView } from "../ui/follow-view.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
-import { createFollowCard } from "./follow-card.js";
 import { renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
 
@@ -181,6 +181,7 @@ async function showGate() {
   gate.hidden = status === "unlocked";
   $("review").hidden = status !== "unlocked";
   showMenu($("app-bar"), status === "unlocked");
+  $("follow-mini").hidden = status !== "unlocked";
   if (status === "none") renderNoPassphrase(gate);
   if (status === "locked") {
     const host = el("div");
@@ -378,13 +379,20 @@ async function start() {
   await checkApplied();
 }
 
+// A small switch in the header, beside the menu.
+function addFollowSwitch() {
+  const title = "Comes along when Apply opens the company's site. Your browser asks to allow all websites.";
+  const box = el("input", "", {
+    id: "follow",
+    type: "checkbox",
+    role: "switch",
+    "aria-label": "Follow me to company sites",
+  });
+  const label = withChildren(el("label", "", { id: "follow-mini", title, hidden: "" }), box, el("span", "Follow"));
+  $("app-bar").querySelector("nav").before(label);
+}
+
 renderBrandBar($("app-bar"), { popup: true });
-createFollowCard({
-  card: $("follow-card"),
-  text: $("follow-text"),
-  action: $("follow-action"),
-  dismiss: $("follow-dismiss"),
-  permissions: chrome.permissions,
-  store: chrome.storage.local,
-});
+addFollowSwitch();
+createFollowView();
 start();

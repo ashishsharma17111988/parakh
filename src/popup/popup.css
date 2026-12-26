@@ -8,6 +8,29 @@ body {
 nav {
   gap: 0.8rem;
 }
+#follow-mini {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.65rem;
+  cursor: pointer;
+}
+#follow-mini input {
+  width: 1.75rem;
+  height: 1rem;
+}
+#follow-mini input::after {
+  width: 0.75rem;
+  height: 0.75rem;
+  top: 0.125rem;
+  left: 0.125rem;
+}
+#follow-mini input:checked::after {
+  translate: 0.75rem;
+}
 main {
   padding: 0 1rem 1rem;
 }
@@ -224,34 +247,6 @@ summary {
 }
 .pair button {
   flex: 1;
-}
-/* The text and the cross on one line, the button under them. */
-.follow-card {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem 1rem;
-  background: var(--brand-soft);
-}
-.follow-card p {
-  grid-area: 1 / 1;
-  margin: 0;
-  font-weight: 600;
-}
-.follow-card #follow-action {
-  grid-area: 2 / 1 / 3 / -1;
-}
-.follow-card .dismiss {
-  grid-area: 1 / 2;
-  min-height: 0;
-  padding: 0 0.2rem;
-  line-height: 1;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--muted);
-  font-size: 1.3rem;
 }
 #finished-list {
   margin: 0;

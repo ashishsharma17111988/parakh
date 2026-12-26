@@ -98,7 +98,7 @@ Preferred locations: picked from a built-in list of cities with their state and 
 
 Applied check: a page that says the application was received marks the job applied, with Undo. When Parakh cannot tell, the popup and the tracker ask whether you finished.
 
-Company sites: once allowed from the one-time card at the top of the popup or the switch on the Settings home page, Parakh follows a reviewed job to the company's website and offers to fill the form (ADR 0017). The popup says when you already applied to the job on screen, and a rated job can be marked as already applied. A watched or followed page that says the job takes no more applications marks it Closed, with Undo, by matching common wordings, with no model call. The page is read again for a few seconds, since many career sites fill it in after loading. A rated job can also be marked closed by hand.
+Company sites: with a switch that is off at first, at the top of the popup and on the Settings home page, Parakh follows a reviewed job to the company's website and offers to fill the form (ADR 0017). The popup says when you already applied to the job on screen, and a rated job can be marked as already applied. A watched or followed page that says the job takes no more applications marks it Closed, with Undo, by matching common wordings, with no model call. The page is read again for a few seconds, since many career sites fill it in after loading. A rated job can also be marked closed by hand.
 
 ## Python server
 
