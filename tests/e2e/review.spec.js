@@ -361,7 +361,12 @@ test("a rated page shows again with no model call, and + adds a missing skill", 
   const added = popup.getByRole("listitem").filter({ hasText: /✓ typescript/i });
   // The first + asks. Cancel adds nothing.
   await press(/Add typescript to my skills/i);
-  await expect(popup.getByText("Add typescript to your skills?")).toBeVisible();
+  // A pop-up, so it is seen wherever the card is scrolled to.
+  const confirm = popup.getByRole("dialog", { name: "Add typescript to your skills?" });
+  await expect(confirm).toBeInViewport();
+  await popup.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await press(/Add typescript to my skills/i);
   await press("Cancel");
   await expect(added).toHaveCount(0);
   await press(/Add typescript to my skills/i);

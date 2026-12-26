@@ -43,6 +43,7 @@ The whole history goes to the model on every call, so each step sees what the ea
 | `skillNotes` | what the person wrote about a skill | local only, encrypted |
 | `modelChoice` | service, model and key chosen in settings | local only, encrypted |
 | `run`, `trace` (session storage) | latest review and the last 10 finished ones, without page or resume text | memory only, cleared on browser close and on reset |
+| `skillsSource` | fingerprint of the text skills were last read from | local only |
 | `fillTabs`, `fillAnswers` (session storage) | tabs with the Fill button, and drafts the model already wrote | memory only |
 
 Personal data is stored encrypted by the vault (see below). The README says what that does and does not protect.
@@ -80,7 +81,7 @@ No content scripts that run in the background. No broad host permissions.
 
 ## Saved reviews and skills
 
-The last rating of each job page is kept (`tools/saved-reviews.js`), so reopening the page costs no model call, and Review again asks for a fresh one. A missing skill can be added to the profile with +, and one that is not in the resume or LinkedIn text removed with ×. Saving a changed resume or LinkedIn profile picks out the skills it names (`POST /skills`, ADR 0016).
+The last rating of each job page is kept (`tools/saved-reviews.js`), so reopening the page costs no model call, and Review again asks for a fresh one. A missing skill can be added to the profile with +, and one that is not in the resume or LinkedIn text removed with ×. A changed resume or LinkedIn text is read for the skills it names (`POST /skills`, ADR 0016), at once when settings is open and otherwise the next time it opens. `tools/skills-source.js` remembers a fingerprint of the text already read, so each change costs one request, and Find again asks again. The model is not shown the saved skills, and finding only ever adds. The first + on a job card asks in a pop-up dialog.
 
 ## Your details
 

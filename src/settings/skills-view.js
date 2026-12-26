@@ -4,7 +4,7 @@
 
 import { modelField } from "../tools/model-choice.js";
 import { addSkills, experienceText, readProfile, removeSkill } from "../tools/profile.js";
-import { el, withChildren } from "../ui/dom.js";
+import { dots, el, withChildren } from "../ui/dom.js";
 import { splitList } from "./profile-form.js";
 
 export function createSkillsView({ storage, server, guard }) {
@@ -33,8 +33,10 @@ export function createSkillsView({ storage, server, guard }) {
   async function find() {
     const profile = await readProfile(storage);
     if (!experienceText(profile)) return say("Save your resume or LinkedIn profile first.");
-    $("skills-find").disabled = true;
-    say("Finding skills with AI. A local model can take a minute.");
+    const button = $("skills-find");
+    button.disabled = true;
+    button.replaceChildren("Finding", dots());
+    $("skills-status").replaceChildren("Finding skills with AI. A local model can take a minute", dots());
     try {
       const { skills = [] } = await server.findSkills({ profile, ...(await modelField(storage)) });
       const before = (await readProfile(storage))?.skills.length ?? 0;
@@ -44,7 +46,8 @@ export function createSkillsView({ storage, server, guard }) {
     } catch (error) {
       say(error.message);
     } finally {
-      $("skills-find").disabled = false;
+      button.disabled = false;
+      button.textContent = "Find again";
     }
   }
 

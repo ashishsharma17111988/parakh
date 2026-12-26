@@ -11,7 +11,7 @@ from .tools.profile import normalize_profile
 from .tools.result import fail, ok
 from .tools.text import contains_term, text_norm
 
-MAX_SKILLS = 60
+MAX_SKILLS = 100
 MAX_SKILL_CHARS = 60
 
 SYSTEM_PROMPT = "\n".join(
@@ -32,9 +32,12 @@ def _tools(profile, found):
     source = text_norm(f"{profile['resumeText']}\n{profile['linkedinText']}")
 
     def save_skills(arguments):
+        # Too long or too many is trimmed here. Refusing the whole list would lose a long resume's skills.
         offered = [skill.strip() for skill in arguments["skills"]]
         for skill in offered:
-            if contains_term(source, text_norm(skill)):
+            if len(found) == MAX_SKILLS:
+                break
+            if len(skill) <= MAX_SKILL_CHARS and contains_term(source, text_norm(skill)):
                 found.setdefault(skill.lower(), skill)
         if not found:
             return fail("None of those are written in the profile. Copy each skill exactly as the text writes it.")
@@ -44,19 +47,24 @@ def _tools(profile, found):
         "type": "object",
         "required": ["skills"],
         "additionalProperties": False,
-        "properties": {
-            "skills": {
-                "type": "array",
-                "minItems": 1,
-                "maxItems": MAX_SKILLS,
-                "items": {"type": "string", "minLength": 1, "maxLength": MAX_SKILL_CHARS},
-            }
-        },
+        "properties": {"skills": {"type": "array", "minItems": 1, "items": {"type": "string"}}},
     }
+    # Without the saved skills, or the model may say they are all listed and save nothing.
     return [
-        Tool(*get_my_profile_tool(profile)),
+        Tool(*get_my_profile_tool({**profile, "skills": []})),
         Tool("save_skills", "Save the skills the profile names, all in one call.", schema, save_skills),
     ]
+
+
+def _why_nothing(events):
+    if any(event.get("name") == "save_skills" for event in events):
+        return (
+            "The skills the model named could not be found in your resume or LinkedIn text. Your skills are unchanged."
+        )
+    return (
+        "The model did not return a list of skills, so yours are unchanged. Try Find again. "
+        "If it keeps happening, choose a model that supports tool calling."
+    )
 
 
 async def find_skills(*, profile, llm):
@@ -64,16 +72,15 @@ async def find_skills(*, profile, llm):
     if profile is None or not (profile["resumeText"] or profile["linkedinText"]):
         raise SkillsError("Save your resume first.")
     found: dict[str, str] = {}
+    events: list[dict] = []
     result = await run_agent(
         llm=llm,
+        on_step=events.append,
         registry=Registry(_tools(profile, found)),
         system=SYSTEM_PROMPT,
         user_request="List the skills in my profile.",
         finished=lambda: bool(found),
     )
     if not found:
-        raise SkillsError(
-            result.get("error")
-            or "The model did not find any skills. Use a model that supports tool calling, then try again."
-        )
+        raise SkillsError(result.get("error") or _why_nothing(events))
     return {"skills": list(found.values())}

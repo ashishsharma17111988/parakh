@@ -194,6 +194,49 @@ test("the vault encrypts what is saved, locks, rejects a wrong passphrase and re
   await page.close();
 });
 
+test("Find again shows it is working, and a LinkedIn profile saved while settings was closed is read", async () => {
+  const asked = [];
+  let answer;
+  await context.route("http://127.0.0.1:8000/skills", async (route) => {
+    asked.push(route.request().postDataJSON().profile);
+    await new Promise((resolve) => (answer = resolve));
+    await route.fulfill({ json: { skills: [] } });
+  });
+  // Saves to the profile the way the popup does, from whichever extension page is given.
+  const save = (on, fields) =>
+    on.evaluate(async (next) => {
+      const { createProtectedStorage } = await import("../vault/compose.js");
+      const { storage } = createProtectedStorage(chrome);
+      await storage.update("profile", (current) => ({ ...current, ...next }));
+    }, fields);
+  const page = await openSettings("preferences");
+  const find = page.getByRole("button", { name: "Find again" });
+  const busy = page.getByRole("button", { name: /Finding/ });
+  await save(page, { resumeText: "Ran Kafka at Initech." });
+  await expect.poll(() => asked.length).toBe(1);
+  answer();
+  await find.click();
+  await expect(busy).toBeDisabled();
+  await expect(busy.locator(".dots")).toBeAttached();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/finding.png` });
+  await expect.poll(() => asked.length).toBe(2);
+  answer();
+  await expect(find).toBeEnabled();
+  await page.close();
+
+  // "Use this page as my LinkedIn profile" in the popup, with no settings tab open.
+  const popup = await context.newPage();
+  await popup.goto(settingsUrl.replace("settings/settings.html", "popup/popup.html"));
+  await save(popup, { linkedinText: "Led Kafka teams at Globex." });
+  await popup.close();
+  const again = await openSettings("preferences");
+  await expect.poll(() => asked.length).toBe(3);
+  expect(asked.at(-1).linkedinText).toBe("Led Kafka teams at Globex.");
+  answer();
+  await context.unroute("http://127.0.0.1:8000/skills");
+  await again.close();
+});
+
 test("saving a changed resume asks the model for its skills, and chips can be removed", async () => {
   const asked = [];
   await context.route("http://127.0.0.1:8000/skills", async (route) => {

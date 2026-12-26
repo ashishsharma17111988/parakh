@@ -25,19 +25,24 @@ export function skillTag({ skill, label = skill, missing = false, inferred = fal
   return tag(label, inferred ? "fair" : "low", add);
 }
 
-// Asked once, the first time + is pressed.
-function confirmPanel(skill, actions) {
+// Asked once, the first time + is pressed. A pop-up, because the tags can be
+// long enough to push anything below them out of sight.
+function confirmDialog(skill, actions) {
   const add = el("button", "Add", { class: "primary", type: "button" });
   add.addEventListener("click", actions.confirm);
   const cancel = el("button", "Cancel", { type: "button" });
   cancel.addEventListener("click", actions.cancel);
-  return withChildren(
-    el("div", "", { class: "why" }),
-    el("p", `Add ${skill} to your skills?`, { class: "job" }),
+  const dialog = withChildren(
+    el("dialog", "", { class: "confirm", "aria-labelledby": "confirm-h" }),
+    el("p", `Add ${skill} to your skills?`, { class: "job", id: "confirm-h" }),
     el("p", "It is saved to your skills in Parakh and counts from your next review. Only add skills you have."),
     withChildren(el("div", "", { class: "why-buttons" }), add, cancel),
     el("p", "You will see this once. Next time + adds it straight away.", { class: "note" }),
   );
+  dialog.addEventListener("cancel", actions.cancel); // Esc
+  // It can only open once the card has been put on the page.
+  Promise.resolve().then(() => dialog.isConnected && dialog.showModal());
+  return dialog;
 }
 
 function whyPanel(inferred, actions) {
@@ -70,7 +75,7 @@ export function skillSection(title, tags, inferred, actions) {
     withChildren(el("h3", title, { class: "group" }), info),
     withChildren(el("ul", "", { class: "tags" }), ...tags),
   ];
-  if (actions.pending()) parts.push(confirmPanel(actions.pending(), actions));
+  if (actions.pending()) parts.push(confirmDialog(actions.pending(), actions));
   else if (actions.whyOpen()) parts.push(whyPanel(inferred, actions));
   return parts;
 }

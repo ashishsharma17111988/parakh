@@ -12,3 +12,7 @@ export function withChildren(node, ...children) {
   node.append(...children);
   return node;
 }
+
+// Three dots that fade in turn, to show that something is still working.
+export const dots = () =>
+  withChildren(el("span", "", { class: "dots", "aria-hidden": "true" }), el("i", "."), el("i", "."), el("i", "."));
