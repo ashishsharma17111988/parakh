@@ -56,6 +56,7 @@ export async function rememberAnswers(storage, entries, url) {
   );
   const kept = (await readSaved(storage)).filter((old) => !added.some((entry) => sameEntry(old, entry)));
   await writeSaved(storage, [...kept, ...added]);
+  return added.length;
 }
 
 // { question: value } for the form at url. One saved for that page wins.

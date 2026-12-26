@@ -220,12 +220,12 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
           .filter((entry) => entry.id && answerable(entry));
         if (entries.length === 0) return fail("The page has changed. Press Fill this page again.");
         const { url = "" } = await chromeApi.tabs.get(target);
-        await rememberAnswers(storage, entries, url);
+        const saved = await rememberAnswers(storage, entries, url);
         const { filled } = await typeIn(
           target,
           entries.map(({ id, value }) => ({ id, value })),
         );
-        return { ok: true, filled };
+        return { ok: true, filled, saved };
       });
     },
 

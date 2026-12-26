@@ -104,7 +104,9 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await panel.getByLabel(/Do you need visa sponsorship/).selectOption("No");
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/answers.png` });
   await panel.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(panel).toContainText("Saved for next time.");
+  await expect(panel.getByRole("status").filter({ hasText: "answers saved" })).toContainText(
+    "4 answers saved. 3 questions still open.",
+  );
   await expect(site.locator('textarea[name="why"]')).toHaveValue("I built these services at Globex.");
   await expect(site.locator('input[name="salary"]')).toHaveValue("24 LPA");
   await expect(site.locator('input[value="n"]')).toBeChecked();

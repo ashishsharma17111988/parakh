@@ -239,6 +239,7 @@ test("Save fills the page, and the next form gets the answer without asking", as
     { id: "p9", label: "Card number", value: "4111" },
   ]);
   assert.equal(reply.ok, true);
+  assert.equal(reply.saved, 1); // a card number is never kept
   await (
     await fillForm.start()
   ).done;
