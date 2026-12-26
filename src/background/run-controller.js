@@ -4,7 +4,7 @@
 
 import { RUN_KEY, TRACE_KEY, applyEvent, finishRun, newRun, withRun } from "../agent/run-view.js";
 
-const INTERRUPTED = "Chrome stopped the review before it finished. Start it again.";
+const INTERRUPTED = "The browser stopped the review before it finished. Start it again.";
 const fail = (error) => ({ ok: false, error });
 
 // runReview({ page, onStep, signal }) runs the agent and resolves to its result.
