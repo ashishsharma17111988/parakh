@@ -21,10 +21,22 @@ export function readFormFields() {
     for (const inner of copy?.querySelectorAll("select, textarea") ?? []) inner.remove();
     return copy?.textContent;
   };
+  // Some sites put the question's label beside the box without linking them.
+  // The box's own block is searched, and no further than one holding other boxes.
+  const nearLabel = (element) => {
+    let box = element.parentElement;
+    for (let up = 0; box && up < 4; up++, box = box.parentElement) {
+      if (box.querySelectorAll("input:not([type='hidden']), textarea, select").length > 1) return "";
+      const label = box.querySelector("label, legend");
+      if (label && !label.control) return clean(labelText(label));
+    }
+    return "";
+  };
   const ownLabel = (element) =>
     clean(labelText(element.labels?.[0])) ||
     clean(element.getAttribute("aria-label")) ||
     clean(byIds(element.getAttribute("aria-labelledby"))) ||
+    nearLabel(element) ||
     clean(element.placeholder) ||
     clean(element.name);
   const groupLabel = (radio) =>

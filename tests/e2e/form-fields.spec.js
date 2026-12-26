@@ -112,3 +112,12 @@ test("tells a closed job from a page that only talks about closing", async ({ pa
   expect(await says("<p>This role is open until filled.</p>")).toBe(false);
   expect(await says("<p>No longer accepting applications</p><input><input><input>")).toBe(false);
 });
+
+test("a box is named by the label beside it, not by its placeholder", async ({ page }) => {
+  await page.setContent(`<form>
+    <div><label>Location<span>*</span></label><div><div><input placeholder="Start typing..."></div></div></div>
+    <div><input placeholder="Type here..."></div>
+  </form>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => field.label)).toEqual(["Location*", "Type here..."]);
+});
