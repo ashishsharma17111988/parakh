@@ -9,7 +9,16 @@ import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
 import { PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { readSaved, SAVED_ANSWERS_KEY, writeSaved } from "../tools/answer-bank.js";
-import { DETAILS_KEY, mergeDraft, normalizeDetails, readDetails, saveDetails } from "../tools/details.js";
+import {
+  DETAILS_KEY,
+  DRAFT_KEY,
+  mergeDraft,
+  normalizeDetails,
+  readDetails,
+  readDraft,
+  saveDetails,
+  saveDraft,
+} from "../tools/details.js";
 import { parseCallLimit, readCallLimit, saveCallLimit } from "../tools/call-limit.js";
 import { modelField } from "../tools/model-choice.js";
 import { MODEL_KEY, SERVICES, formToChoice, readModelChoice, saveModelChoice } from "../tools/model-choice.js";
@@ -18,12 +27,12 @@ import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
 import { readDetailsForm, renderDetails } from "./details-view.js";
 import { readAnswersForm, renderAnswers } from "./answers-view.js";
-import { GUIDE_HIDDEN_KEY, guideSteps } from "./guide.js";
+import { GUIDE_HIDDEN_KEY, guideSteps, sourceName } from "./guide.js";
 import { renderGuide } from "./guide-view.js";
 import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 import { createSkillsView } from "./skills-view.js";
-import { createSkillsSource } from "../tools/skills-source.js";
+import { createSkillsSource, DETAILS_SOURCE_KEY } from "../tools/skills-source.js";
 import { createLocationsView } from "./locations-view.js";
 import { createFollowView } from "../ui/follow-view.js";
 import { summaries } from "./summaries.js";
@@ -72,6 +81,7 @@ const guard =
 
 const skillsView = createSkillsView({ storage, server, guard });
 const skillsSource = createSkillsSource(storage);
+const detailsSource = createSkillsSource(storage, DETAILS_SOURCE_KEY);
 const locationsView = createLocationsView();
 createFollowView();
 
@@ -145,7 +155,7 @@ async function loadSummaries() {
   const lines = summaries({ ...saved, notes: await listSkillNotes(storage) });
   for (const [page, line] of Object.entries(lines)) say(`sum-${page}`, line);
 
-  const guide = guideSteps({ ...saved, reviewed: (await listApplications(storage)).length > 0 });
+  const guide = guideSteps({ ...saved, gathering, reviewed: (await listApplications(storage)).length > 0 });
   renderGuide($("guide"), guide);
   const hidden = Boolean(await storage.get(GUIDE_HIDDEN_KEY));
   $("guide").hidden = guide.next === -1 || hidden;
@@ -156,20 +166,42 @@ async function loadSummaries() {
 $("guide-hide").addEventListener("click", () => storage.set(GUIDE_HIDDEN_KEY, true));
 $("guide-show").addEventListener("click", () => storage.set(GUIDE_HIDDEN_KEY, false));
 
-// The first visit to Your details drafts them, so nobody has to find the button.
-let drafted = false; // once per page load, so a failed draft is not retried on every visit
-async function draftOnFirstVisit() {
-  if (location.hash !== "#details" || drafted || (await readDetails(storage))) return;
-  if (!hasExperience(normalizeProfile(await storage.get(PROFILE_KEY)))) return;
-  drafted = true;
-  await loadDetails(); // shows where each field comes from before the draft lands
-  await draftDetails();
+// Details are drafted as soon as there is a new resume or LinkedIn text, so they
+// are waiting when the person looks. Once approved they are never redrafted.
+let gathering = false;
+let visited = false; // a failed draft is tried again once, on opening Your details
+
+// One settings tab at a time, so two open tabs never ask the model twice.
+const gatherDetails = (options) => navigator.locks.request("parakh-details", () => draftIfNew(options));
+
+async function draftIfNew({ visit = false } = {}) {
+  if (await readDetails(storage)) return;
+  const profile = normalizeProfile(await storage.get(PROFILE_KEY));
+  const changed = await detailsSource.isNew(experienceText(profile));
+  const retry = visit && !visited && !(await readDraft(storage));
+  visited ||= visit;
+  if (!hasExperience(profile) || !(changed || retry)) return;
+  gathering = true;
+  try {
+    await storage.remove(DRAFT_KEY); // what it was drafted from has changed
+    await loadDetails(); // shows where each field comes from before the draft lands
+    await loadSummaries();
+    if (await draftDetails(`Gathering your details from ${sourceName(profile)}.`))
+      await saveDraft(storage, readDetailsForm($("details-fields")));
+  } finally {
+    gathering = false;
+    await loadSummaries();
+  }
 }
+
+const draftOnVisit = async () => {
+  if (location.hash === "#details") await gatherDetails({ visit: true });
+};
 
 const backToList = () => (location.hash = ""); // the rows there show what was saved
 
 async function loadDetails() {
-  const saved = await readDetails(storage);
+  const saved = (await readDetails(storage)) ?? (await readDraft(storage));
   renderDetails(
     $("details-fields"),
     saved ?? { details: {}, answers: {} },
@@ -183,17 +215,19 @@ async function loadAnswers() {
   renderAnswers($("answers-list"), saved);
 }
 
-async function draftDetails() {
+// True when a draft is on screen.
+async function draftDetails(doing) {
   const profile = normalizeProfile(await storage.get(PROFILE_KEY));
   if (!profile) return say("details-status", "Save your resume first.");
   $("details-draft").disabled = true;
-  say("details-status", "Refining with AI. A local model can take a minute.");
+  say("details-status", `${doing} A local model can take a minute.`);
   try {
     const sent = readDetailsForm($("details-fields"));
     const { answers } = normalizeDetails(sent);
     const draft = await server.draftDetails({ profile, answers, ...(await modelField(storage)) });
     renderDetails($("details-fields"), mergeDraft(readDetailsForm($("details-fields")), draft, sent), profile);
     say("details-status", "Check these, then press Approve and save.");
+    return true;
   } catch (error) {
     say("details-status", error.message);
   } finally {
@@ -301,7 +335,7 @@ function showPage() {
   showPages(document.querySelector("main"), page);
   say("page-title", pageTitle(page));
   window.scrollTo(0, 0);
-  if (!$("content").hidden) guard(draftOnFirstVisit)();
+  if (!$("content").hidden) guard(draftOnVisit)();
 }
 window.addEventListener("hashchange", showPage);
 
@@ -350,7 +384,12 @@ $("profile-form").addEventListener(
   }),
 );
 
-$("details-draft").addEventListener("click", guard(draftDetails));
+$("details-draft").addEventListener(
+  "click",
+  guard(async () => {
+    await draftDetails("Refining with AI.");
+  }),
+);
 
 $("answers-form").addEventListener(
   "submit",
@@ -403,7 +442,8 @@ $("lock-now").addEventListener("click", async () => {
 
 // A profile saved from the popup (LinkedIn capture) shows up without a reload.
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes[PROFILE_KEY]) guard(loadProfile)();
+  if (area === "local" && changes[PROFILE_KEY]) guard(loadProfile)().then(guard(gatherDetails));
+  if (area === "local" && changes[DRAFT_KEY] && !gathering) guard(loadDetails)(); // drafted in another tab
   if (area === "local" && changes[SKILL_NOTES_KEY]) guard(loadNotes)();
   if (area === "local" && changes[SAVED_ANSWERS_KEY]) guard(loadAnswers)();
   if (
@@ -423,7 +463,8 @@ async function start() {
   await guard(loadDetails)();
   await guard(loadAnswers)();
   await guard(loadSummaries)();
-  await guard(draftOnFirstVisit)();
+  await guard(draftOnVisit)();
+  await guard(gatherDetails)();
 }
 
 renderBrandBar($("app-bar"), { current: "settings" });

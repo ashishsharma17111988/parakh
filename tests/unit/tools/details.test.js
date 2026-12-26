@@ -1,10 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DETAILS_KEY, mergeDraft, readDetails, saveDetails, sourceOf } from "../../../src/tools/details.js";
+import {
+  DETAILS_KEY,
+  mergeDraft,
+  readDetails,
+  readDraft,
+  saveDetails,
+  saveDraft,
+  sourceOf,
+} from "../../../src/tools/details.js";
 
 const memory = () => {
   const map = new Map();
-  return { get: async (key) => map.get(key), set: async (key, value) => map.set(key, value) };
+  return {
+    get: async (key) => map.get(key),
+    set: async (key, value) => map.set(key, value),
+    remove: async (key) => map.delete(key),
+  };
 };
 
 test("saves only known, filled fields", async () => {
@@ -38,4 +50,13 @@ test("says where a detail was found", () => {
   assert.equal(sourceOf("Pune", profile), "From LinkedIn");
   assert.equal(sourceOf("Delhi", profile), "");
   assert.equal(sourceOf("", profile), "");
+});
+
+test("a draft is kept apart from what was approved, and approving clears it", async () => {
+  const storage = memory();
+  await saveDraft(storage, { details: { email: "a@b.co" } });
+  assert.equal(await readDetails(storage), null);
+  assert.equal((await readDraft(storage)).details.email, "a@b.co");
+  await saveDetails(storage, { details: { email: "c@d.co" } });
+  assert.equal(await readDraft(storage), null);
 });

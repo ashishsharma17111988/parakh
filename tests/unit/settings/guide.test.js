@@ -40,8 +40,22 @@ test("skills alone do not tick preferences, since a saved resume fills them in",
 test("after one of resume or LinkedIn, the other and the details are offered", () => {
   const labels = (step) => step.actions.map(([label]) => label);
   const { steps } = guide({ profile: normalizeProfile({ resumeText: "cv" }) });
-  assert.deepEqual([steps[1].offered, labels(steps[1])], [true, ["Add LinkedIn"]]);
+  assert.deepEqual([steps[1].offered, labels(steps[1])], [true, ["View resume", "Add LinkedIn"]]);
   assert.deepEqual([steps[2].offered, labels(steps[2])], [true, ["Check details"]]);
-  assert.deepEqual(labels(guide({ profile: normalizeProfile({ linkedinText: "me" }) }).steps[1]), ["Upload resume"]);
+  assert.deepEqual(labels(guide({ profile: normalizeProfile({ linkedinText: "me" }) }).steps[1]), [
+    "View LinkedIn",
+    "Upload resume",
+  ]);
   assert.equal(guide({}).steps[2].offered, false);
+});
+
+test("while details are gathered the step says from where, and finished steps link to their pages", () => {
+  const profile = normalizeProfile({ resumeText: "cv", linkedinText: "me", skills: ["SQL"] });
+  const { steps } = guide({ profile, gathering: true });
+  assert.equal(steps[2].note, "Gathering your details from your resume and LinkedIn profile");
+  assert.deepEqual([steps[2].busy, steps[2].offered, steps[2].actions], [true, false, []]);
+  assert.deepEqual(steps[3].links, [["View or change", "#preferences"]]);
+  const done = guide({ profile, choice: { provider: "openai" }, details: {} }).steps;
+  assert.deepEqual(done[0].links, [["Change", "#model"]]);
+  assert.deepEqual(done[2].links, [["View or edit details", "#details"]]);
 });
