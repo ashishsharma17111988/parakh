@@ -113,6 +113,9 @@ test("the popup is told about an applied job on the page, and the page is read o
   assert.deepEqual((await check("saved")).data, { job: null });
   assert.equal(reads, 0);
   assert.deepEqual((await check("applied")).data.job, {
+    id: "a",
+    closedAt: null,
+    closedSeen: false,
     title: posted.title,
     company: "Acme",
     status: "applied",
@@ -147,4 +150,15 @@ test("a notice filled in after the page loaded is still seen", async () => {
   assert.equal(waits, 2);
   await check.lookAgain(7); // no longer watched
   assert.equal(waits, 3);
+});
+
+test("the popup learns how a job was closed, and Undo on its notice reopens it", async () => {
+  const { check, status } = setup({ closed: true });
+  await check.started("b");
+  await check.onUpdated(7, loaded);
+  assert.equal((await check.reopen("a")).ok, false);
+  const bare = { action: "form", step: "closed_undo" };
+  assert.equal((await handleMessage(bare, { id: "me" }, "me", { appliedCheck: check })).ok, false);
+  assert.equal((await check.reopen("b")).ok, true);
+  assert.equal(await status("b"), "skipped");
 });

@@ -86,10 +86,25 @@ test("a company page that takes no more applications marks the job Closed", asyn
   await expect(panel.getByRole("button", { name: "Undo" })).toBeVisible();
   if (process.env.PARAKH_SHOTS) await company.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed.png` });
 
+  // The job page says so too, and Undo on the notice reopens the job.
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.goto(extension.popupUrl);
+  await job.bringToFront();
+  await popup.reload();
+  await expect(popup.getByRole("heading", { name: "This job is closed" })).toBeVisible();
+  await expect(popup.getByText(/Data Engineer at Acme no longer accepts applications\. Parakh saw/)).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-popup-after.png` });
+  const undo = popup.getByRole("button", { name: "Not closed? Undo" });
+  await undo.evaluate((button) => button.click());
+  await expect(popup.getByRole("button", { name: "Review this job" })).toBeVisible();
+  await expect(popup.getByRole("heading", { name: "This job is closed" })).toBeHidden();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-popup-before.png` });
+  await popup.close();
+
   const tracker = await context.newPage();
   await tracker.goto(extension.trackerUrl);
   const row = tracker.getByRole("listitem").filter({ hasText: "Data Engineer" });
-  await expect(row.getByText("Closed", { exact: true })).toBeVisible();
-  await expect(row.getByRole("button", { name: /^(Apply|Save|Skip):/ })).toHaveCount(0);
+  await expect(row.getByText("Skipped", { exact: true })).toBeVisible();
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-tracker.png` });
 });

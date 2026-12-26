@@ -72,12 +72,20 @@ export async function updateApplication(storage, { id, url }, fields) {
   );
 }
 
-export async function setStatus(storage, id, status, now = new Date()) {
+// seen: Parakh read the closed notice itself, rather than being told.
+export async function setStatus(storage, id, status, { now = new Date(), seen = false } = {}) {
   if (!STATUSES.includes(status)) return;
-  const when = status === "applied" ? { appliedAt: now.toISOString() } : {};
+  const at = now.toISOString();
+  const when = { applied: { appliedAt: at }, closed: { closedAt: at, closedSeen: seen } }[status] ?? {};
   await storage.update(APPLICATIONS_KEY, (current) =>
     asList(current).map((entry) => (entry.id === id ? { ...entry, status, ...when } : entry)),
   );
+}
+
+// LinkedIn adds tracking to every link, so there only the posting's number counts.
+function postingOf(address) {
+  const linkedIn = /^https:\/\/([a-z]+\.)?linkedin\.com\/jobs\/view\/(?:[^/?]*-)?(\d+)/.exec(address ?? "");
+  return linkedIn ? `linkedin:${linkedIn[2]}` : address;
 }
 
 // The job this page is about that is applied to, or else closed, or null. The same posting has a
@@ -86,11 +94,12 @@ export async function setStatus(storage, id, status, now = new Date()) {
 export function findFinished(list, { url, title, text }) {
   const top = `${title ?? ""}\n${String(text ?? "").slice(0, 3000)}`.toLowerCase();
   const named = (part) => Boolean(part) && top.includes(part.toLowerCase());
-  const address = cleanUrl(url);
+  const address = postingOf(cleanUrl(url));
   const about = (status) => {
     const jobs = list.filter((job) => job.status === status);
     return (
-      jobs.find((job) => address && job.url === address) ?? jobs.find((job) => named(job.title) && named(job.company))
+      jobs.find((job) => address && postingOf(job.url) === address) ??
+      jobs.find((job) => named(job.title) && named(job.company))
     );
   };
   return about("applied") ?? about("closed") ?? null;

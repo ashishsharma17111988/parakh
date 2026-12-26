@@ -42,7 +42,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
 
   // Marks the job, stops watching the tab and offers Undo on the page.
   async function settle(tabId, job, status, panel) {
-    await setStatus(storage, job.id, status);
+    await setStatus(storage, job.id, status, { now: clock.now(), seen: true });
     const watch = await read();
     const tabs = { ...watch.tabs };
     delete tabs[tabId];
@@ -136,12 +136,22 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
       const front = await readPage();
       const job = front.ok ? findFinished(list, front.data) : null;
       const found = job && {
+        id: job.id,
         title: job.title,
         company: job.company,
         status: job.status,
         appliedAt: job.appliedAt ?? null,
+        closedAt: job.closedAt ?? null,
+        closedSeen: job.closedSeen === true,
       };
       return { ok: true, data: { job: found } };
+    },
+
+    // "Not closed? Undo" on the popup's notice. The job goes back to merely rated.
+    async reopen(jobId) {
+      if ((await jobById(jobId))?.status !== "closed") return { ok: false, error: "This job is not marked closed." };
+      await setStatus(storage, jobId, "skipped");
+      return { ok: true };
     },
 
     // The jobs the popup asks about.
