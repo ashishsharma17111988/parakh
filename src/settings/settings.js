@@ -330,10 +330,10 @@ $("linkedin-pdf").addEventListener("change", async (event) => {
 
 $("linkedin-open").addEventListener("click", () => {
   const url = parseLinkedInUrl($("linkedin-url").value);
-  if (!url) return say("linkedin-status", "The address should look like https://www.linkedin.com/in/your-name");
+  if (!url) return say("linkedin-open-status", "The address should look like https://www.linkedin.com/in/your-name");
   $("linkedin-url").value = url;
   say(
-    "linkedin-status",
+    "linkedin-open-status",
     "Opened in a new tab. Next, click the Parakh icon in the toolbar on that tab and press Use this page as my LinkedIn profile.",
   );
   chrome.tabs.create({ url });

@@ -63,7 +63,6 @@ test("uploading a PDF, a Word file and a text file fills the resume box", async 
 
 test("a LinkedIn PDF fills the profile text box", async () => {
   const page = await openSettings("linkedin");
-  await page.getByText("Optional: upload your LinkedIn PDF").click();
   await page
     .getByLabel("Your LinkedIn PDF")
     .setInputFiles(asFile("Profile.pdf", makePdf(["Asha Rao", "Experience at Globex with Kafka"])));
