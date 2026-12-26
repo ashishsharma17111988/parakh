@@ -91,7 +91,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 - Job page text is untrusted. It can contain instructions aimed at the model. The system prompt says so, page text is passed as quoted data, and the score comes from `match_skills` code, never from the model's opinion alone.
 - Tools are least privilege. No tool sends data anywhere. The extension only calls the server on this computer, and only the server calls the model service.
 - A person approves every submission (ADR 0005). `fill_application_form` never clicks submit, next, send or apply, and nothing is typed until the person presses Fill or Save.
-- Permissions: `activeTab`, `declarativeContent` (ADR 0011), `scripting`, `storage`. The only host permission is `http://127.0.0.1/*`.
+- Permissions: `activeTab`, `declarativeContent` (ADR 0011), `scripting`, `storage`. The only host permission asked at install is `http://127.0.0.1/*`. Access to all websites is optional, asked only when the person turns on following to company sites (ADR 0017).
 - Never parse page or user content as HTML. Build DOM with text nodes. Strict CSP.
 - Never log the API key, resume text or page text. A key lives in the server's `.env`, or encrypted in the browser when entered in settings (ADR 0013). It never appears in an error message, and is only sent to its own service (api.openai.com, api.anthropic.com, or for `PARAKH_API_KEY` the address in `PARAKH_BASE_URL`). The wording shown to users is in `docs/product.md` and must stay true.
 - Validate the sender of every runtime message and allow list the actions.

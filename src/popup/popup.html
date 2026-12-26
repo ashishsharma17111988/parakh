@@ -15,6 +15,10 @@
       <div id="gate" hidden></div>
 
       <div id="review" hidden>
+        <section id="already" class="card done-note" role="status" hidden>
+          <h2>You already applied to this job</h2>
+          <p id="already-note"></p>
+        </section>
         <section id="finished" class="card" aria-labelledby="finished-h" hidden>
           <h2 id="finished-h">Did you finish applying?</h2>
           <ul id="finished-list"></ul>
@@ -57,6 +61,7 @@
           <button id="save-job" type="button">Save</button>
           <button id="skip-job" type="button">Skip</button>
         </div>
+        <p class="again"><button id="already-mark" class="link" type="button" hidden>I already applied</button></p>
         <p id="apply-note" class="note" role="status" hidden>
           Marked as applying in your tracker. Parakh does not send the application. When the form is open, click the
           Parakh icon to fill it.

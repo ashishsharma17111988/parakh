@@ -12,6 +12,7 @@ import { saveReview } from "../tools/saved-reviews.js";
 import { createAppliedCheck } from "./applied-check.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
 import { createFillForm } from "./fill-form.js";
+import { createFollow } from "./follow.js";
 import { createJobPage } from "./job-page.js";
 import { JOB_PAGES, PROFILE_PAGES } from "./job-sites.js";
 import { handleMessage } from "./messages.js";
@@ -61,6 +62,7 @@ const appliedCheck = createAppliedCheck({
   storage,
   session: createStorage(chrome.storage.session),
   clock,
+  readPage,
 });
 const saveJob = createSaveJob({ currentRun: runs.current, storage, clock, onApplying: appliedCheck.started });
 const suggestLine = createSuggestLine({ storage, server, clock });
@@ -76,8 +78,19 @@ const fillForm = createFillForm({
   onStart: appliedCheck.follow,
 });
 
-// A confirmation page gets the notice, not the Fill button.
+const follow = createFollow({
+  chromeApi: chrome,
+  page: { showPanel: showFillPanel },
+  storage,
+  session: createStorage(chrome.storage.session),
+  fillForm,
+  appliedCheck,
+});
+
+chrome.tabs.onCreated.addListener((tab) => void follow.onCreated(tab));
+// A page gets one notice: that the job followed here, or was received, or else the Fill button.
 chrome.tabs.onUpdated.addListener(async (tabId, change) => {
+  if (await follow.onUpdated(tabId, change)) return;
   if (!(await appliedCheck.onUpdated(tabId, change))) await fillForm.onUpdated(tabId, change);
 });
 

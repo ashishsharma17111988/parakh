@@ -238,3 +238,7 @@ summary {
 #finished-list p {
   margin: 0 0 0.4rem;
 }
+.done-note {
+  border-color: var(--good);
+  color: var(--good);
+}

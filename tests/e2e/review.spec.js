@@ -274,6 +274,13 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await expect(status).toHaveText("Applying");
   await posting.close();
 
+  // Applied without Parakh: one press records it, with the date.
+  await job.bringToFront();
+  await popup.reload();
+  await popup.getByRole("button", { name: "I already applied" }).click();
+  await expect(popup.getByRole("heading", { name: "You already applied to this job" })).toBeVisible();
+  await expect(status).toHaveText("Applied");
+
   tracker.once("dialog", (dialog) => dialog.accept());
   await row.getByRole("button", { name: "Remove Senior Backend Engineer" }).click();
   await expect(tracker.getByText("No jobs yet.")).toBeVisible();
