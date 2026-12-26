@@ -25,7 +25,7 @@ test.beforeAll(async () => {
   await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
   await settings.getByRole("button", { name: "Create passphrase" }).click();
   await expect(settings.getByRole("button", { name: "Create passphrase" })).toBeHidden();
-  await expect(settings.getByLabel("Follow me to company sites")).toBeChecked();
+  await expect(settings.getByLabel("Follow me", { exact: true })).toBeChecked();
   await settings.evaluate(async (url) => {
     const { createProtectedStorage } = await import("../vault/compose.js");
     const job = { id: "j1", title: "Backend Engineer", company: "Acme", url, status: "skipped", score: 80 };
@@ -51,7 +51,7 @@ test("the job follows to the company tab, and the popup says when it was already
   const popup = await context.newPage();
   await popup.setViewportSize({ width: 380, height: 600 });
   await popup.goto(extension.popupUrl);
-  await expect(popup.locator("#app-bar").getByRole("switch", { name: "Follow me to company sites" })).toBeChecked();
+  await expect(popup.locator("#app-bar").getByRole("switch", { name: "Follow me", exact: true })).toBeChecked();
   if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/switch-on.png` });
   await popup.getByRole("button", { name: /Did you finish applying/ }).evaluate((button) => button.click());
   await popup
