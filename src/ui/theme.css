@@ -363,6 +363,10 @@ label {
   font-weight: 600;
   cursor: pointer;
 }
+/* The switch before its words, as in the panel. */
+.switch-first {
+  justify-content: flex-start;
+}
 input[role="switch"] {
   appearance: none;
   flex: none;

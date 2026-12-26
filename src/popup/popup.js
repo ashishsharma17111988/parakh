@@ -425,18 +425,14 @@ async function start() {
 
 // A small switch in the header, beside the menu.
 function addFollowSwitch() {
-  const title = "Comes along when Apply opens the company's site. Your browser asks to allow all websites.";
+  const title = "Comes along when Apply opens another site. Your browser asks to allow all websites.";
   const box = el("input", "", {
     id: "follow",
     type: "checkbox",
     role: "switch",
-    "aria-label": "Follow me to company sites",
+    "aria-label": "Follow me",
   });
-  const label = withChildren(
-    el("label", "", { id: "follow-mini", title, hidden: "" }),
-    box,
-    el("span", windowBar.view === "framed" ? "Follow me to company sites" : "Follow"),
-  );
+  const label = withChildren(el("label", "", { id: "follow-mini", title, hidden: "" }), box, el("span", "Follow me"));
   $("app-bar").querySelector("nav").before(label);
 }
 
