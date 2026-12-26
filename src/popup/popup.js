@@ -9,9 +9,9 @@ import { readProfile } from "../tools/profile.js";
 import { showsSkill } from "../tools/quick-check.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el } from "../ui/dom.js";
-import { createFollowView } from "../ui/follow-view.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
+import { createFollowCard } from "./follow-card.js";
 import { renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
 
@@ -379,5 +379,12 @@ async function start() {
 }
 
 renderBrandBar($("app-bar"), { popup: true });
-createFollowView();
+createFollowCard({
+  card: $("follow-card"),
+  text: $("follow-text"),
+  action: $("follow-action"),
+  dismiss: $("follow-dismiss"),
+  permissions: chrome.permissions,
+  store: chrome.storage.local,
+});
 start();

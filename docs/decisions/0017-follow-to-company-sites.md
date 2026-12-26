@@ -8,7 +8,7 @@ Apply on a job site often opens the company's own website in a new tab. `activeT
 
 ## Decision
 
-- The access is an optional host permission (`http://*/*`, `https://*/*`). Nothing is asked at install. A switch on the Settings home page and at the top of the popup, off at first, asks Chrome for it, and turning the switch off gives it back.
+- The access is an optional host permission (`http://*/*`, `https://*/*`). Nothing is asked at install. A card at the top of the popup offers it once ("Follow me across tabs") and, once allowed, offers Stop following. The offer can be dismissed. A switch on the Settings home page, off at first, does the same. Stopping or turning the switch off gives the access back. The owner chose this over asking at install, which would show the all websites warning to everyone.
 - With it, the worker acts only on a tab opened from a tab showing a reviewed job, on a different website, and on tabs opened from that one. It shows the job there with a Fill button and marks it applying.
 - No page is read for this beyond the opener's address and title. Filling and the applied check work as before, on a press and with a yes or no.
 

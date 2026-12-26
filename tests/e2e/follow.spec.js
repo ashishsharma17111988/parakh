@@ -51,7 +51,8 @@ test("the job follows to the company tab, and the popup says when it was already
   const popup = await context.newPage();
   await popup.setViewportSize({ width: 380, height: 600 });
   await popup.goto(extension.popupUrl);
-  await expect(popup.getByRole("switch", { name: "Follow me to company sites" })).toBeChecked();
+  await expect(popup.getByText("Parakh follows you to company sites")).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Stop following" })).toBeVisible();
   await popup
     .getByRole("button", { name: "Yes, applied: Backend Engineer at Acme" })
     .evaluate((button) => button.click());
@@ -90,4 +91,25 @@ test("a company page that takes no more applications marks the job Closed", asyn
   await expect(row.getByText("Closed", { exact: true })).toBeVisible();
   await expect(row.getByRole("button", { name: /^(Apply|Save|Skip):/ })).toHaveCount(0);
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-tracker.png` });
+});
+
+test("the popup offers to follow until the offer is dismissed", async () => {
+  const fresh = await launchExtension();
+  const settings = await fresh.context.newPage();
+  await settings.goto(fresh.settingsUrl);
+  await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
+  await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
+  await settings.getByRole("button", { name: "Create passphrase" }).click();
+  await expect(settings.getByRole("button", { name: "Create passphrase" })).toBeHidden();
+  const popup = await fresh.context.newPage();
+  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.goto(fresh.popupUrl);
+  await expect(popup.getByRole("button", { name: "Follow me across tabs" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/offer.png` });
+  await popup.getByRole("button", { name: "Dismiss" }).click();
+  await expect(popup.getByRole("button", { name: "Follow me across tabs" })).toBeHidden();
+  await popup.reload();
+  await expect(popup.getByRole("button", { name: "Review this job" })).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Follow me across tabs" })).toBeHidden();
+  await fresh.close();
 });
