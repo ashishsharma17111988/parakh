@@ -1,7 +1,8 @@
 // Fills the application form in one tab when the person asks. It reads the
 // questions, lets the server plan the answers, types them in and offers the rest
 // on the page: the person types them, or presses Draft with AI, which alone
-// costs money. What they save is used on later forms. Nothing here clicks or submits (ADR 0005). Tabs that got the button are
+// costs money. What they save is used on later forms. A resume file they
+// uploaded is attached too. Nothing here clicks or submits (ADR 0005). Tabs that got the button are
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
 
@@ -10,6 +11,7 @@ import { readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
 import { modelField } from "../tools/model-choice.js";
 import { readProfile } from "../tools/profile.js";
+import { readKeptResume } from "../tools/resume-file.js";
 
 export const FILL_TABS_KEY = "fillTabs";
 const NO_ACCESS = "Parakh cannot reach this page. Click the Parakh icon while the form is open.";
@@ -110,13 +112,23 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
         return;
       }
       // The server has nothing to plan for a pair of buttons.
-      const boxes = empty.filter((field) => field.type !== "buttons");
-      const { plan, left, askable, note } = await planFor(tabId, boxes, profile, false);
+      const pairs = empty.filter((field) => field.type === "buttons").map((field) => field.id);
+      // The resume goes into the first box that asks for it, without the server.
+      const file = await readKeptResume(storage);
+      const box = file && empty.find((field) => field.resume);
+      const asked = empty
+        .filter((field) => field !== box && field.type !== "buttons")
+        .map((field) => ({ ...field, resume: undefined }));
+      const { plan, left, askable, note } = await planFor(tabId, asked, profile, false);
+      if (box) plan.push({ id: box.id, value: file.name, file, by: "code" });
       const { filled, failed } = await typeIn(tabId, plan);
       const values = plan
         .filter((item) => filled.includes(item.id))
-        .map((item) => ({ label: labelsOf(fields, [item.id])[0], value: item.value, ai: item.by !== "code" }));
-      const pairs = empty.filter((field) => field.type === "buttons").map((field) => field.id);
+        .map((item) => ({
+          label: labelsOf(fields, [item.id])[0] || "Resume",
+          value: item.value,
+          ai: item.by !== "code",
+        }));
       const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || pairs.includes(id));
       await show(tabId, {
         mode: "done",
