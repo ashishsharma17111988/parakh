@@ -133,6 +133,7 @@ test("one click gives a rating from code, traces every step, and survives reopen
   const last = trace.locator(".tree > li").last().locator("summary");
   await last.click();
   await expect(trace.getByText(WRONG_CLAIM)).toBeVisible();
+  await expect(trace.locator("pre .masked").first()).toHaveText(/hidden/);
 
   // The page and profile are what was sent.
   expect(sent).toHaveLength(1);
