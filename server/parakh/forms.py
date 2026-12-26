@@ -18,6 +18,7 @@ from .tools.result import ok
 from .tools.text import text_norm
 
 MIN_DRAFT = 20
+MAX_CALLS = 6
 
 # What a label says when it asks for one of the person's details. Every wording
 # matched here is a model call saved, so add to it, but only with exact meanings.
@@ -251,6 +252,7 @@ async def fill_form(*, fields, profile, details, answers, make_llm, now, use_ai=
                 ),
                 system=SYSTEM_PROMPT,
                 user_request="Answer the questions left on this form: " + json.dumps([q["id"] for q in questions]),
+                max_steps=MAX_CALLS,
                 finished=lambda: len(found) == len(questions),
             )
             note = result.get("error")

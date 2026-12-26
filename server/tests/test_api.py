@@ -129,3 +129,30 @@ def test_details_takes_the_answers_on_screen_and_says_why_it_cannot():
         assert "I build services." in llm.calls[0][1]["content"]
         failed = http.post("/details", json={"profile": {}}, headers=EXTENSION)
         assert failed.status_code == 502 and "resume" in failed.json()["detail"]
+
+
+def test_a_review_stops_at_the_persons_own_limit_on_calls():
+    llm = ScriptedLlm([call_tool("get_job_page", {})] * 20)
+    with client(lambda: llm) as http:
+        added = http.post("/reviews", json={**BODY, "maxCalls": 5}, headers=EXTENSION)
+        job = wait_for(http, added.json()["id"], "step_limit")
+        assert len(llm.calls) == 5
+        assert job["events"][-1] == {"type": "step_limit", "maxSteps": 5}
+        for out_of_range in (3, 21):
+            assert http.post("/reviews", json={**BODY, "maxCalls": out_of_range}).status_code == 422
+
+
+@pytest.mark.parametrize(("path", "most"), [("/details", 6), ("/skills", 4)])
+def test_the_smaller_jobs_have_a_lower_fixed_limit(path, most):
+    llm = ScriptedLlm([call_tool("get_my_profile", {})] * 20)
+    with client(lambda: llm) as http:
+        assert http.post(path, json={"profile": SAMPLE_PROFILE}).status_code == 502
+    assert len(llm.calls) == most
+
+
+def test_drafting_answers_on_a_form_has_a_lower_fixed_limit():
+    llm = ScriptedLlm([call_tool("get_form_questions", {})] * 20)
+    field = {"id": "f1", "label": "Why this company?", "type": "textarea"}
+    with client(lambda: llm) as http:
+        http.post("/forms", json={"profile": SAMPLE_PROFILE, "fields": [field], "useAi": True})
+    assert len(llm.calls) == 6

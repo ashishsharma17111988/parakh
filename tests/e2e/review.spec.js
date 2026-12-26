@@ -179,6 +179,33 @@ test("closing the popup does not stop the review, and cancel does", async () => 
   await job.close();
 });
 
+test("a review that reaches the limit says so and links to the setting", async () => {
+  const settings = await context.newPage();
+  await settings.goto(`${extension.settingsUrl}#model`);
+  const limit = settings.getByLabel("Most AI calls for one job review");
+  await expect(limit).toHaveValue("10");
+  if (process.env.PARAKH_SHOTS)
+    await settings.screenshot({ path: `${process.env.PARAKH_SHOTS}/limit-settings.png`, fullPage: true });
+  await limit.fill("30");
+  await settings.getByRole("button", { name: "Save model" }).click();
+  await expect(settings.getByText(/must be a whole number from 4 to 20/)).toBeVisible();
+  await limit.fill("5");
+  await settings.getByRole("button", { name: "Save model" }).click();
+  await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await settings.close();
+
+  answer = () => ({ ...example.response, status: "step_limit", events: [{ type: "step_limit", maxSteps: 5 }] });
+  const popup = await openPopup();
+  const job = await reviewJobPage(popup);
+  await expect(popup.getByText("Stopped at your limit of 5 AI calls.")).toBeVisible();
+  await expect(popup.getByRole("link", { name: "Change the limit" })).toHaveAttribute("href", /settings\.html#model$/);
+  expect(sent[0].maxCalls).toBe(5);
+  if (process.env.PARAKH_SHOTS)
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/limit-popup.png`, fullPage: true });
+  await popup.close();
+  await job.close();
+});
+
 // The popup's own tab is in front here, and it is not a page Parakh can read.
 async function openPasteBox() {
   const popup = await openPopup();

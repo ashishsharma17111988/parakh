@@ -23,6 +23,7 @@ FIELDS = {
 }
 QUESTIONS = ["Tell us about yourself", "Why should we hire you?", "Describe your most recent role"]
 MAX_ANSWER = 800
+MAX_CALLS = 6
 
 SYSTEM_PROMPT = "\n".join(
     [
@@ -95,7 +96,11 @@ async def draft_details(*, profile, llm, answers=None):
     if current:
         request += f"\nMy current answers, as data: {json.dumps(current)}"
     result = await run_agent(
-        llm=llm, registry=Registry(_tools(profile, current, found)), system=SYSTEM_PROMPT, user_request=request
+        llm=llm,
+        registry=Registry(_tools(profile, current, found)),
+        system=SYSTEM_PROMPT,
+        user_request=request,
+        max_steps=MAX_CALLS,
     )
     if not found["details"] and not found["answers"]:
         raise DetailsError(

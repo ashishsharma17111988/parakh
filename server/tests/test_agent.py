@@ -62,10 +62,10 @@ def test_too_many_tool_calls_at_once_are_refused_one_by_one():
     assert [result["ok"] for result in results] == [True] * MAX_TOOL_CALLS_PER_STEP + [False]
 
 
-def test_the_loop_stops_at_the_step_limit():
+def test_a_review_stops_after_ten_calls_unless_told_otherwise():
     llm, result, _ = review([call_tool("get_job_page", {})] * 20)
     assert result["status"] == "step_limit"
-    assert len(llm.calls) == 8
+    assert len(llm.calls) == 10
 
 
 def test_experience_merges_overlaps_and_a_missing_profile_is_explained():

@@ -87,3 +87,8 @@ test("finishing keeps only the outcome, not the message history", () => {
   assert.equal(run.status, "done");
   assert.doesNotMatch(JSON.stringify(run), /SECRET/);
 });
+
+test("a review stopped by the limit on calls keeps the number for the popup", () => {
+  const run = finishRun(play([{ type: "step_limit", maxSteps: 6 }]), { status: "step_limit" });
+  assert.equal(run.callLimit, 6);
+});

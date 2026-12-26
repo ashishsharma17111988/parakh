@@ -32,6 +32,7 @@ test("sends the page and profile, then passes each event on once", async () => {
   assert.deepEqual(result, { status: "done", error: null });
   assert.deepEqual(events, [1, 2]);
   assert.equal(sent.added[0].page.text, jobText);
+  assert.equal(sent.added[0].maxCalls, 10);
   assert.equal(sent.added[0].profile.resumeText, sampleProfile.resumeText);
   assert.ok(!JSON.stringify(sent.added[0]).includes("linkedin.com/in/"), "the LinkedIn address is not sent");
 });

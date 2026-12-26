@@ -39,7 +39,7 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 
 | Request | Does |
 | --- | --- |
-| `POST /reviews` with `{"page": {"title", "url", "text"}, "profile": {"resumeText", "linkedinText", "skills", "preferences"}}` | Queues a review. Answers `202 {"id"}`, or `429` when too many wait |
+| `POST /reviews` with `{"page": {"title", "url", "text"}, "profile": {"resumeText", "linkedinText", "skills", "preferences"}, "maxCalls"}` | Queues a review that makes at most `maxCalls` model calls (4 to 20, 10 if left out). Answers `202 {"id"}`, or `429` when too many wait |
 | `POST /details` with `{"profile", "answers"}` | Drafts details and standard answers with the agent loop, improving the current `answers` if given. Answers `{"details", "answers"}`, or `502 {"detail"}` |
 | `POST /skills` with `{"profile"}` | Picks out the skills the resume and LinkedIn text name, with the agent loop. Answers `{"skills"}`, or `502 {"detail"}` |
 | `POST /connection` with `{"model"}` | Checks that the model answers and calls a tool. Answers `{"ok": true}` or `502 {"detail"}` |

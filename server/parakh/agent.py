@@ -7,7 +7,6 @@ message, the request, each model reply, each tool call and each tool result.
 import json
 import time
 
-MAX_STEPS = 8
 MAX_TOOL_CALLS_PER_STEP = 8
 
 
@@ -17,8 +16,8 @@ async def run_agent(
     registry,
     system,
     user_request,
+    max_steps,
     on_step=lambda event: None,
-    max_steps=MAX_STEPS,
     finished=lambda: False,
     timer=time.perf_counter,
 ):

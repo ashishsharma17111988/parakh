@@ -18,7 +18,7 @@ The loop, the tools and the model call are in `server/` (ADR 0010). `server/READ
 
 ```
 messages = [system, user]
-for step in 1..8:
+for step in 1..limit:                 # set by the person, 10 to start with
     reply = llm.chat(messages, tools)
     messages.append(reply)
     if reply has no tool calls: done
@@ -42,6 +42,7 @@ The whole history goes to the model on every call, so each step sees what the ea
 | `savedAnswers` | answers typed on a form and saved | local only, encrypted |
 | `skillNotes` | what the person wrote about a skill | local only, encrypted |
 | `modelChoice` | service, model and key chosen in settings | local only, encrypted |
+| `reviewCallLimit` | the most model calls one review may make | local only, encrypted |
 | `run`, `trace` (session storage) | latest review and the last 10 finished ones, with the job text but without resume text or personal details (ADR 0018) | memory only, cleared on browser close and on reset |
 | `skillsSource` | fingerprint of the text skills were last read from | local only |
 | `fillTabs`, `fillAnswers` (session storage) | tabs with the Fill button, and drafts the model already wrote | memory only |
@@ -70,7 +71,7 @@ No content scripts unless that switch is on. No broad host permissions unless th
 | Page has no readable text | `get_job_page` returns an error telling the model to ask the user to open the job page |
 | User cancels | The server is told to stop, later events are ignored, steps so far stay in the trace |
 | Chrome stops the worker mid run | The next popup marks the review as interrupted and offers to start again |
-| Step cap reached | Run ends with status `step_limit`, and the popup says the review stopped |
+| Limit on model calls reached | Run ends with status `step_limit`. The popup names the limit and links to the setting (ADR 0020) |
 
 ## The review, from click to card
 
