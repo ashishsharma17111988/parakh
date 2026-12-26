@@ -325,6 +325,10 @@ body:has(#finished-dialog[open]) {
   border-color: var(--good);
   color: var(--good);
 }
+/* A closed job shows its notice, and the other jobs still to be asked about. */
+#review.job-closed > :not(#closed-notice, #finished, #progress) {
+  display: none;
+}
 .closed-note {
   border-color: var(--low);
   color: var(--low);
