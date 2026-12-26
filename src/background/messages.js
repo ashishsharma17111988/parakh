@@ -27,7 +27,19 @@ const isAnswers = (list, keys) =>
   list.length <= 100 &&
   list.every((item) => keys.every((key) => typeof item?.[key] === "string"));
 
-async function formStep(fillForm, { step, answers }, tabId) {
+// The applied check's steps travel with the form's, since both start at the page.
+const appliedSteps = {
+  applied_pending: (check) => check.pending(),
+  applied_undo: (check, _message, tabId) => check.undo(tabId),
+  applied_answer: (check, { jobId, applied }) =>
+    typeof jobId === "string" && typeof applied === "boolean"
+      ? check.answer(jobId, applied)
+      : fail("An answer needs a job and yes or no."),
+};
+
+async function formStep({ fillForm, appliedCheck }, message, tabId) {
+  const { step, answers } = message;
+  if (Object.hasOwn(appliedSteps, step)) return appliedSteps[step](appliedCheck, message, tabId);
   if (step === "detect") return fillForm.detect();
   if (step === "dismiss") return fillForm.dismiss(tabId);
   if (step === "draft" && isAnswers(answers, ["id", "label"])) return fillForm.draft(tabId, answers);
@@ -47,7 +59,7 @@ export async function handleMessage(message, sender, selfId, deps) {
 }
 
 async function route(message, sender, selfId, deps) {
-  const { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, setSkill, fillForm } = deps;
+  const { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, setSkill, fillForm, appliedCheck } = deps;
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
@@ -77,7 +89,11 @@ async function route(message, sender, selfId, deps) {
       return setSkill({ skill: message.skill, have: message.have, runId: message.runId });
     case ACTIONS.FORM:
       // From the button on a page it is that tab. Parakh's own pages mean the one in front.
-      return formStep(fillForm, message, sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id);
+      return formStep(
+        { fillForm, appliedCheck },
+        message,
+        sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id,
+      );
     default:
       return fail(`Unknown action "${String(message.action).slice(0, 20)}". Allowed actions: ${allowedList}.`);
   }

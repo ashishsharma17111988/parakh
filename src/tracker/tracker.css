@@ -149,3 +149,17 @@ main {
   font-size: 0.85rem;
   font-weight: 600;
 }
+
+.finished {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  font-weight: 600;
+}
+.finished button {
+  min-height: 0;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.85rem;
+}

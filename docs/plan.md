@@ -94,6 +94,8 @@ Saving a changed resume or LinkedIn profile picks out the skills it names (`POST
 
 Sign-up pages: a create-account page offers to fill the saved email, never the password, and after Apply the popup says what it did.
 
+Applied check: a page that says the application was received marks the job applied, with Undo. When Parakh cannot tell, the popup and the tracker ask whether you finished.
+
 ## Python server
 
 Status: done (ADR 0010). The loop, tools and model call moved to `server/` and the extension talks to it on this computer.

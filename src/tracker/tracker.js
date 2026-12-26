@@ -57,7 +57,16 @@ function drawList(jobs) {
   $("jobs").replaceChildren(...shown.map((job) => jobRow(job, actions)));
 }
 
+const notYet = new Set(); // answered on this page, so not asked again on it
+
 const actions = {
+  askable: (id) => !notYet.has(id),
+  // The worker keeps the answer, so the popup does not ask either.
+  onNotYet: async (id) => {
+    notYet.add(id);
+    await chrome.runtime.sendMessage({ action: "form", step: "applied_answer", jobId: id, applied: false });
+    guard(draw);
+  },
   onStatus: (id, status) => guard(() => setStatus(storage, id, status)),
   onRemove: (job) => {
     if (confirm(`Remove ${job.title} from your tracker?`)) guard(() => removeApplication(storage, job.id));

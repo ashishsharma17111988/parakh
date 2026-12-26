@@ -269,6 +269,25 @@ async function offerFill() {
   if (found) $("start").classList.add("secondary");
 }
 
+// A job left at applying is asked about, since Parakh cannot always tell.
+async function askIfApplied() {
+  const job = (await send({ action: "form", step: "applied_pending" })).data?.job;
+  $("finished").hidden = !job;
+  if (!job) return;
+  const at = job.company ? ` at ${job.company}` : "";
+  $("finished-note").textContent = `${job.title}${at} is still marked as applying.`;
+  for (const [id, applied] of [
+    ["finished-yes", true],
+    ["finished-no", false],
+  ]) {
+    $(id).onclick = async () => {
+      await send({ action: "form", step: "applied_answer", jobId: job.id, applied });
+      $("finished").hidden = true;
+      if (applied) markButtons(null);
+    };
+  }
+}
+
 $("linkedin-save").addEventListener("click", async () => {
   say("Reading the page...");
   const reply = await send({ action: "capture_linkedin" });
@@ -285,6 +304,7 @@ chrome.storage.session.onChanged.addListener((changes) => {
 async function start() {
   if (!(await showGate())) return;
   tabUrl = await openTabUrl();
+  askIfApplied();
   onProfile = parseLinkedInUrl(tabUrl) !== null;
   $("linkedin").hidden = !onProfile;
   $("start-form").hidden = onProfile;

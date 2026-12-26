@@ -13,8 +13,8 @@ const REQUIREMENT_NAMES = {
   noticePeriod: "Notice period",
 };
 // What a person can do with a job. Apply opens the posting and marks it applying.
-// Applied is not here: only an application sets it (apply assist, iteration 7),
-// and an applied job has no buttons.
+// Applied is not one of them: it comes from a confirmation page, or from the
+// question below. An applied job has no buttons.
 const MOVES = { applying: "Apply", saved: "Save", skipped: "Skip" };
 const STATUS_TONES = { saved: "brand", applying: "fair", applied: "good", skipped: "quiet" };
 export const capital = (word) => word[0].toUpperCase() + word.slice(1);
@@ -36,7 +36,23 @@ function improveLink({ id, title, missingSkills = [] }) {
   return [el("a", "Improve resume", { href, class: "improve", "aria-label": `Improve resume for ${title}` })];
 }
 
-export function jobRow(job, { onStatus, onRemove }) {
+// Asked of a job still at applying, since Parakh cannot always tell.
+function finishedQuestion({ id, title }, { onStatus, onNotYet }) {
+  const press = (text, work) => {
+    const button = el("button", text, { type: "button", "aria-label": `${text}: ${title}` });
+    button.addEventListener("click", () => work(id));
+    return button;
+  };
+  return withChildren(
+    el("div", "", { class: "finished" }),
+    el("span", "Did you finish applying?"),
+    press("Yes, applied", () => onStatus(id, "applied")),
+    press("Not yet", onNotYet),
+  );
+}
+
+export function jobRow(job, actions) {
+  const { onStatus, onRemove, askable } = actions;
   const url = cleanUrl(job.url);
   const title = url ? el("a", job.title, { href: url, target: "_blank", rel: "noreferrer" }) : el("span", job.title);
 
@@ -71,6 +87,7 @@ export function jobRow(job, { onStatus, onRemove }) {
       el("p", describeJob(job), { class: "meta" }),
       tags(job),
       ...improveLink(job),
+      ...(job.status === "applying" && askable(job.id) ? [finishedQuestion(job, actions)] : []),
     ),
     withChildren(el("div", "", { class: "side" }), state, withChildren(el("div", "", { class: "moves" }), ...moves)),
     remove,

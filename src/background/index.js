@@ -2,13 +2,14 @@
 // they survive the worker being stopped and restarted.
 import { createAgentServer } from "../ports/agent-server.js";
 import { showFillPanel } from "../ports/fill-panel.js";
-import { asksForNewPassword, fillFormFields, readFormFields } from "../ports/form-fields.js";
+import { asksForNewPassword, fillFormFields, readFormFields, showsConfirmation } from "../ports/form-fields.js";
 import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { readProfile } from "../tools/profile.js";
 import { saveReview } from "../tools/saved-reviews.js";
+import { createAppliedCheck } from "./applied-check.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
 import { createFillForm } from "./fill-form.js";
 import { createJobPage } from "./job-page.js";
@@ -54,7 +55,14 @@ const runs = createRunController({
   },
 });
 
-const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
+const appliedCheck = createAppliedCheck({
+  chromeApi: chrome,
+  page: { showsConfirmation, showPanel: showFillPanel },
+  storage,
+  session: createStorage(chrome.storage.session),
+  clock,
+});
+const saveJob = createSaveJob({ currentRun: runs.current, storage, clock, onApplying: appliedCheck.started });
 const suggestLine = createSuggestLine({ storage, server, clock });
 const openSaved = createOpenSaved({ storage, runs });
 const setSkill = createSetSkill({ storage, runs });
@@ -65,14 +73,28 @@ const fillForm = createFillForm({
   session: createStorage(chrome.storage.session),
   server,
   keepAlive,
+  onStart: appliedCheck.follow,
 });
 
-chrome.tabs.onUpdated.addListener((tabId, change) => void fillForm.onUpdated(tabId, change));
+// A confirmation page gets the notice, not the Fill button.
+chrome.tabs.onUpdated.addListener(async (tabId, change) => {
+  if (!(await appliedCheck.onUpdated(tabId, change))) await fillForm.onUpdated(tabId, change);
+});
 
 chrome.runtime.onInstalled.addListener(() => void lightUpOn(chrome, [...JOB_PAGES, ...PROFILE_PAGES]));
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  const actions = { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, setSkill, fillForm };
+  const actions = {
+    captureLinkedIn,
+    quickCheck,
+    runs,
+    saveJob,
+    suggestLine,
+    openSaved,
+    setSkill,
+    fillForm,
+    appliedCheck,
+  };
   handleMessage(message, sender, chrome.runtime.id, actions)
     .then(sendResponse)
     .catch(() => sendResponse({ ok: false, error: "Something went wrong in the background worker. Try again." }));

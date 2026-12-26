@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { asksForNewPassword, fillFormFields, readFormFields } from "../../src/ports/form-fields.js";
+import { asksForNewPassword, fillFormFields, readFormFields, showsConfirmation } from "../../src/ports/form-fields.js";
 
 const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
 
@@ -81,4 +81,15 @@ test("tells a create-account page from a sign-in page", async ({ page }) => {
   expect(await asks(box() + box("hidden"))).toBe(false);
   expect(await asks(box() + box())).toBe(true);
   expect(await asks(box('autocomplete="new-password"'))).toBe(true);
+});
+
+test("tells a confirmation page from a form that mentions applying", async ({ page }) => {
+  const says = async (html) => {
+    await page.setContent(html);
+    return page.evaluate(showsConfirmation);
+  };
+  expect(await says("<h1>Thank you for applying!</h1>")).toBe(true);
+  expect(await says("<p>Your application has been submitted.</p>")).toBe(true);
+  expect(await says("<p>Once your application is received we will write.</p>")).toBe(false);
+  expect(await says("<p>Thank you for applying to Acme. Fill this in.</p><input><input><input>")).toBe(false);
 });

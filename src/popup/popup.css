@@ -217,3 +217,11 @@ summary {
 .why-buttons button {
   width: auto;
 }
+
+.pair {
+  display: flex;
+  gap: 0.5rem;
+}
+.pair button {
+  flex: 1;
+}

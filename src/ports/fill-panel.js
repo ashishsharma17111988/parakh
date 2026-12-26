@@ -3,7 +3,7 @@
 // so it must stay self contained: no imports and no outside variables. All text
 // goes in as text, and only a real click of the person counts.
 
-// state: { mode: "button" | "busy" | "done" | "error", values, open, left, note }
+// state: { mode: "button" | "busy" | "done" | "error" | "applied", values, open, left, note }
 // values: what was typed. open: [{ id, label, type, options, required, draft }]
 // for the person to answer here. left: names of what only they can do.
 export function showFillPanel(state) {
@@ -88,7 +88,7 @@ export function showFillPanel(state) {
   };
   const press = (text, step, className) =>
     button(text, className, async () => {
-      if (step === "dismiss") host.remove();
+      if (step === "dismiss" || step === "applied_undo") host.remove();
       const reply = await send(step);
       if (reply && !reply.ok) showFillPanel({ mode: "error", note: reply.error });
     });
@@ -239,6 +239,7 @@ export function showFillPanel(state) {
       busy: "Filling this page...",
       done: `Parakh filled ${count} ${count === 1 ? "field" : "fields"}`,
       error: "Parakh could not fill this page",
+      applied: "Marked as Applied",
     };
     const head = make("div", "", "head");
     head.setAttribute("role", "status");
@@ -246,6 +247,7 @@ export function showFillPanel(state) {
     box.append(head);
     if (state.mode === "done") box.append(...done());
     else if (state.note) box.append(make("p", state.note));
+    if (state.mode === "applied") box.append(press("Undo", "applied_undo", "outline"));
     if (state.mode === "error") box.append(press("Fill this page", "fill", "primary"));
   }
   host.shadowRoot.replaceChildren(style, box);
