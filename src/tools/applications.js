@@ -4,7 +4,7 @@
 
 export const APPLICATIONS_KEY = "applications";
 export const MAX_APPLICATIONS = 500;
-export const STATUSES = ["saved", "applying", "applied", "skipped"];
+export const STATUSES = ["saved", "applying", "applied", "skipped", "closed"];
 
 // Only web addresses are kept, so a saved link is always safe to click.
 export function cleanUrl(raw) {

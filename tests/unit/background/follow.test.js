@@ -16,7 +16,7 @@ const job = (more = {}) => ({
   ...more,
 });
 
-function setup({ allowed = true, status, opener = { url: JOB_URL, title: "Job" } } = {}) {
+function setup({ allowed = true, status, pageClosed = false, opener = { url: JOB_URL, title: "Job" } } = {}) {
   const panels = [];
   const watched = [];
   const tabs = { 1: opener, 2: { url: "https://careers.acme.test/apply" } };
@@ -31,7 +31,10 @@ function setup({ allowed = true, status, opener = { url: JOB_URL, title: "Job" }
     storage,
     session: memoryStorage(),
     fillForm: { watch: async (tab) => watched.push(`fill ${tab}`) },
-    appliedCheck: { watch: async (tab, id) => watched.push(`applied ${tab} ${id}`) },
+    appliedCheck: {
+      watch: async (tab, id) => watched.push(`applied ${tab} ${id}`),
+      closed: async () => pageClosed,
+    },
   });
   const open = async (id = 2, openerTabId = 1) => {
     follow.onCreated({ id, openerTabId }); // not awaited: the page can load first
@@ -87,4 +90,11 @@ test("an applied job is found by address, or by title and company at the top of 
   );
   assert.equal(findApplied(list, { url: "https://y.test/", title: "Backend Engineer", text: "Globex" }), null);
   assert.equal(findApplied([job()], { url: JOB_URL }), null);
+});
+
+test("a company page saying the job is closed is not marked applying", async () => {
+  const { open, watched, statusNow } = setup({ pageClosed: true });
+  assert.equal(await open(), true);
+  assert.deepEqual(watched, []);
+  assert.equal(await statusNow(), "skipped"); // the applied check marks it closed
 });

@@ -14,9 +14,9 @@ const REQUIREMENT_NAMES = {
 };
 // What a person can do with a job. Apply opens the posting and marks it applying.
 // Applied is not one of them: it comes from a confirmation page, or from the
-// question below. An applied job has no buttons.
+// question below. An applied job has no buttons, and a closed one cannot be applied to.
 const MOVES = { applying: "Apply", saved: "Save", skipped: "Skip" };
-const STATUS_TONES = { saved: "brand", applying: "fair", applied: "good", skipped: "quiet" };
+const STATUS_TONES = { saved: "brand", applying: "fair", applied: "good", skipped: "quiet", closed: "quiet" };
 export const capital = (word) => word[0].toUpperCase() + word.slice(1);
 
 export function describeJob({ company, savedAt, status }) {
@@ -67,7 +67,9 @@ export function jobRow(job, actions) {
   const offered =
     job.status === "applied"
       ? []
-      : Object.keys(MOVES).filter((status) => status !== job.status && (status !== "applying" || url));
+      : Object.keys(MOVES).filter(
+          (status) => status !== job.status && (status !== "applying" || (url && job.status !== "closed")),
+        );
   const moves = offered.map((status) => {
     const button = el("button", MOVES[status], { type: "button", "aria-label": `${MOVES[status]}: ${job.title}` });
     button.addEventListener("click", () => {

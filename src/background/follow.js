@@ -66,6 +66,9 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
     if (job.status === "applied") {
       const named = job.company ? `${job.title} at ${job.company}` : job.title;
       state = { mode: "follow", title: "You already applied to this job", note: named, done: true };
+    } else if (await appliedCheck.closed(tabId, job.id)) {
+      await write({ ...followed, [tabId]: { ...entry, shown: true } });
+      return true;
     } else {
       await setStatus(storage, job.id, "applying");
       await appliedCheck.watch(tabId, job.id);

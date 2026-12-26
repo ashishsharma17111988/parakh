@@ -277,6 +277,9 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   // Applied without Parakh: one press records it, with the date.
   await job.bringToFront();
   await popup.reload();
+  await popup.getByRole("button", { name: "Job closed" }).click();
+  await expect(popup.getByRole("button", { name: "Marked closed" })).toBeDisabled();
+  await expect(status).toHaveText("Closed");
   await popup.getByRole("button", { name: "I already applied" }).click();
   await expect(popup.getByRole("heading", { name: "You already applied to this job" })).toBeVisible();
   await expect(status).toHaveText("Applied");

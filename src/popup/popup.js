@@ -54,12 +54,18 @@ function markButtons(status) {
   }
 }
 
+function markClosed(done) {
+  $("closed-mark").disabled = done;
+  $("closed-mark").textContent = done ? "Marked closed" : "Job closed";
+}
+
 function showActions(run) {
   $("job-actions").hidden = run?.status === "running" || !run?.card.match;
-  $("already-mark").hidden = $("job-actions").hidden;
+  $("already-mark").hidden = $("closed-mark").hidden = $("job-actions").hidden;
   if ($("job-actions").hidden) $("apply-note").hidden = true;
   if (run?.id === shownId) return;
   shownId = run?.id ?? null;
+  markClosed(false);
   markButtons(null);
 }
 
@@ -222,7 +228,7 @@ $("start-form").addEventListener("submit", async (event) => {
   const reply = await ask("quick_check");
   $("start").disabled = false;
   if (!reply.ok) return;
-  for (const id of ["card", "job-actions", "already-mark", "apply-note", "improve"]) $(id).hidden = true;
+  for (const id of ["card", "job-actions", "already-mark", "closed-mark", "apply-note", "improve"]) $(id).hidden = true;
   say("");
   onScreen = { quick: reply.data };
   $("saved").hidden = true;
@@ -314,6 +320,13 @@ $("already-mark").addEventListener("click", async () => {
   if (!reply.ok) return say(reply.error);
   markButtons(null);
   sayApplied({ ...reply.data.saved, appliedAt: new Date().toISOString() });
+});
+
+$("closed-mark").addEventListener("click", async () => {
+  const reply = await send({ action: "form", step: "closed_rated" });
+  if (!reply.ok) return say(reply.error);
+  markButtons(null);
+  markClosed(reply.data.saved.status === "closed");
 });
 
 $("linkedin-save").addEventListener("click", async () => {
