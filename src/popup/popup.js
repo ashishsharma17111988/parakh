@@ -300,7 +300,9 @@ async function start() {
     const saved = await send({ action: "open_saved", url: tabUrl });
     if (saved.data?.found) return draw((await send({ action: "get_run" })).data.run);
   }
-  if (!updated) draw(run);
+  // A finished rating of another page says nothing about this one.
+  const elsewhere = run?.status !== "running" && run?.card.job?.url && !forThisPage(run);
+  if (!updated) draw(elsewhere ? null : run);
 }
 
 renderBrandBar($("app-bar"), { popup: true });
