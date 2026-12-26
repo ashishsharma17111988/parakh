@@ -1,4 +1,4 @@
-// The "Follow me to company sites" switch. The permission itself is the
+// The "Follow me" switch. The permission itself is the
 // setting, so the browser's own record can never disagree with the switch.
 
 import { FOLLOW_ORIGINS } from "../background/follow.js";
