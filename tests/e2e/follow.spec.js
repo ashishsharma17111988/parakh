@@ -109,7 +109,7 @@ test("a company page that takes no more applications marks the job Closed", asyn
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-tracker.png` });
 });
 
-test("the floating icon opens Parakh on the page, and closes again", async () => {
+test("the floating icon opens Parakh on the page, and a click outside minimizes it", async () => {
   const site = await extension.context.newPage();
   await site.setViewportSize({ width: 1000, height: 700 });
   await site.goto("http://careers.test/float");
@@ -125,7 +125,16 @@ test("the floating icon opens Parakh on the page, and closes again", async () =>
   await expect(panel().getByRole("button", { name: "Menu" })).toBeVisible();
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/floating-open.png` });
   await expect(site.locator("parakh-fill")).toBeHidden();
+  // A click on the page minimizes the panel, and the icon brings the same one back.
+  const shown = site.locator("parakh-fill");
+  await panel().evaluate(() => (document.body.dataset.kept = "yes"));
+  await site.mouse.click(200, 400);
+  await expect(shown).toBeVisible();
+  await site.mouse.click(1000 - 40, 350);
+  await expect(shown).toBeHidden();
+  expect(await panel().evaluate(() => document.body.dataset.kept)).toBe("yes");
+  // The cross does the same.
   await site.mouse.click(1000 - 398 - 14, 30);
-  await expect.poll(panel).toBeFalsy();
+  await expect(shown).toBeVisible();
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/floating-icon.png` });
 });

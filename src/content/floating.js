@@ -13,6 +13,7 @@
   let root = null;
 
   const STYLE = `:host{all:initial!important;position:fixed!important;z-index:2147483647!important;right:0!important;bottom:0!important;opacity:1!important;visibility:visible!important;display:block!important;transform:none!important;filter:none!important}
+    [hidden]{display:none!important}
     button{all:unset;cursor:pointer;position:fixed;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgb(0 0 0/28%)}
     button:focus-visible{outline:3px solid #0f766e}
     /* Half way up, clear of the Fill box in the bottom corner. */
@@ -37,32 +38,61 @@
     return node;
   }
 
+  // A minimized panel is kept, so what was typed in it is still there. It is
+  // made afresh if the page has moved on to another address since.
+  let panel = [];
+  let address = "";
+
   function showIcon() {
     const open = button("open", "Open Parakh", showPanel);
     const logo = document.createElement("img");
     logo.src = chrome.runtime.getURL("icons/icon48.png");
     logo.alt = "";
     open.append(logo);
-    frame = null;
     hideFill.remove();
-    root.replaceChildren(root.firstChild, open);
+    root.append(open);
+  }
+
+  function minimize() {
+    if (!frame || panel[0].hidden) return;
+    for (const node of panel) node.hidden = true;
+    showIcon();
+  }
+
+  function discard() {
+    for (const node of panel) node.remove();
+    panel = [];
+    frame = null;
   }
 
   function showPanel() {
     document.documentElement.append(hideFill);
+    root.querySelector(".open")?.remove();
+    if (frame && address === location.href) {
+      for (const node of panel) node.hidden = false;
+      return;
+    }
+    discard();
+    address = location.href;
     frame = document.createElement("iframe");
     frame.src = chrome.runtime.getURL("popup/popup.html");
     frame.title = "Parakh";
-    const close = button("close", "Close Parakh", showIcon);
+    const close = button("close", "Close Parakh", minimize);
     close.textContent = "\u00d7";
-    root.replaceChildren(root.firstChild, frame, close);
+    panel = [frame, close];
+    root.append(...panel);
   }
+
+  // A click in the frame never reaches the page, and one on our own buttons
+  // arrives as the host, so anything else is outside.
+  document.addEventListener("pointerdown", (event) => event.isTrusted && event.target !== host && minimize(), true);
 
   function show(on) {
     if (!on) {
       host?.remove();
       hideFill.remove();
-      host = frame = null;
+      discard();
+      host = null;
       return;
     }
     if (host) return;
@@ -77,7 +107,9 @@
 
   // The popup cannot close its own frame, so it asks.
   window.addEventListener("message", (event) => {
-    if (frame && event.source === frame.contentWindow && event.data === "parakh-close") showIcon();
+    if (!frame || event.source !== frame.contentWindow || event.data !== "parakh-close") return;
+    discard(); // what it showed is out of date once the page has been filled
+    showIcon();
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[KEY]) show(changes[KEY].newValue === true);
