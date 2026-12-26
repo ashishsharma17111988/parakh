@@ -108,3 +108,24 @@ test("a company page that takes no more applications marks the job Closed", asyn
   await expect(row.getByText("Skipped", { exact: true })).toBeVisible();
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-tracker.png` });
 });
+
+test("the floating icon opens Parakh on the page, and closes again", async () => {
+  const site = await extension.context.newPage();
+  await site.setViewportSize({ width: 1000, height: 700 });
+  await site.goto("http://careers.test/float");
+  const icon = site.locator("parakh-float");
+  await expect(icon).toHaveCount(1);
+  const panel = () => site.frames().find((frame) => frame.url().endsWith("/popup/popup.html"));
+  // The shadow root is closed, so the icon is pressed where it is drawn.
+  await expect(async () => {
+    await site.mouse.click(1000 - 40, 350);
+    expect(panel()).toBeTruthy();
+  }).toPass();
+  await expect(panel().getByRole("heading", { name: "Parakh" })).toBeVisible();
+  await expect(panel().getByRole("button", { name: "Menu" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/floating-open.png` });
+  await expect(site.locator("parakh-fill")).toBeHidden();
+  await site.mouse.click(1000 - 398 - 14, 30);
+  await expect.poll(panel).toBeFalsy();
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/floating-icon.png` });
+});

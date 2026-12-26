@@ -20,6 +20,7 @@ import { saveReview } from "../tools/saved-reviews.js";
 import { createAppliedCheck } from "./applied-check.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
 import { createFillForm } from "./fill-form.js";
+import { createFloating } from "./floating.js";
 import { createFollow } from "./follow.js";
 import { createJobPage } from "./job-page.js";
 import { JOB_PAGES, PROFILE_PAGES } from "./job-sites.js";
@@ -97,6 +98,11 @@ const follow = createFollow({
   clock,
 });
 
+const floating = createFloating({ chromeApi: chrome, store: chrome.storage.local });
+for (const event of [chrome.runtime.onInstalled, chrome.runtime.onStartup, chrome.permissions.onAdded]) {
+  event.addListener(() => void floating.sync());
+}
+chrome.permissions.onRemoved.addListener(() => void floating.sync());
 chrome.tabs.onCreated.addListener((tab) => void follow.onCreated(tab));
 // A page gets one notice: that the job followed here, or was received, or else the Fill button.
 chrome.tabs.onUpdated.addListener(async (tabId, change) => {

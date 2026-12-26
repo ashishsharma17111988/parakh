@@ -2,6 +2,10 @@
 body {
   width: 380px;
 }
+/* In the panel on a page the frame sets the width, so a scrollbar fits. */
+.framed body {
+  width: auto;
+}
 .bar {
   padding: 0.6rem 1rem;
 }

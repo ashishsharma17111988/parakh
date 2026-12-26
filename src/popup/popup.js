@@ -266,7 +266,7 @@ $("finished-close").addEventListener("click", () => $("finished-dialog").close()
 $("fill-form").addEventListener("click", async () => {
   $("fill-form").disabled = true;
   const reply = await send({ action: "form", step: "fill" });
-  if (reply.ok) return window.close(); // the page shows what happens next
+  if (reply.ok) return closePopup(); // the page shows what happens next
   $("fill-form").disabled = false;
   say(reply.error);
 });
@@ -282,6 +282,14 @@ async function offerFill() {
     $("fill-form").textContent = "Fill my email";
   }
   if (found) $("start").classList.add("secondary");
+}
+
+// Opened from the floating icon, Parakh is in a frame on the page.
+const framed = window.top !== window;
+document.documentElement.classList.toggle("framed", framed);
+function closePopup() {
+  if (framed) window.parent.postMessage("parakh-close", "*");
+  else window.close();
 }
 
 // Jobs left at applying are asked about, since Parakh cannot always tell.

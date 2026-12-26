@@ -59,6 +59,14 @@ test("permissions match the allow list (change them only with an ADR)", () => {
   // Asked for only when the person turns on following to company sites (ADR 0017).
   assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
   assert.equal(manifest.content_scripts, undefined);
+  // The floating icon frames the popup. A new address each session keeps sites from guessing it (ADR 0019).
+  assert.deepEqual(manifest.web_accessible_resources, [
+    {
+      resources: ["popup/popup.html", "icons/icon48.png"],
+      matches: ["http://*/*", "https://*/*"],
+      use_dynamic_url: true,
+    },
+  ]);
   assert.equal(manifest.optional_permissions, undefined);
 });
 

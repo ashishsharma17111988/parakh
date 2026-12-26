@@ -9,6 +9,7 @@ import { read, rel, root, walk } from "../helpers/files.js";
 // with logic in it here: move the logic to its own file and test that.
 const END_TO_END_ONLY = [
   "src/background/index.js",
+  "src/content/floating.js",
   "src/popup/popup.js",
   "src/popup/quick-view.js",
   "src/popup/review-view.js",
