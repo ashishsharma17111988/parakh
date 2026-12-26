@@ -2,7 +2,7 @@
 // they survive the worker being stopped and restarted.
 import { createAgentServer } from "../ports/agent-server.js";
 import { showFillPanel } from "../ports/fill-panel.js";
-import { fillFormFields, readFormFields } from "../ports/form-fields.js";
+import { asksForNewPassword, fillFormFields, readFormFields } from "../ports/form-fields.js";
 import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
@@ -60,7 +60,7 @@ const openSaved = createOpenSaved({ storage, runs });
 const setSkill = createSetSkill({ storage });
 const fillForm = createFillForm({
   chromeApi: chrome,
-  page: { readFields: readFormFields, fillFields: fillFormFields, showPanel: showFillPanel },
+  page: { readFields: readFormFields, fillFields: fillFormFields, showPanel: showFillPanel, asksForNewPassword },
   storage,
   session: createStorage(chrome.storage.session),
   server,

@@ -92,6 +92,8 @@ Until Parakh is unlocked, no page shows the Tracker, Resume or Settings menu.
 
 Saving a changed resume or LinkedIn profile picks out the skills it names (`POST /skills`, tools `get_my_profile` and `save_skills`). Skills show as removable buttons.
 
+Sign-up pages: a create-account page offers to fill the saved email, never the password, and after Apply the popup says what it did.
+
 ## Python server
 
 Status: done (ADR 0010). The loop, tools and model call moved to `server/` and the extension talks to it on this computer.

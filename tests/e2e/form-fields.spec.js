@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { fillFormFields, readFormFields } from "../../src/ports/form-fields.js";
+import { asksForNewPassword, fillFormFields, readFormFields } from "../../src/ports/form-fields.js";
 
 const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
 
@@ -68,4 +68,17 @@ test("leaves alone what is the person's to do or does not fit", async ({ page })
   expect(result).toEqual({ filled: [], failed: plan.map((item) => item.id) });
   await expect(page.getByLabel("Phone")).toHaveValue("+91 98000 00000");
   await expect(page.getByLabel("I agree")).not.toBeChecked();
+});
+
+test("tells a create-account page from a sign-in page", async ({ page }) => {
+  const asks = async (html) => {
+    await page.setContent(html);
+    return page.evaluate(asksForNewPassword);
+  };
+  const box = (more = "") => `<input type="password" ${more}>`;
+  expect(await asks(box())).toBe(false);
+  expect(await asks(box('autocomplete="current-password"'))).toBe(false);
+  expect(await asks(box() + box("hidden"))).toBe(false);
+  expect(await asks(box() + box())).toBe(true);
+  expect(await asks(box('autocomplete="new-password"'))).toBe(true);
 });

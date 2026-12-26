@@ -5,6 +5,9 @@ import { readFileSync } from "node:fs";
 import { launchExtension } from "../helpers/launch-extension.js";
 
 const FORM_URL = "http://careers.test/apply";
+const signUp = `<form><label>Email address <input type="text" name="email"></label>
+  <label>Password <input type="password"></label><label>Verify password <input type="password"></label>
+  <label><input type="checkbox"> I agree</label><button>Create account</button></form>`;
 const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
 
 let extension;
@@ -37,7 +40,9 @@ test.beforeAll(async () => {
     const left = body.fields.map((field) => field.id).filter((one) => !plan.some((item) => item.id === one));
     await route.fulfill({ json: { plan, left, askable, asked: [], note: null } });
   });
-  await context.route("http://careers.test/**", (route) => route.fulfill({ contentType: "text/html", body: form }));
+  await context.route("http://careers.test/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: route.request().url().endsWith("/register") ? signUp : form }),
+  );
 
   const settings = await context.newPage();
   await settings.goto(extension.settingsUrl);
@@ -129,5 +134,39 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await site.reload();
   await site.waitForTimeout(500);
   await expect(panel).toHaveCount(0);
+  await site.close();
+});
+
+test("a create-account page gets only the saved email", async () => {
+  const settings = await context.newPage();
+  await settings.goto(extension.popupUrl);
+  await settings.evaluate(async () => {
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    await createProtectedStorage(chrome).storage.set("details", {
+      details: { email: "asha@example.com" },
+      answers: {},
+    });
+  });
+  await settings.close();
+  const sentBefore = asked.length;
+
+  const site = await context.newPage();
+  await site.goto("http://careers.test/register");
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.goto(extension.popupUrl);
+  await site.bringToFront();
+  await popup.reload();
+  await expect(popup.getByRole("heading", { name: "Sign-up form found" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/signup.png` });
+  await popup.getByRole("button", { name: "Fill my email" }).evaluate((button) => button.click());
+
+  await expect(site.locator('input[name="email"]')).toHaveValue("asha@example.com");
+  await expect(site.locator("parakh-fill")).toContainText("Only you can do: Password, I agree");
+  for (const password of await site.locator('input[type="password"]').all()) await expect(password).toHaveValue("");
+  await expect(site.locator('input[type="checkbox"]')).not.toBeChecked();
+  expect(site.url()).toBe("http://careers.test/register");
+  expect(asked).toHaveLength(sentBefore); // no server, so no AI
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/signup-filled.png` });
   await site.close();
 });

@@ -1,4 +1,4 @@
-// Reads and fills the fields of an application form. Both functions run inside
+// Reads and fills the fields of an application form. These functions run inside
 // the web page through chrome.scripting.executeScript, so each must stay self
 // contained: no imports and no outside variables. Neither clicks or submits
 // anything (ADR 0005), and reading never returns what a field holds.
@@ -71,6 +71,15 @@ export function readFormFields() {
     });
   }
   return fields;
+}
+
+// Is this a create-account page? Sign-in pages have one current password, so
+// only a second password box, or one marked as new, counts. Values are never read.
+export function asksForNewPassword() {
+  const boxes = [...document.querySelectorAll("input[type='password']")].filter((box) =>
+    box.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
+  );
+  return boxes.length > 1 || boxes.some((box) => box.autocomplete === "new-password");
 }
 
 // plan: [{ id, value }]. A field the person already filled is left alone, and a
