@@ -13,8 +13,14 @@ const page = [
   "Experience",
   "Manager at Globex",
   "Led a Python team.",
+  "Licenses & certifications",
+  "Certified Scrum Master",
   "Skills",
   "Python",
+  "Projects",
+  "A Spring Boot side project",
+  "Who your viewers also viewed",
+  "A Java lead",
   "Interests",
   "Spring Boot Developers group",
   "More profiles for you",
@@ -23,7 +29,7 @@ const page = [
 
 test("keeps the person's own sections and drops posts and other people", () => {
   const kept = ownSections(page);
-  for (const mine of ["Engineering manager", "I build teams.", "Manager at Globex", "Python"])
+  for (const mine of ["Engineering manager", "I build teams.", "Manager at Globex", "Certified Scrum Master", "Python"])
     assert.ok(kept.includes(mine), mine);
   assert.doesNotMatch(kept, /Java|Spring Boot|posted/);
 });
