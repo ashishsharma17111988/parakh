@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createFollow } from "../../../src/background/follow.js";
-import { APPLICATIONS_KEY, findApplied, listApplications } from "../../../src/tools/applications.js";
+import { APPLICATIONS_KEY, findFinished, listApplications } from "../../../src/tools/applications.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const JOB_URL = "https://www.linkedin.com/jobs/view/1";
@@ -16,7 +16,7 @@ const job = (more = {}) => ({
   ...more,
 });
 
-function setup({ allowed = true, status, opener = { url: JOB_URL, title: "Job" } } = {}) {
+function setup({ allowed = true, status, pageClosed = false, opener = { url: JOB_URL, title: "Job" } } = {}) {
   const panels = [];
   const watched = [];
   const tabs = { 1: opener, 2: { url: "https://careers.acme.test/apply" } };
@@ -33,7 +33,10 @@ function setup({ allowed = true, status, opener = { url: JOB_URL, title: "Job" }
     storage,
     session: memoryStorage(),
     fillForm: { watch: async (tab) => watched.push(`fill ${tab}`) },
-    appliedCheck: { watch: async (tab, id) => watched.push(`applied ${tab} ${id}`) },
+    appliedCheck: {
+      watch: async (tab, id) => watched.push(`applied ${tab} ${id}`),
+      closed: async () => pageClosed,
+    },
   });
   const open = async (id = 2, openerTabId = 1) => {
     follow.onCreated({ id, openerTabId }); // not awaited: the page can load first
@@ -82,13 +85,21 @@ test("a job already applied says so, and one is recognised by its title when the
 
 test("an applied job is found by address, or by title and company at the top of a page", () => {
   const list = [job({ status: "applied" })];
-  assert.equal(findApplied(list, { url: `${JOB_URL}#x`, title: "", text: "" }).id, "a");
+  assert.equal(findFinished(list, { url: `${JOB_URL}#x`, title: "", text: "" }).id, "a");
   assert.equal(
-    findApplied(list, { url: "https://y.test/", title: "Careers", text: "Backend engineer at ACME" }).id,
+    findFinished(list, { url: "https://y.test/", title: "Careers", text: "Backend engineer at ACME" }).id,
     "a",
   );
-  assert.equal(findApplied(list, { url: "https://y.test/", title: "Backend Engineer", text: "Globex" }), null);
-  assert.equal(findApplied([job()], { url: JOB_URL }), null);
+  assert.equal(findFinished(list, { url: "https://y.test/", title: "Backend Engineer", text: "Globex" }), null);
+  assert.equal(findFinished([job()], { url: JOB_URL }), null);
+  assert.equal(findFinished([job({ status: "closed" })], { url: JOB_URL }).status, "closed");
+});
+
+test("a company page saying the job is closed is not marked applying", async () => {
+  const { open, watched, statusNow } = setup({ pageClosed: true });
+  assert.equal(await open(), true);
+  assert.deepEqual(watched, []);
+  assert.equal(await statusNow(), "skipped"); // the applied check marks it closed
 });
 
 test("an empty tab is followed only if its site sends it on at once", async () => {

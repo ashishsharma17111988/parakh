@@ -1,6 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { asksForNewPassword, fillFormFields, readFormFields, showsConfirmation } from "../../src/ports/form-fields.js";
+import {
+  asksForNewPassword,
+  fillFormFields,
+  readFormFields,
+  showsClosed,
+  showsConfirmation,
+} from "../../src/ports/form-fields.js";
 
 const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
 
@@ -92,4 +98,17 @@ test("tells a confirmation page from a form that mentions applying", async ({ pa
   expect(await says("<p>Your application has been submitted.</p>")).toBe(true);
   expect(await says("<p>Once your application is received we will write.</p>")).toBe(false);
   expect(await says("<p>Thank you for applying to Acme. Fill this in.</p><input><input><input>")).toBe(false);
+});
+
+test("tells a closed job from a page that only talks about closing", async ({ page }) => {
+  const says = async (html) => {
+    await page.setContent(html);
+    return page.evaluate(showsClosed);
+  };
+  expect(await says("<p>This job is no longer accepting applications.</p>")).toBe(true);
+  expect(await says("<p>No longer accepting applications</p>")).toBe(true);
+  expect(await says("<p>Sorry, this position has been filled.</p>")).toBe(true);
+  expect(await says("<p>Applications close on Friday.</p>")).toBe(false);
+  expect(await says("<p>This role is open until filled.</p>")).toBe(false);
+  expect(await says("<p>No longer accepting applications</p><input><input><input>")).toBe(false);
 });

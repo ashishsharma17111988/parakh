@@ -3,7 +3,7 @@
 // so it must stay self contained: no imports and no outside variables. All text
 // goes in as text, and only a real click of the person counts.
 
-// state: { mode: "button" | "busy" | "done" | "error" | "applied" | "follow", values, open, left, note }
+// state: { mode: "button" | "busy" | "done" | "error" | "applied" | "follow" | "closed", values, open, left, note }
 // values: what was typed. open: [{ id, label, type, options, required, draft }]
 // for the person to answer here. left: names of what only they can do.
 export function showFillPanel(state) {
@@ -241,6 +241,7 @@ export function showFillPanel(state) {
       error: "Parakh could not fill this page",
       applied: "Marked as Applied",
       follow: state.title,
+      closed: "This job is closed",
     };
     const head = make("div", "", "head");
     head.setAttribute("role", "status");
@@ -249,7 +250,7 @@ export function showFillPanel(state) {
     if (state.mode === "done") box.append(...done());
     else if (state.note) box.append(make("p", state.note));
     if (state.mode === "follow" && !state.done) box.append(press("Fill this page", "fill", "primary"));
-    if (state.mode === "applied") box.append(press("Undo", "applied_undo", "outline"));
+    if (state.mode === "applied" || state.mode === "closed") box.append(press("Undo", "applied_undo", "outline"));
     if (state.mode === "error") box.append(press("Fill this page", "fill", "primary"));
   }
   host.shadowRoot.replaceChildren(style, box);

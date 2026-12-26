@@ -6,9 +6,9 @@ import { APPLICATIONS_KEY, listApplications } from "../../../src/tools/applicati
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const job = (id, more = {}) => ({ id, title: `Job ${id}`, company: "Acme", score: 1, savedAt: "2026-01-01", ...more });
-const page = { showsConfirmation: () => {}, showPanel: () => {} };
+const page = { showsClosed: () => {}, showsConfirmation: () => {}, showPanel: () => {} };
 
-function setup({ confirmed = true, blocked = false } = {}) {
+function setup({ confirmed = true, blocked = false, closed = false } = {}) {
   const panels = [];
   const storage = memoryStorage({
     [APPLICATIONS_KEY]: [job("a", { status: "applying" }), job("b", { status: "applying" })],
@@ -19,7 +19,7 @@ function setup({ confirmed = true, blocked = false } = {}) {
       executeScript: async ({ func, args }) => {
         if (blocked) throw new Error("Cannot access contents of the page.");
         if (func === page.showPanel) panels.push(args[0]);
-        return [{ result: confirmed }];
+        return [{ result: func === page.showsClosed ? closed : confirmed }];
       },
     },
   };
@@ -113,7 +113,20 @@ test("the popup is told about an applied job on the page, and the page is read o
   assert.deepEqual((await check("applied")).data.job, {
     title: posted.title,
     company: "Acme",
+    status: "applied",
     appliedAt: "2026-01-02",
   });
   assert.deepEqual((await check("applied", { ok: false })).data, { job: null });
+});
+
+test("a watched page saying the job is closed marks it Closed, and Undo restores it", async () => {
+  const { check, panels, status } = setup({ closed: true });
+  await check.started("b");
+  assert.equal(await check.onUpdated(7, loaded), true);
+  assert.equal(await status("b"), "closed");
+  assert.equal(panels[0].mode, "closed");
+  assert.match(panels[0].note, /Job b at Acme no longer accepts applications/);
+  await check.undo(7);
+  assert.equal(await status("b"), "applying");
+  assert.equal(await check.closed(7, "missing"), false);
 });

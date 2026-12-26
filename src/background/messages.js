@@ -41,6 +41,7 @@ const appliedSteps = {
 async function formStep({ fillForm, appliedCheck, saveJob }, message, tabId) {
   const { step, answers } = message;
   if (step === "applied_rated") return saveJob("applied"); // "I already applied", on the rating
+  if (step === "closed_rated") return saveJob("closed"); // "Job closed", on the rating
   if (Object.hasOwn(appliedSteps, step)) return appliedSteps[step](appliedCheck, message, tabId);
   if (step === "detect") return fillForm.detect();
   if (step === "dismiss") return fillForm.dismiss(tabId);

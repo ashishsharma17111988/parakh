@@ -3,7 +3,7 @@
 // applied, with an Undo. When Parakh cannot tell, the popup asks. It only sees
 // pages Chrome already lets it into, and only a yes or no leaves the page.
 
-import { findApplied, listApplications, setStatus, updateApplication } from "../tools/applications.js";
+import { findFinished, listApplications, setStatus, updateApplication } from "../tools/applications.js";
 
 export const WATCH_KEY = "appliedWatch"; // session: { tabs, notYet, undo }
 
@@ -35,7 +35,30 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     });
   }
 
+  // Marks the job, stops watching the tab and offers Undo on the page.
+  async function settle(tabId, job, status, panel) {
+    await setStatus(storage, job.id, status);
+    const watch = await read();
+    const tabs = { ...watch.tabs };
+    delete tabs[tabId];
+    await write({ ...watch, tabs, undo: { tabId, id: job.id, status: job.status } });
+    await inject(tabId, page.showPanel, [panel]);
+    return true;
+  }
+
+  const named = ({ title, company }) => (company ? `${title} at ${company}` : title);
+  const jobById = async (id) => (await listApplications(storage)).find((job) => job.id === id);
+
+  // True when the page says the job takes no more applications.
+  async function closed(tabId, jobId) {
+    const job = await jobById(jobId);
+    if (!job || job.status === "applied" || (await inject(tabId, page.showsClosed)) !== true) return false;
+    const note = `${named(job)} no longer accepts applications. Marked Closed in your tracker.`;
+    return settle(tabId, job, "closed", { mode: "closed", note });
+  }
+
   return {
+    closed,
     watch: watchTab,
 
     // Apply was pressed on the page in front.
@@ -50,23 +73,19 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
       if (job && !(await read()).tabs[tabId]) await watchTab(tabId, job.id);
     },
 
-    // True when the new page showed the application was received.
+    // True when the new page showed how the application ended: received, or
+    // the job no longer open.
     async onUpdated(tabId, change) {
       if (change.status !== "complete") return false;
-      const watch = await read();
-      const jobId = watch.tabs[tabId];
+      const jobId = (await read()).tabs[tabId];
       if (!jobId) return false;
       try {
+        if (await closed(tabId, jobId)) return true;
         if ((await inject(tabId, page.showsConfirmation)) !== true) return false;
-        const job = (await listApplications(storage)).find((one) => one.id === jobId);
+        const job = await jobById(jobId);
         if (job?.status !== "applying") return false;
-        await setStatus(storage, jobId, "applied");
-        const { [tabId]: done, ...tabs } = watch.tabs;
-        await write({ ...watch, tabs, undo: { tabId, id: done } });
-        const at = job.company ? ` at ${job.company}` : "";
-        const note = `This page says your application for ${job.title}${at} was received.`;
-        await inject(tabId, page.showPanel, [{ mode: "applied", note }]);
-        return true;
+        const note = `This page says your application for ${named(job)} was received.`;
+        return await settle(tabId, job, "applied", { mode: "applied", note });
       } catch {
         return false; // another website, or Parakh is locked: the popup will ask
       }
@@ -75,19 +94,25 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     async undo(tabId) {
       const watch = await read();
       if (watch.undo?.tabId !== tabId) return { ok: false, error: "There is nothing to undo on this page." };
-      await setStatus(storage, watch.undo.id, "applying");
+      await setStatus(storage, watch.undo.id, watch.undo.status);
       await write({ ...watch, undo: null, notYet: [...watch.notYet, watch.undo.id] });
       return { ok: true };
     },
 
-    // Has the person applied to the job on the page in front? The page is read
-    // only when there is an applied job it could be.
+    // Is the job on the page in front already applied to, or closed? The page
+    // is read only when there is such a job it could be.
     async here() {
       const list = await listApplications(storage);
-      if (!list.some((job) => job.status === "applied")) return { ok: true, data: { job: null } };
+      if (!list.some((job) => job.status === "applied" || job.status === "closed"))
+        return { ok: true, data: { job: null } };
       const front = await readPage();
-      const job = front.ok ? findApplied(list, front.data) : null;
-      const found = job && { title: job.title, company: job.company, appliedAt: job.appliedAt ?? null };
+      const job = front.ok ? findFinished(list, front.data) : null;
+      const found = job && {
+        title: job.title,
+        company: job.company,
+        status: job.status,
+        appliedAt: job.appliedAt ?? null,
+      };
       return { ok: true, data: { job: found } };
     },
 

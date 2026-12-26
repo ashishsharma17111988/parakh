@@ -7,6 +7,7 @@ const JOB_URL = "http://jobs.test/backend-engineer";
 const pages = {
   "jobs.test": `<h1>Backend Engineer</h1><p>Acme</p>
     <a href="http://careers.test/apply" target="_blank" rel="noopener noreferrer">Apply</a>`,
+  "closed.test": `<h1>Data Engineer</h1><p>This position is no longer accepting applications.</p>`,
   "careers.test": `<form><label>Full name <input></label><label>Email <input></label><label>Phone <input></label></form>`,
 };
 let extension;
@@ -14,7 +15,7 @@ let extension;
 test.beforeAll(async () => {
   extension = await launchExtension({ hostPermissions: ["http://*/*", "https://*/*"] });
   const { context } = extension;
-  await context.route(/(jobs|careers)\.test/, (route) =>
+  await context.route(/(jobs|careers|closed)\.test/, (route) =>
     route.fulfill({ contentType: "text/html", body: pages[new URL(route.request().url()).hostname] }),
   );
   const settings = await context.newPage();
@@ -58,4 +59,34 @@ test("the job follows to the company tab, and the popup says when it was already
   await expect(popup.getByRole("heading", { name: "You already applied to this job" })).toBeVisible();
   await expect(popup.getByText(/Backend Engineer at Acme, on /)).toBeVisible();
   if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/already.png` });
+});
+
+test("a company page that takes no more applications marks the job Closed", async () => {
+  const { context } = extension;
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    const job = { id: "j2", title: "Data Engineer", company: "Acme", status: "skipped", score: 70 };
+    const url = "http://jobs.test/data-engineer";
+    await createProtectedStorage(chrome).storage.set("applications", [{ ...job, url, savedAt: "2026-01-01" }]);
+  });
+  await settings.close();
+
+  const job = await context.newPage();
+  await job.goto("http://jobs.test/data-engineer");
+  await job.setContent('<a href="http://closed.test/apply" target="_blank">Apply</a>');
+  const [company] = await Promise.all([context.waitForEvent("page"), job.getByRole("link", { name: "Apply" }).click()]);
+  const panel = company.locator("parakh-fill");
+  await expect(panel).toContainText("This job is closed");
+  await expect(panel).toContainText("Data Engineer at Acme no longer accepts applications.");
+  await expect(panel.getByRole("button", { name: "Undo" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await company.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed.png` });
+
+  const tracker = await context.newPage();
+  await tracker.goto(extension.trackerUrl);
+  const row = tracker.getByRole("listitem").filter({ hasText: "Data Engineer" });
+  await expect(row.getByText("Closed", { exact: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: /^(Apply|Save|Skip):/ })).toHaveCount(0);
+  if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-tracker.png` });
 });
