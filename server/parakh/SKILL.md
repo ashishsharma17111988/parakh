@@ -4,7 +4,9 @@ description: When and how to call Parakh's five tools while reviewing a job post
 ---
 # Reviewing a job
 
-Usual order: `get_job_page`, `get_my_profile`, `match_skills`, `calculate_experience` (only if there are dated jobs), `check_dealbreakers`, then answer.
+1. First reply: `get_job_page` and `get_my_profile` together.
+2. Second reply: `match_skills`, `calculate_experience` (only if there are dated jobs) and `check_dealbreakers` together, in that order. They run one after the other, so the later ones can use what the earlier ones found.
+3. Third reply: the answer.
 
 ## get_job_page
 
@@ -32,7 +34,7 @@ Returns the resume text, LinkedIn text, skills and preferred locations, work mod
 
 Compares the skills the job asks for with the user's, and works out the score.
 
-Call it: after `get_job_page`, with every skill or tool the job asks for.
+Call it: after `get_job_page`, with every skill or tool the job asks for. Leave out personal qualities such as teamwork or communication.
 Do not call it: before the job text is read, or with skills the job does not mention. Do not work out a score yourself.
 
 Parameters:
@@ -40,7 +42,7 @@ Parameters:
 - `company` (optional): the hiring company, copied exactly from the job text.
 - `skills` (required): 1 to 40 entries.
 - `skills[].skill` (required): one skill or tool, for example Node.js.
-- `skills[].evidence` (required): a short quote copied from the job text that asks for it.
+- `skills[].evidence` (required): a short quote copied word for word from the job text. It must contain the skill's name, or the skill is not counted.
 - `skills[].importance` (optional): `required` (the default) or `preferred`.
 - `skills[].relatedTo` (optional): for a skill the profile does not name but clearly shows, the skill or experience it follows from, copied from the profile. It is shown to the user as a hint and does not change the score. Fill it whenever the profile shows the skill without naming it, for example generative AI or machine learning from RAG work.
 
@@ -50,7 +52,7 @@ Returns the score, matched, missing and unverified skills. A quote that is not i
 
 Checks the job's hard requirements against the user's profile.
 
-Call it: after `get_job_page`, and after `calculate_experience` if you pass experience.
+Call it: after `get_job_page`, and after `calculate_experience` if you pass experience. The same reply is fine when it comes later in it.
 Do not call it: for a requirement the job does not state. If the job states none of the four, skip this tool.
 
 Parameters (pass at least one group):

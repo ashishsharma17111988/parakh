@@ -5,6 +5,7 @@ from itertools import pairwise
 from parakh.agent import MAX_TOOL_CALLS_PER_STEP
 from parakh.config import Settings
 from parakh.debug import main
+from parakh.details import FIELDS, QUESTIONS
 from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE, SAMPLE_SCORE, ScriptedLlm, call_tool, sample_replies
 from parakh.review import run_review
 
@@ -101,3 +102,21 @@ def test_each_model_and_tool_call_says_how_long_it_took():
     )
     timed = [event for event in events if event["type"] in ("model", "tool_result")]
     assert timed and all(event["ms"] == 250 for event in timed)
+
+
+def test_tools_asked_for_together_give_the_same_rating_in_three_calls():
+    page, profile, match, experience, dealbreakers, answer = sample_replies()
+
+    def together(*replies):
+        return {**page, "tool_calls": [call for reply in replies for call in reply["tool_calls"]]}
+
+    llm, result, events = review([together(page, profile), together(match, experience, dealbreakers), answer])
+    assert len(llm.calls) == 3
+    assert result["match"]["score"] == SAMPLE_SCORE
+    # The experience check needs the years that the call before it in the same reply worked out.
+    checks = results_of(events)["check_dealbreakers"]["data"]["results"]
+    assert [item["status"] for item in checks] == ["pass", "fail"]
+
+
+def test_every_detail_and_answer_fits_in_one_reply():
+    assert len(FIELDS) + len(QUESTIONS) <= MAX_TOOL_CALLS_PER_STEP
