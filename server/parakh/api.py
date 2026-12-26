@@ -20,7 +20,7 @@ from .forms import fill_form
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
 from .privacy import where
-from .review import run_review
+from .review import LEAST_CALLS, MOST_CALLS, USUAL_CALLS, run_review
 from .suggest import SuggestionError, suggest_line
 
 log = logging.getLogger("parakh")
@@ -84,6 +84,7 @@ class ReviewRequest(BaseModel):
     page: Page
     profile: dict
     model: ModelChoice | None = None
+    maxCalls: int = Field(USUAL_CALLS, ge=LEAST_CALLS, le=MOST_CALLS)
 
 
 def _only_the_extension(request: Request):
@@ -105,8 +106,8 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
         except ValueError as error:  # an incomplete or unsafe choice
             raise HTTPException(502, str(error)) from None
 
-    async def run(page, profile, llm, on_step):
-        return await run_review(page=page, profile=profile, llm=llm, on_step=on_step)
+    async def run(page, profile, llm, max_calls, on_step):
+        return await run_review(page=page, profile=profile, llm=llm, max_calls=max_calls, on_step=on_step)
 
     jobs = Jobs(run, store=store, queue=queue, workers=workers, clock=clock)
 
@@ -138,7 +139,7 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
     @app.post("/reviews", status_code=202)
     async def add_review(body: ReviewRequest):
         try:
-            return {"id": jobs.add(body.page.model_dump(), body.profile, llm_for(body.model))}
+            return {"id": jobs.add(body.page.model_dump(), body.profile, llm_for(body.model), body.maxCalls)}
         except QueueFull:
             raise HTTPException(429, "Too many reviews are waiting. Try again in a minute.") from None
 

@@ -9,7 +9,7 @@ const STATUS = {
   done: "done",
   cancelled: "cancelled",
   error: "failed",
-  step_limit: "stopped at the step limit",
+  step_limit: "stopped at the limit on AI calls",
 };
 const TOOL_TONE = { ok: "good", error: "low" };
 

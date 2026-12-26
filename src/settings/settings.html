@@ -86,6 +86,9 @@
           <input id="model-model" type="text" autocomplete="off" />
           <p id="model-hint" class="note"></p>
         </div>
+        <label for="model-calls">Most AI calls for one job review</label>
+        <input id="model-calls" type="number" min="4" max="20" step="1" aria-describedby="model-calls-note" />
+        <p id="model-calls-note" class="note">A review usually needs about 6. Choose from 4 to 20. You can review as many jobs as you like.</p>
         <p id="model-goes-to" class="note"></p>
         <ul id="model-errors" class="errors" role="alert"></ul>
         <p class="actions"><button id="model-save" type="submit">Save model</button><button id="model-test" class="secondary" type="button">Test connection</button></p>

@@ -6,6 +6,7 @@ import { createStorage } from "../ports/storage.js";
 import { createVaultStorage } from "../ports/vault-storage.js";
 import { RUN_KEY, TRACE_KEY } from "../agent/run-view.js";
 import { FILL_CACHE_KEY } from "../tools/fill-cache.js";
+import { CALL_LIMIT_KEY } from "../tools/call-limit.js";
 import { MODEL_KEY } from "../tools/model-choice.js";
 import { APPLICATIONS_KEY } from "../tools/applications.js";
 import { DETAILS_KEY } from "../tools/details.js";
@@ -24,6 +25,7 @@ export const PROTECTED_KEYS = [
   APPLICATIONS_KEY,
   SKILL_NOTES_KEY,
   MODEL_KEY,
+  CALL_LIMIT_KEY,
   REVIEWS_KEY,
   SAVED_ANSWERS_KEY,
   OLD_KEY,

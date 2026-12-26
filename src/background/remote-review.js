@@ -1,6 +1,7 @@
 // Runs one review on the server: hands over the page and profile, then asks for
 // progress until it ends, passing each new event on as it appears.
 
+import { readCallLimit } from "../tools/call-limit.js";
 import { modelField } from "../tools/model-choice.js";
 import { readProfile } from "../tools/profile.js";
 
@@ -20,6 +21,7 @@ export function createRemoteReview({ server, storage, sleep = wait }) {
       const { id } = await server.add({
         page: { title: title.slice(0, MAX_TITLE), url: url.slice(0, MAX_URL), text },
         profile: { resumeText, linkedinText, skills, preferences },
+        maxCalls: await readCallLimit(storage),
         ...(await modelField(storage)),
       });
       let seen = 0;

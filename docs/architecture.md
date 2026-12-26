@@ -70,7 +70,7 @@ No content scripts unless that switch is on. No broad host permissions unless th
 | Page has no readable text | `get_job_page` returns an error telling the model to ask the user to open the job page |
 | User cancels | The server is told to stop, later events are ignored, steps so far stay in the trace |
 | Chrome stops the worker mid run | The next popup marks the review as interrupted and offers to start again |
-| Step cap reached | Run ends with status `step_limit`, and the popup says the review stopped |
+| Limit on model calls reached | Run ends with status `step_limit`. The popup names the limit and links to the setting (ADR 0020) |
 
 ## The review, from click to card
 

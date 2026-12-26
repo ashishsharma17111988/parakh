@@ -85,6 +85,7 @@ function showImprove(run) {
 // The waiting screen: a spinner, what is happening and a way to stop.
 function showBusy(busy) {
   $("progress").className = busy ? "card busy" : "";
+  $("limit-note").hidden = true;
   for (const id of ["spinner", "busy-note", "cancel"]) $(id).hidden = !busy;
 }
 
@@ -164,6 +165,10 @@ function draw(run) {
   const running = run?.status === "running";
   $("start-form").hidden = running;
   showBusy(running);
+  if (run?.status === "step_limit") {
+    $("progress").className = "card limit";
+    $("limit-note").hidden = false;
+  }
   $("card").hidden = !run;
   if (run) {
     if ($("status").textContent !== statusText(run)) say(statusText(run));
@@ -236,6 +241,7 @@ $("start-form").addEventListener("submit", async (event) => {
   if (!reply.ok) return;
   for (const id of ["card", "job-actions", "already-mark", "closed-mark", "apply-note", "improve"]) $(id).hidden = true;
   say("");
+  showBusy(false);
   onScreen = { quick: reply.data };
   $("saved").hidden = true;
   renderQuick($("quick"), reply.data, reviewWithAi, skillActions);

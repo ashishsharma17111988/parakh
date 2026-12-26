@@ -18,10 +18,14 @@ const STATUS_TEXT = {
   running: "Reviewing the job...",
   done: "Review finished.",
   cancelled: "Review cancelled.",
-  step_limit: "The review stopped before it finished. Try again.",
+  step_limit: "Stopped at your limit on AI calls.",
 };
 
-export const statusText = (run) => (run.status === "error" ? run.error : STATUS_TEXT[run.status]);
+export function statusText({ status, error, callLimit }) {
+  if (status === "error") return error;
+  if (status === "step_limit" && callLimit) return `Stopped at your limit of ${callLimit} AI calls.`;
+  return STATUS_TEXT[status];
+}
 
 const tagList = (items) =>
   withChildren(

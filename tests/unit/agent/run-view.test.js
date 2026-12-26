@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { applyEvent, finishRun, newRun } from "../../../src/agent/run-view.js";
+import { statusText } from "../../../src/popup/review-view.js";
 
 const fresh = () => newRun({ id: "r1", startedAt: "2026-06-01T00:00:00Z" });
 const play = (events) => events.reduce((run, event) => applyEvent(run, event), fresh());
@@ -86,4 +87,10 @@ test("finishing keeps only the outcome, not the message history", () => {
   const run = finishRun(fresh(), { status: "done", answer: "ok", messages: [{ content: "SECRET" }] });
   assert.equal(run.status, "done");
   assert.doesNotMatch(JSON.stringify(run), /SECRET/);
+});
+
+test("a review stopped by the limit on calls names the limit", () => {
+  const run = finishRun(play([{ type: "step_limit", maxSteps: 6 }]), { status: "step_limit" });
+  assert.equal(statusText(run), "Stopped at your limit of 6 AI calls.");
+  assert.equal(statusText({ status: "step_limit" }), "Stopped at your limit on AI calls.");
 });

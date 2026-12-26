@@ -13,6 +13,7 @@ from .tools.text import contains_term, text_norm
 
 MAX_SKILLS = 100
 MAX_SKILL_CHARS = 60
+MAX_CALLS = 4
 
 SYSTEM_PROMPT = "\n".join(
     [
@@ -79,6 +80,7 @@ async def find_skills(*, profile, llm):
         registry=Registry(_tools(profile, found)),
         system=SYSTEM_PROMPT,
         user_request="List the skills in my profile.",
+        max_steps=MAX_CALLS,
         finished=lambda: bool(found),
     )
     if not found:

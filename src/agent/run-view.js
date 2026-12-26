@@ -136,6 +136,8 @@ export function applyEvent(run, event, given) {
       const card = result.ok ? { ...run.card, ...CARD_FIELDS[event.name]?.(result.data) } : run.card;
       return { ...run, steps, card };
     }
+    case "step_limit":
+      return { ...run, callLimit: event.maxSteps };
     default:
       return run; // how a run ended comes from the loop's return value
   }

@@ -14,7 +14,7 @@ It is a job application assistant: it rates a job, then helps fill the applicati
 
 Product context is in `docs/product.md`.
 
-The extension sends the job page and profile to the Python server in `server/`. There a loop calls a model (OpenAI, Claude, Grok, Gemini, OpenRouter, Ollama or another compatible service) with tool definitions. When the model asks for a tool, the server runs it, appends the result to the message history, and calls the model again with the full history. It stops when the model returns a final answer or hits the step cap. Every step is kept in a trace page linked from settings: model message, tool call, tool result. The popup shows only the rating. Details in `docs/architecture.md`.
+The extension sends the job page and profile to the Python server in `server/`. There a loop calls a model (OpenAI, Claude, Grok, Gemini, OpenRouter, Ollama or another compatible service) with tool definitions. When the model asks for a tool, the server runs it, appends the result to the message history, and calls the model again with the full history. It stops when the model returns a final answer or hits the limit on model calls (ADR 0020). Every step is kept in a trace page linked from settings: model message, tool call, tool result. The popup shows only the rating. Details in `docs/architecture.md`.
 
 ## Tools
 
@@ -102,7 +102,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 ### Reliability
 
 - The service worker is stateless. Persist run state, register listeners at top level, serialise mutations.
-- The loop has a hard step cap and a per call timeout. A failed tool becomes a tool result with an error the model can react to, not a crash.
+- Every use of the loop names its limit on model calls, and each call has a timeout. The person sets the limit for a job review (ADR 0020). A failed tool becomes a tool result with an error the model can react to, not a crash.
 
 ### Quality
 

@@ -415,6 +415,10 @@ body:has(#finished-dialog[open]) {
 #review.job-closed > :not(#closed-notice, #finished, #progress) {
   display: none;
 }
+.limit #status {
+  color: var(--fg);
+  font-weight: 600;
+}
 .closed-note {
   border-color: var(--low);
   color: var(--low);

@@ -10,6 +10,7 @@ import { PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "..
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { readSaved, SAVED_ANSWERS_KEY, writeSaved } from "../tools/answer-bank.js";
 import { DETAILS_KEY, mergeDraft, normalizeDetails, readDetails, saveDetails } from "../tools/details.js";
+import { parseCallLimit, readCallLimit, saveCallLimit } from "../tools/call-limit.js";
 import { modelField } from "../tools/model-choice.js";
 import { MODEL_KEY, SERVICES, formToChoice, readModelChoice, saveModelChoice } from "../tools/model-choice.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
@@ -236,6 +237,7 @@ async function loadModel() {
   $("model-baseUrl").value = choice?.baseUrl ?? "";
   $("model-apiKey").value = "";
   $("model-apiKey").placeholder = choice?.apiKey ? "A key is saved. Type to replace it." : "";
+  $("model-calls").value = await readCallLimit(storage);
   showModelFields();
 }
 
@@ -243,10 +245,12 @@ async function readModelForm() {
   const form = Object.fromEntries(
     ["provider", "model", "baseUrl", "apiKey"].map((name) => [name, $(`model-${name}`).value]),
   );
-  const result = formToChoice(form, await readModelChoice(storage));
-  $("model-errors").replaceChildren(...(result.ok ? [] : result.errors.map((error) => el("li", error))));
+  const model = formToChoice(form, await readModelChoice(storage));
+  const calls = parseCallLimit($("model-calls").value);
+  const errors = [...(model.ok ? [] : model.errors), ...(calls.ok ? [] : [calls.error])];
+  $("model-errors").replaceChildren(...errors.map((error) => el("li", error)));
   sayConnection("");
-  return result;
+  return { ok: errors.length === 0, choice: model.choice, callLimit: calls.limit };
 }
 
 $("model-provider").append(...Object.entries(SERVICES).map(([value, { label }]) => el("option", label, { value })));
@@ -264,6 +268,7 @@ $("model-form").addEventListener(
     const result = await readModelForm();
     if (!result.ok) return;
     await saveModelChoice(storage, result.choice);
+    await saveCallLimit(storage, result.callLimit);
     await loadModel();
     backToList();
   }),
