@@ -20,7 +20,7 @@ Details are in `docs/architecture.md`.
 
 ## Privacy
 
-Your resume, LinkedIn text, skills, details, saved answers, job ratings and saved jobs are stored in your browser, encrypted with a passphrase you choose (AES-GCM, with a key derived by PBKDF2 using 600,000 rounds). Parakh cannot recover a forgotten passphrase, only reset your data. The encryption protects data stored on disk and in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked, and Parakh locks itself after 30 minutes without use. When you run a review, the page text and your profile go to the Parakh server on your computer, which keeps them in memory only and sends what the model asks for to the model service. A key you enter in settings is stored encrypted in the browser. A key in the server's `.env` file is plain text there.
+Your resume, LinkedIn text, skills, details, saved answers, job ratings, saved jobs and the resume file you upload are stored in your browser, encrypted with a passphrase you choose (AES-GCM, with a key derived by PBKDF2 using 600,000 rounds). Parakh cannot recover a forgotten passphrase, only reset your data. The encryption protects data stored on disk and in a copied browser profile. It does not protect against software that already controls your browser while Parakh is unlocked, and Parakh locks itself after 30 minutes without use. When you run a review, the page text and your profile go to the Parakh server on your computer, which keeps them in memory only and sends what the model asks for to the model service. A key you enter in settings is stored encrypted in the browser. A key in the server's `.env` file is plain text there.
 
 ## Try it
 

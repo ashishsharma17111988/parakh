@@ -61,6 +61,7 @@ export default [
         setInterval: "readonly",
         clearInterval: "readonly",
         File: "readonly",
+        DataTransfer: "readonly",
         TextEncoder: "readonly",
         crypto: "readonly",
         atob: "readonly",
