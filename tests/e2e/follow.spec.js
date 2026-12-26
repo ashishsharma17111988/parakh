@@ -53,6 +53,7 @@ test("the job follows to the company tab, and the popup says when it was already
   await popup.goto(extension.popupUrl);
   await expect(popup.locator("#app-bar").getByRole("switch", { name: "Follow me to company sites" })).toBeChecked();
   if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/switch-on.png` });
+  await popup.getByRole("button", { name: /Did you finish applying/ }).evaluate((button) => button.click());
   await popup
     .getByRole("button", { name: "Yes, applied: Backend Engineer at Acme" })
     .evaluate((button) => button.click());

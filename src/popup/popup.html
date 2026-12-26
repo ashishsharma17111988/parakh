@@ -19,9 +19,19 @@
           <h2>You already applied to this job</h2>
           <p id="already-note"></p>
         </section>
-        <section id="finished" class="card" aria-labelledby="finished-h" hidden>
-          <h2 id="finished-h">Did you finish applying?</h2>
-          <ul id="finished-list"></ul>
+        <section id="finished" hidden>
+          <button id="finished-open" class="card count-row" type="button" aria-haspopup="dialog">
+            <span>Did you finish applying?</span>
+            <span id="finished-count" class="count"></span>
+            <span class="chevron" aria-hidden="true">&#8250;</span>
+          </button>
+          <dialog id="finished-dialog" aria-labelledby="finished-h" tabindex="-1" autofocus>
+            <div class="dialog-head">
+              <h2 id="finished-h">Did you finish applying?</h2>
+              <button id="finished-close" type="button" aria-label="Close">&#215;</button>
+            </div>
+            <ul id="finished-list"></ul>
+          </dialog>
         </section>
         <section id="apply-form" class="card" aria-labelledby="apply-form-h" hidden>
           <h2 id="apply-form-h">Application form found</h2>

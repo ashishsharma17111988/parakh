@@ -201,13 +201,19 @@ test("a confirmation page marks the job applied, and otherwise the popup asks", 
   await popup.goto(extension.popupUrl);
   await site.bringToFront();
   await popup.reload();
-  await expect(popup.getByRole("heading", { name: "Did you finish applying?" })).toBeVisible();
+  const count = popup.getByRole("button", { name: "Did you finish applying? 2" });
+  await expect(count).toBeVisible();
+  await expect(popup.getByRole("dialog")).toBeHidden();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/count.png` });
+  await count.evaluate((button) => button.click());
   // Every applying job is listed, and each is answered on its own.
   await expect(popup.getByText("Backend Engineer at Acme")).toBeVisible();
   await expect(popup.getByText("Data Engineer at Globex")).toBeVisible();
   if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/finished.png` });
   await popup.getByRole("button", { name: "Not yet: Data Engineer at Globex" }).evaluate((button) => button.click());
   await expect(popup.getByText("Data Engineer at Globex")).toHaveCount(0);
+  await popup.getByRole("button", { name: "Close" }).evaluate((button) => button.click());
+  await expect(popup.getByRole("button", { name: "Did you finish applying? 1" })).toBeVisible();
   await popup.getByRole("button", { name: "Fill this form" }).evaluate((button) => button.click());
   const panel = site.locator("parakh-fill");
   await expect(panel).toContainText("Parakh filled");
