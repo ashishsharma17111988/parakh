@@ -134,6 +134,7 @@ test("one click gives a rating from code, traces every step, and survives reopen
   await last.click();
   await expect(trace.getByText(WRONG_CLAIM)).toBeVisible();
   await expect(trace.locator("pre .masked").first()).toHaveText(/hidden/);
+  await expect(trace.locator(".notice")).toContainText("[hidden] marks personal details and keys left off this page.");
 
   // The page and profile are what was sent.
   expect(sent).toHaveLength(1);
