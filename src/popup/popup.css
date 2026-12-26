@@ -242,3 +242,6 @@ summary {
   border-color: var(--good);
   color: var(--good);
 }
+.again button + button {
+  margin-left: 1.25rem;
+}

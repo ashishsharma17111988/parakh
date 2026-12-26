@@ -80,19 +80,20 @@ export async function setStatus(storage, id, status, now = new Date()) {
   );
 }
 
-// The applied job this page is about, or null. The same posting has a
+// The job this page is about that is applied to, or else closed, or null. The same posting has a
 // different address on each website, so its title and company also count,
 // when both are near the top of the page.
-export function findApplied(list, { url, title, text }) {
+export function findFinished(list, { url, title, text }) {
   const top = `${title ?? ""}\n${String(text ?? "").slice(0, 3000)}`.toLowerCase();
   const named = (part) => Boolean(part) && top.includes(part.toLowerCase());
   const address = cleanUrl(url);
-  const applied = list.filter((job) => job.status === "applied");
-  return (
-    applied.find((job) => address && job.url === address) ??
-    applied.find((job) => named(job.title) && named(job.company)) ??
-    null
-  );
+  const about = (status) => {
+    const jobs = list.filter((job) => job.status === status);
+    return (
+      jobs.find((job) => address && job.url === address) ?? jobs.find((job) => named(job.title) && named(job.company))
+    );
+  };
+  return about("applied") ?? about("closed") ?? null;
 }
 
 export async function removeApplication(storage, id) {

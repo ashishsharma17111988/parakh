@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createFollow } from "../../../src/background/follow.js";
-import { APPLICATIONS_KEY, findApplied, listApplications } from "../../../src/tools/applications.js";
+import { APPLICATIONS_KEY, findFinished, listApplications } from "../../../src/tools/applications.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const JOB_URL = "https://www.linkedin.com/jobs/view/1";
@@ -85,13 +85,14 @@ test("a job already applied says so, and one is recognised by its title when the
 
 test("an applied job is found by address, or by title and company at the top of a page", () => {
   const list = [job({ status: "applied" })];
-  assert.equal(findApplied(list, { url: `${JOB_URL}#x`, title: "", text: "" }).id, "a");
+  assert.equal(findFinished(list, { url: `${JOB_URL}#x`, title: "", text: "" }).id, "a");
   assert.equal(
-    findApplied(list, { url: "https://y.test/", title: "Careers", text: "Backend engineer at ACME" }).id,
+    findFinished(list, { url: "https://y.test/", title: "Careers", text: "Backend engineer at ACME" }).id,
     "a",
   );
-  assert.equal(findApplied(list, { url: "https://y.test/", title: "Backend Engineer", text: "Globex" }), null);
-  assert.equal(findApplied([job()], { url: JOB_URL }), null);
+  assert.equal(findFinished(list, { url: "https://y.test/", title: "Backend Engineer", text: "Globex" }), null);
+  assert.equal(findFinished([job()], { url: JOB_URL }), null);
+  assert.equal(findFinished([job({ status: "closed" })], { url: JOB_URL }).status, "closed");
 });
 
 test("a company page saying the job is closed is not marked applying", async () => {

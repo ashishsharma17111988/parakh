@@ -113,6 +113,7 @@ test("the popup is told about an applied job on the page, and the page is read o
   assert.deepEqual((await check("applied")).data.job, {
     title: posted.title,
     company: "Acme",
+    status: "applied",
     appliedAt: "2026-01-02",
   });
   assert.deepEqual((await check("applied", { ok: false })).data, { job: null });

@@ -87,6 +87,6 @@ test("a company page that takes no more applications marks the job Closed", asyn
   await tracker.goto(extension.trackerUrl);
   const row = tracker.getByRole("listitem").filter({ hasText: "Data Engineer" });
   await expect(row.getByText("Closed", { exact: true })).toBeVisible();
-  await expect(row.getByRole("button", { name: "Apply: Data Engineer" })).toHaveCount(0);
+  await expect(row.getByRole("button", { name: /^(Apply|Save|Skip):/ })).toHaveCount(0);
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-tracker.png` });
 });

@@ -3,7 +3,7 @@
 // applied, with an Undo. When Parakh cannot tell, the popup asks. It only sees
 // pages Chrome already lets it into, and only a yes or no leaves the page.
 
-import { findApplied, listApplications, setStatus, updateApplication } from "../tools/applications.js";
+import { findFinished, listApplications, setStatus, updateApplication } from "../tools/applications.js";
 
 export const WATCH_KEY = "appliedWatch"; // session: { tabs, notYet, undo }
 
@@ -99,14 +99,20 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
       return { ok: true };
     },
 
-    // Has the person applied to the job on the page in front? The page is read
-    // only when there is an applied job it could be.
+    // Is the job on the page in front already applied to, or closed? The page
+    // is read only when there is such a job it could be.
     async here() {
       const list = await listApplications(storage);
-      if (!list.some((job) => job.status === "applied")) return { ok: true, data: { job: null } };
+      if (!list.some((job) => job.status === "applied" || job.status === "closed"))
+        return { ok: true, data: { job: null } };
       const front = await readPage();
-      const job = front.ok ? findApplied(list, front.data) : null;
-      const found = job && { title: job.title, company: job.company, appliedAt: job.appliedAt ?? null };
+      const job = front.ok ? findFinished(list, front.data) : null;
+      const found = job && {
+        title: job.title,
+        company: job.company,
+        status: job.status,
+        appliedAt: job.appliedAt ?? null,
+      };
       return { ok: true, data: { job: found } };
     },
 

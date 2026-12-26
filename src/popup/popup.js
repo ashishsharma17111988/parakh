@@ -54,16 +54,18 @@ function markButtons(status) {
   }
 }
 
-function markClosed(done) {
-  $("closed-mark").disabled = done;
-  $("closed-mark").textContent = done ? "Marked closed" : "Job closed";
+// A closed job has nothing to apply to, save or skip, only a way back.
+function markClosed(closed) {
+  $("closed-mark").dataset.closed = closed ? "yes" : "";
+  $("closed-mark").textContent = closed ? "Marked closed. Undo" : "Job closed";
+  if (closed) $("job-actions").hidden = $("apply-note").hidden = true;
 }
 
 function showActions(run) {
   $("job-actions").hidden = run?.status === "running" || !run?.card.match;
   $("already-mark").hidden = $("closed-mark").hidden = $("job-actions").hidden;
   if ($("job-actions").hidden) $("apply-note").hidden = true;
-  if (run?.id === shownId) return;
+  if (run?.id === shownId) return markClosed($("closed-mark").dataset.closed === "yes");
   shownId = run?.id ?? null;
   markClosed(false);
   markButtons(null);
@@ -312,7 +314,8 @@ function sayApplied({ title, company, appliedAt }) {
 
 async function checkApplied() {
   const job = (await send({ action: "form", step: "applied_here" })).data?.job;
-  if (job) sayApplied(job);
+  if (job?.status === "applied") sayApplied(job);
+  else if (job && !$("closed-mark").hidden) markClosed(true);
 }
 
 $("already-mark").addEventListener("click", async () => {
@@ -323,10 +326,14 @@ $("already-mark").addEventListener("click", async () => {
 });
 
 $("closed-mark").addEventListener("click", async () => {
-  const reply = await send({ action: "form", step: "closed_rated" });
+  const undo = $("closed-mark").dataset.closed === "yes";
+  // Undo puts the job back as merely rated.
+  const reply = await send(undo ? { action: "skip_job" } : { action: "form", step: "closed_rated" });
   if (!reply.ok) return say(reply.error);
   markButtons(null);
-  markClosed(reply.data.saved.status === "closed");
+  const closed = reply.data.saved.status === "closed";
+  $("job-actions").hidden = closed;
+  markClosed(closed);
 });
 
 $("linkedin-save").addEventListener("click", async () => {
