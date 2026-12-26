@@ -117,6 +117,8 @@ On install, `toolbar-icon.js` hands Chrome the addresses in `job-sites.js`. Chro
 
 The saved profile holds resume text, LinkedIn text, skills and preferences. The settings page fills the resume from an uploaded PDF, Word or text file (`src/resume/`, all on this machine) or from pasted text. The LinkedIn text comes from the open profile tab: the user clicks the Parakh icon there and presses a button, and the worker reads the page like any other page (`src/background/capture-linkedin.js`). Matching searches resume and LinkedIn text together.
 
+Preferred locations are picked from a built-in list (`tools/cities.js`), which shows state and country and takes other spellings. Only the city name is saved, a place that is not listed is kept as typed, and `server/parakh/tools/places.py` knows the same spellings, which a test checks.
+
 ## The vault
 
 A passphrase is required (ADR 0008). `src/vault/crypto.js` is the only file with cryptography and uses Web Crypto only. A random 256 bit data key encrypts each saved item with AES-GCM, a fresh random IV every time, and the item name as additional authenticated data. The passphrase derives (PBKDF2, SHA-256, 600,000 rounds, random salt) a key that wraps the data key, so changing the passphrase re-wraps one small record.

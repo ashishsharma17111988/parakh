@@ -23,6 +23,7 @@ import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 import { createSkillsView } from "./skills-view.js";
 import { createSkillsSource } from "../tools/skills-source.js";
+import { createLocationsView } from "./locations-view.js";
 import { summaries } from "./summaries.js";
 
 const $ = (id) => document.getElementById(id);
@@ -69,13 +70,14 @@ const guard =
 
 const skillsView = createSkillsView({ storage, server, guard });
 const skillsSource = createSkillsSource(storage);
+const locationsView = createLocationsView();
 
 function fillForm(profile) {
   const form = profileToForm(profile);
   $("resume-text").value = form.resumeText;
   $("linkedin-text").value = form.linkedinText;
   $("linkedin-url").value = form.linkedinUrl;
-  $("locations").value = form.locations;
+  locationsView.set(form.locations);
   $("notice").value = form.noticeDays;
   for (const box of modeBoxes()) box.checked = form.workModes.includes(box.value);
   say(
@@ -92,7 +94,7 @@ function readForm() {
     linkedinText: $("linkedin-text").value,
     linkedinUrl: $("linkedin-url").value,
     skills: savedSkills.join(", "),
-    locations: $("locations").value,
+    locations: locationsView.text(),
     workModes: modeBoxes()
       .filter((box) => box.checked)
       .map((box) => box.value),

@@ -94,6 +94,8 @@ Saving a changed resume or LinkedIn profile picks out the skills it names (`POST
 
 Sign-up pages: a create-account page offers to fill the saved email, never the password, and after Apply the popup says what it did.
 
+Preferred locations: picked from a built-in list of cities with their state and country, so other spellings such as Gurgaon match and nothing typed leaves the computer.
+
 ## Python server
 
 Status: done (ADR 0010). The loop, tools and model call moved to `server/` and the extension talks to it on this computer.
