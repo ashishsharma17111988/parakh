@@ -118,7 +118,7 @@ On install, `toolbar-icon.js` hands Chrome the addresses in `job-sites.js`. Chro
 
 ## Profile inputs
 
-The saved profile holds resume text, LinkedIn text, skills and preferences. The settings page fills the resume from an uploaded PDF, Word or text file (`src/resume/`, all on this machine) or from pasted text. The LinkedIn text comes from the open profile tab: the user clicks the Parakh icon there and presses a button, and the worker reads the page like any other page (`src/background/capture-linkedin.js`). Matching searches resume and LinkedIn text together.
+The saved profile holds resume text, LinkedIn text, skills and preferences. The settings page fills the resume from an uploaded PDF, Word or text file (`src/resume/`, all on this machine) or from pasted text. The LinkedIn text can come from the PDF the person saves from their profile, read like a resume file. Otherwise it comes from the open profile tab: the user clicks the Parakh icon there and presses a button, and the worker reads the page like any other page (`src/background/capture-linkedin.js`). Matching searches resume and LinkedIn text together.
 
 Preferred locations are picked from a built-in list (`tools/cities.js`), which shows state and country and takes other spellings. Only the city name is saved, a place that is not listed is kept as typed, and `server/parakh/tools/places.py` knows the same spellings, which a test checks.
 

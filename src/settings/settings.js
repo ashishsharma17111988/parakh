@@ -6,7 +6,7 @@ import { readResumeFile } from "../resume/read-resume-file.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { dots, el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
-import { PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
+import { MAX_LINKEDIN_CHARS, PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { readSaved, SAVED_ANSWERS_KEY, writeSaved } from "../tools/answer-bank.js";
 import { DETAILS_KEY, mergeDraft, normalizeDetails, readDetails, saveDetails } from "../tools/details.js";
@@ -316,6 +316,16 @@ $("resume-file").addEventListener("change", async (event) => {
     "file-status",
     `Read ${result.text.length} characters from ${file.name}. Check the text below, then press Save profile.`,
   );
+});
+
+$("linkedin-pdf").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  say("linkedin-pdf-status", "Reading the file...");
+  const result = await readResumeFile(file);
+  if (!result.ok) return say("linkedin-pdf-status", result.error);
+  $("linkedin-text").value = result.text.slice(0, MAX_LINKEDIN_CHARS);
+  say("linkedin-pdf-status", `Read ${file.name}. Check the text below, then press Save profile.`);
 });
 
 $("linkedin-open").addEventListener("click", () => {

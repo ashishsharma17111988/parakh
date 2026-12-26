@@ -158,6 +158,18 @@
           <button id="linkedin-open" type="button">Open my profile</button>
         </div>
         <p id="linkedin-status" class="note" role="status"></p>
+        <details>
+          <summary>Optional: upload your LinkedIn PDF instead</summary>
+          <p class="note">LinkedIn's PDF holds only your profile.</p>
+          <ol class="steps">
+            <li>Press Open my profile above.</li>
+            <li>On your profile, press Resources (or More), then Save to PDF.</li>
+            <li>Come back here, choose the downloaded file, then press Save profile.</li>
+          </ol>
+          <label for="linkedin-pdf">Your LinkedIn PDF</label>
+          <input id="linkedin-pdf" type="file" accept=".pdf" />
+          <p id="linkedin-pdf-status" class="note" role="status"></p>
+        </details>
         <label for="linkedin-text">Profile text (you can also paste it here)</label>
         <textarea id="linkedin-text" rows="6"></textarea>
 
