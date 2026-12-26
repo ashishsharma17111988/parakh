@@ -7,6 +7,7 @@ import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { cleanUrl } from "../tools/applications.js";
 import { readProfile } from "../tools/profile.js";
 import { showsSkill } from "../tools/quick-check.js";
+import { jobTabs } from "../ports/job-tab.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el, withChildren } from "../ui/dom.js";
 import { createFollowView } from "../ui/follow-view.js";
@@ -14,6 +15,7 @@ import { createProtectedStorage } from "../vault/compose.js";
 import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
 import { renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
+import { createWindowBar } from "./window-bar.js";
 
 const { vault, storage } = createProtectedStorage(chrome);
 const $ = (id) => document.getElementById(id);
@@ -198,7 +200,7 @@ async function showGate() {
 }
 
 async function openTabUrl() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const [tab] = await jobTabs(chrome).tabs.query({ active: true, currentWindow: true });
   return tab?.url ?? "";
 }
 
@@ -266,7 +268,7 @@ $("finished-close").addEventListener("click", () => $("finished-dialog").close()
 $("fill-form").addEventListener("click", async () => {
   $("fill-form").disabled = true;
   const reply = await send({ action: "form", step: "fill" });
-  if (reply.ok) return closePopup(); // the page shows what happens next
+  if (reply.ok) return windowBar.done(); // the page shows what happens next
   $("fill-form").disabled = false;
   say(reply.error);
 });
@@ -284,13 +286,9 @@ async function offerFill() {
   if (found) $("start").classList.add("secondary");
 }
 
-// Opened from the floating icon, Parakh is in a frame on the page.
-const framed = window.top !== window;
-document.documentElement.classList.toggle("framed", framed);
-function closePopup() {
-  if (framed) window.parent.postMessage("parakh-close", "*");
-  else window.close();
-}
+// A browser pop-up, a panel on the page, or a tab of its own.
+const windowBar = createWindowBar({ win: window, chromeApi: chrome });
+document.documentElement.classList.add(windowBar.view);
 
 // Jobs left at applying are asked about, since Parakh cannot always tell.
 function finishedRow({ id, title, company }) {
@@ -426,11 +424,16 @@ function addFollowSwitch() {
     role: "switch",
     "aria-label": "Follow me to company sites",
   });
-  const label = withChildren(el("label", "", { id: "follow-mini", title, hidden: "" }), box, el("span", "Follow"));
+  const label = withChildren(
+    el("label", "", { id: "follow-mini", title, hidden: "" }),
+    box,
+    el("span", windowBar.view === "framed" ? "Follow me to company sites" : "Follow"),
+  );
   $("app-bar").querySelector("nav").before(label);
 }
 
-renderBrandBar($("app-bar"), { popup: true });
+renderBrandBar($("app-bar"), { popup: true, inline: windowBar.view === "tabbed" });
+windowBar.addTo($("app-bar"));
 addFollowSwitch();
 createFollowView();
 start();

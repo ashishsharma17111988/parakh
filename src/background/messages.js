@@ -15,7 +15,11 @@ export const ACTIONS = Object.freeze({
   OPEN_SAVED: "open_saved",
   SET_SKILL: "set_skill",
   FORM: "form",
+  OPEN_TAB: "tab",
 });
+
+// The rating card's three buttons, and the status each one gives the job.
+const TRACKED_AS = { [ACTIONS.SAVE_JOB]: "saved", [ACTIONS.SKIP_JOB]: "skipped", [ACTIONS.APPLY_JOB]: "applying" };
 
 const allowedList = Object.values(ACTIONS).join(", ");
 const fail = (error) => ({ ok: false, error });
@@ -63,11 +67,23 @@ export async function handleMessage(message, sender, selfId, deps) {
 }
 
 async function route(message, sender, selfId, deps) {
-  const { captureLinkedIn, quickCheck, runs, saveJob, suggestLine, openSaved, setSkill, fillForm, appliedCheck } = deps;
+  const {
+    captureLinkedIn,
+    quickCheck,
+    runs,
+    saveJob,
+    suggestLine,
+    openSaved,
+    setSkill,
+    fillForm,
+    appliedCheck,
+    openTab,
+  } = deps;
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
   }
+  if (Object.hasOwn(TRACKED_AS, message.action)) return saveJob(TRACKED_AS[message.action]);
   switch (message.action) {
     case ACTIONS.CAPTURE_LINKEDIN:
       return captureLinkedIn();
@@ -79,18 +95,15 @@ async function route(message, sender, selfId, deps) {
       return runs.cancel();
     case ACTIONS.GET_RUN:
       return { ok: true, data: { run: await runs.current() } };
-    case ACTIONS.SAVE_JOB:
-      return saveJob("saved");
-    case ACTIONS.SKIP_JOB:
-      return saveJob("skipped");
-    case ACTIONS.APPLY_JOB:
-      return saveJob("applying");
     case ACTIONS.SUGGEST_LINE:
       return suggestLine({ jobId: message.jobId, skill: message.skill, done: message.done });
     case ACTIONS.OPEN_SAVED:
       return openSaved({ url: message.url });
     case ACTIONS.SET_SKILL:
       return setSkill({ skill: message.skill, have: message.have, runId: message.runId });
+    case ACTIONS.OPEN_TAB:
+      // Only the panel on a page asks, so the job's tab is the sender's.
+      return sender.tab ? openTab(sender.tab.id) : fail("Only the panel on a page can move to a new tab.");
     case ACTIONS.FORM:
       // From the button on a page it is that tab. Parakh's own pages mean the one in front.
       return formStep(

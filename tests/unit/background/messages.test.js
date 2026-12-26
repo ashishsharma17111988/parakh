@@ -84,3 +84,10 @@ test("a locked vault gives a locked reply instead of an error", async () => {
   const reply = await handleMessage({ action: ACTIONS.SAVE_JOB }, { id: self }, self, locked);
   assert.deepEqual(reply, { ok: false, locked: true, error: "Parakh is locked." });
 });
+
+test("moving to a tab is for the panel on a page, and takes that page's tab", async () => {
+  const open = (sender) =>
+    handleMessage({ action: ACTIONS.OPEN_TAB }, sender, self, { ...deps(), openTab: async (id) => ({ ok: true, id }) });
+  assert.deepEqual(await open({ id: self, tab: { id: 7 } }), { ok: true, id: 7 });
+  assert.equal((await open({ id: self })).ok, false);
+});

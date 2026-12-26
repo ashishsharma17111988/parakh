@@ -19,7 +19,6 @@
     /* Half way up, clear of the Fill box in the bottom corner. */
     .open{right:16px;top:calc(50% - 24px);width:48px;height:48px}
     .open img{width:34px;height:34px}
-    .close{top:16px;right:398px;width:28px;height:28px;font:18px/1 system-ui,sans-serif;color:#141824}
     iframe{position:fixed;top:10px;right:10px;width:380px;height:calc(100vh - 20px);border:0;border-radius:14px;background:#fff;box-shadow:0 10px 30px rgb(0 0 0/30%);color-scheme:normal}`;
 
   // The Fill box would sit on top of the panel, so it waits while the panel is
@@ -40,7 +39,6 @@
 
   // A minimized panel is kept, so what was typed in it is still there. It is
   // made afresh if the page has moved on to another address since.
-  let panel = [];
   let address = "";
 
   function showIcon() {
@@ -54,14 +52,13 @@
   }
 
   function minimize() {
-    if (!frame || panel[0].hidden) return;
-    for (const node of panel) node.hidden = true;
+    if (!frame || frame.hidden) return;
+    frame.hidden = true;
     showIcon();
   }
 
   function discard() {
-    for (const node of panel) node.remove();
-    panel = [];
+    frame?.remove();
     frame = null;
   }
 
@@ -69,7 +66,7 @@
     document.documentElement.append(hideFill);
     root.querySelector(".open")?.remove();
     if (frame && address === location.href) {
-      for (const node of panel) node.hidden = false;
+      frame.hidden = false;
       return;
     }
     discard();
@@ -77,10 +74,7 @@
     frame = document.createElement("iframe");
     frame.src = chrome.runtime.getURL("popup/popup.html");
     frame.title = "Parakh";
-    const close = button("close", "Close Parakh", minimize);
-    close.textContent = "\u00d7";
-    panel = [frame, close];
-    root.append(...panel);
+    root.append(frame);
   }
 
   // A click in the frame never reaches the page, and one on our own buttons
@@ -105,11 +99,26 @@
     document.documentElement.append(host);
   }
 
-  // The popup cannot close its own frame, so it asks.
+  // The popup cannot act on its own frame, so it asks. Close takes the icon
+  // away too, until the toolbar icon is clicked.
+  const asked = {
+    "parakh-minimize": minimize,
+    "parakh-close-panel": () => show(false),
+    // What it showed is out of date once the page has been filled.
+    "parakh-close": () => {
+      discard();
+      showIcon();
+    },
+  };
   window.addEventListener("message", (event) => {
-    if (!frame || event.source !== frame.contentWindow || event.data !== "parakh-close") return;
-    discard(); // what it showed is out of date once the page has been filled
-    showIcon();
+    if (frame && event.source === frame.contentWindow && Object.hasOwn(asked, event.data)) asked[event.data]();
+  });
+  // The toolbar icon.
+  chrome.runtime.onMessage.addListener((message, sender, reply) => {
+    if (sender.id !== chrome.runtime.id || message?.parakh !== "open") return;
+    show(true);
+    if (!frame || frame.hidden) showPanel();
+    reply(true);
   });
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes[KEY]) show(changes[KEY].newValue === true);

@@ -117,3 +117,9 @@ test("the docs no longer claim stored data is unencrypted, and ADR 0008 exists",
   }
   assert.ok(read("docs/decisions/0008-passphrase-vault.md").length > 0);
 });
+
+// Parakh in a tab is the popup under a name websites cannot frame.
+test("the tab view's page is the popup's page", () => {
+  const html = (name) => read(join(root, "src", "popup", name));
+  assert.equal(html("tab.html"), html("popup.html"));
+});
