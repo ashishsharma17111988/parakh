@@ -52,6 +52,7 @@ test("the job follows to the company tab, and the popup says when it was already
   await popup.setViewportSize({ width: 380, height: 600 });
   await popup.goto(extension.popupUrl);
   await expect(popup.getByRole("switch", { name: "Follow me to company sites" })).toBeChecked();
+  await popup.getByRole("button", { name: /Did you finish applying/ }).evaluate((button) => button.click());
   await popup
     .getByRole("button", { name: "Yes, applied: Backend Engineer at Acme" })
     .evaluate((button) => button.click());

@@ -258,6 +258,8 @@ for (const { button, action } of jobButtons()) {
   });
 }
 
+$("finished-open").addEventListener("click", () => $("finished-dialog").showModal());
+$("finished-close").addEventListener("click", () => $("finished-dialog").close());
 $("fill-form").addEventListener("click", async () => {
   $("fill-form").disabled = true;
   const reply = await send({ action: "form", step: "fill" });
@@ -288,7 +290,7 @@ function finishedRow({ id, title, company }) {
     button.addEventListener("click", async () => {
       await send({ action: "form", step: "applied_answer", jobId: id, applied });
       row.remove();
-      $("finished").hidden = !$("finished-list").children.length;
+      showFinishedCount();
     });
     return button;
   };
@@ -300,8 +302,16 @@ function finishedRow({ id, title, company }) {
 
 async function askIfApplied() {
   const jobs = (await send({ action: "form", step: "applied_pending" })).data?.jobs ?? [];
-  $("finished").hidden = jobs.length === 0;
   $("finished-list").replaceChildren(...jobs.map(finishedRow));
+  showFinishedCount();
+}
+
+// Only the count shows until it is pressed, so a long list does not fill the popup.
+function showFinishedCount() {
+  const left = $("finished-list").children.length;
+  $("finished-count").textContent = left;
+  $("finished").hidden = left === 0;
+  if (!left) $("finished-dialog").close();
 }
 
 function sayApplied({ title, company, appliedAt }) {
