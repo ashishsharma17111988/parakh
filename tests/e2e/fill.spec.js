@@ -177,7 +177,8 @@ test("a confirmation page marks the job applied, and otherwise the popup asks", 
   const protectedStorage = await context.newPage();
   await protectedStorage.goto(extension.popupUrl);
   const jobs = [
-    { id: "j1", title: "Backend Engineer", company: "Acme", status: "applying", score: 80, savedAt: "2026-01-01" },
+    { id: "j1", title: "Backend Engineer", company: "Acme", status: "applying", score: 80, savedAt: "2026-01-02" },
+    { id: "j2", title: "Data Engineer", company: "Globex", status: "applying", score: 60, savedAt: "2026-01-01" },
   ];
   await protectedStorage.evaluate(async (list) => {
     const { createProtectedStorage } = await import("../vault/compose.js");
@@ -187,7 +188,8 @@ test("a confirmation page marks the job applied, and otherwise the popup asks", 
   const statusOf = async () => {
     const tracker = await context.newPage();
     await tracker.goto(extension.trackerUrl);
-    const status = await tracker.getByRole("listitem").locator("p.tag").textContent();
+    const row = tracker.getByRole("listitem").filter({ hasText: "Backend Engineer" });
+    const status = await row.locator("p.tag").textContent();
     await tracker.close();
     return status;
   };
@@ -200,8 +202,12 @@ test("a confirmation page marks the job applied, and otherwise the popup asks", 
   await site.bringToFront();
   await popup.reload();
   await expect(popup.getByRole("heading", { name: "Did you finish applying?" })).toBeVisible();
-  await expect(popup.getByText("Backend Engineer at Acme is still marked as applying.")).toBeVisible();
+  // Every applying job is listed, and each is answered on its own.
+  await expect(popup.getByText("Backend Engineer at Acme")).toBeVisible();
+  await expect(popup.getByText("Data Engineer at Globex")).toBeVisible();
   if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/finished.png` });
+  await popup.getByRole("button", { name: "Not yet: Data Engineer at Globex" }).evaluate((button) => button.click());
+  await expect(popup.getByText("Data Engineer at Globex")).toHaveCount(0);
   await popup.getByRole("button", { name: "Fill this form" }).evaluate((button) => button.click());
   const panel = site.locator("parakh-fill");
   await expect(panel).toContainText("Parakh filled");
@@ -219,15 +225,16 @@ test("a confirmation page marks the job applied, and otherwise the popup asks", 
   // The tracker asks the same, and Not yet keeps the job as it is.
   const tracker = await context.newPage();
   await tracker.goto(extension.trackerUrl);
-  const question = tracker.getByText("Did you finish applying?");
+  const row = tracker.getByRole("listitem").filter({ hasText: "Backend Engineer" });
+  const question = row.getByText("Did you finish applying?");
   await expect(question).toBeVisible();
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/tracker-ask.png` });
   await tracker.getByRole("button", { name: "Not yet: Backend Engineer" }).click();
   await expect(question).toHaveCount(0);
-  await expect(tracker.getByRole("listitem").locator("p.tag")).toHaveText("Applying");
+  await expect(row.locator("p.tag")).toHaveText("Applying");
   await tracker.reload();
   await tracker.getByRole("button", { name: "Yes, applied: Backend Engineer" }).click();
-  await expect(tracker.getByRole("listitem").locator("p.tag")).toHaveText("Applied");
+  await expect(row.locator("p.tag")).toHaveText("Applied");
   await expect(question).toHaveCount(0);
   await tracker.close();
 });

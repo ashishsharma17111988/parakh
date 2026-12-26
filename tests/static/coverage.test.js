@@ -21,6 +21,7 @@ const END_TO_END_ONLY = [
   "src/settings/answers-view.js",
   "src/settings/details-view.js",
   "src/settings/guide-view.js",
+  "src/settings/locations-view.js",
   "src/settings/settings.js",
   "src/settings/skills-view.js",
   "src/tools/resume-lines.js",

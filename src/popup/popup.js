@@ -269,23 +269,29 @@ async function offerFill() {
   if (found) $("start").classList.add("secondary");
 }
 
-// A job left at applying is asked about, since Parakh cannot always tell.
+// Jobs left at applying are asked about, since Parakh cannot always tell.
+function finishedRow({ id, title, company }) {
+  const name = company ? `${title} at ${company}` : title;
+  const row = el("li");
+  const press = (text, applied, props) => {
+    const button = el("button", text, { type: "button", "aria-label": `${text}: ${name}`, ...props });
+    button.addEventListener("click", async () => {
+      await send({ action: "form", step: "applied_answer", jobId: id, applied });
+      row.remove();
+      $("finished").hidden = !$("finished-list").children.length;
+    });
+    return button;
+  };
+  const buttons = el("div", "", { class: "pair" });
+  buttons.append(press("Yes, applied", true, { class: "primary" }), press("Not yet", false));
+  row.append(el("p", name), buttons);
+  return row;
+}
+
 async function askIfApplied() {
-  const job = (await send({ action: "form", step: "applied_pending" })).data?.job;
-  $("finished").hidden = !job;
-  if (!job) return;
-  const at = job.company ? ` at ${job.company}` : "";
-  $("finished-note").textContent = `${job.title}${at} is still marked as applying.`;
-  for (const [id, applied] of [
-    ["finished-yes", true],
-    ["finished-no", false],
-  ]) {
-    $(id).onclick = async () => {
-      await send({ action: "form", step: "applied_answer", jobId: job.id, applied });
-      $("finished").hidden = true;
-      if (applied) markButtons(null);
-    };
-  }
+  const jobs = (await send({ action: "form", step: "applied_pending" })).data?.jobs ?? [];
+  $("finished").hidden = jobs.length === 0;
+  $("finished-list").replaceChildren(...jobs.map(finishedRow));
 }
 
 $("linkedin-save").addEventListener("click", async () => {

@@ -48,7 +48,10 @@ test("a confirmation page in the tab Apply was pressed on marks that job, and Un
   assert.equal((await check.undo(8)).ok, false);
   assert.equal((await check.undo(7)).ok, true);
   assert.equal(await status("b"), "applying");
-  assert.equal((await check.pending()).data.job.id, "a");
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    ["a"],
+  ); // the undone one is not asked again
 });
 
 test("without a confirmation, or without access, nothing changes and the popup asks", async () => {
@@ -60,14 +63,26 @@ test("without a confirmation, or without access, nothing changes and the popup a
   }
   const { check, status } = setup();
   await check.started("b");
-  assert.equal((await check.pending()).data.job.id, "b");
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    ["b", "a"],
+  );
   await check.answer("b", false);
-  assert.equal((await check.pending()).data.job.id, "a");
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    ["a"],
+  );
   await check.answer("a", true);
   assert.equal(await status("a"), "applied");
-  assert.equal((await check.pending()).data.job, null);
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    [],
+  );
   await check.started("b"); // Apply again, asked again
-  assert.equal((await check.pending()).data.job.id, "b");
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    ["b"],
+  );
 });
 
 test("only well formed messages reach the check", async () => {

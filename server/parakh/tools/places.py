@@ -9,6 +9,18 @@ GROUPS = [
     ["chennai", "madras"],
     ["kolkata", "calcutta"],
     ["pune", "poona"],
+    ["mysuru", "mysore"],
+    ["mangaluru", "mangalore"],
+    ["kochi", "cochin"],
+    ["thiruvananthapuram", "trivandrum"],
+    ["kozhikode", "calicut"],
+    ["visakhapatnam", "vizag"],
+    ["vadodara", "baroda"],
+    ["varanasi", "benares"],
+    ["prayagraj", "allahabad"],
+    ["puducherry", "pondicherry"],
+    ["panaji", "panjim"],
+    ["delhi", "new delhi"],
 ]
 
 

@@ -225,3 +225,16 @@ summary {
 .pair button {
   flex: 1;
 }
+#finished-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#finished-list li + li {
+  margin-top: 0.8rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+#finished-list p {
+  margin: 0 0 0.4rem;
+}

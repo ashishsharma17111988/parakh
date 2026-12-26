@@ -17,13 +17,13 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock })
   }
   const activeTab = async () => (await chromeApi.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
 
-  // The job Apply was pressed for last, and not yet sent.
-  async function latest(skip = []) {
+  // The jobs still at applying, the one Apply was last pressed for first.
+  async function waiting(skip = []) {
     const since = (job) => job.applyingSince ?? job.savedAt;
     const applying = (await listApplications(storage)).filter(
       (job) => job.status === "applying" && !skip.includes(job.id),
     );
-    return applying.sort((a, b) => since(b).localeCompare(since(a)))[0] ?? null;
+    return applying.sort((a, b) => since(b).localeCompare(since(a)));
   }
 
   async function watchTab(tabId, jobId) {
@@ -44,7 +44,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock })
 
     // A form is being filled in this tab.
     async follow(tabId) {
-      const job = await latest();
+      const [job] = await waiting();
       if (job && !(await read()).tabs[tabId]) await watchTab(tabId, job.id);
     },
 
@@ -78,10 +78,10 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock })
       return { ok: true };
     },
 
-    // The question for the popup, or null.
+    // The jobs the popup asks about.
     async pending() {
-      const job = await latest((await read()).notYet);
-      return { ok: true, data: { job: job && { id: job.id, title: job.title, company: job.company } } };
+      const jobs = (await waiting((await read()).notYet)).map(({ id, title, company }) => ({ id, title, company }));
+      return { ok: true, data: { jobs } };
     },
 
     // "Not yet" is not asked again until the browser restarts or Apply is pressed again.
