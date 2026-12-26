@@ -40,7 +40,7 @@ PARAMETERS = {
                         "type": "string",
                         "minLength": 8,
                         "maxLength": 300,
-                        "description": "A short quote copied from the job text that asks for this skill.",
+                        "description": "A short quote copied word for word from the job text. It must contain the skill's name.",
                     },
                     "relatedTo": {
                         "type": "string",
