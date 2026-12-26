@@ -166,7 +166,12 @@
         <section class="card roomy" data-page="preferences" aria-labelledby="prefs-h">
           <h2 id="prefs-h">Job preferences</h2>
           <label for="locations">Preferred locations</label>
-          <input id="locations" type="text" placeholder="Bengaluru, Pune" />
+          <ul id="location-chips" class="chips" aria-label="Your locations"></ul>
+          <div class="suggest">
+            <input id="locations" type="text" placeholder="Start typing a city" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="location-list" aria-autocomplete="list" aria-describedby="location-note" />
+            <ul id="location-list" role="listbox" aria-label="Cities" hidden></ul>
+          </div>
+          <p id="location-note" class="note">Pick from the list, or press Enter to keep a place that is not in it.</p>
           <fieldset>
             <legend>Work modes you accept</legend>
             <label class="inline"><input type="checkbox" name="mode" value="remote" /> Remote</label>

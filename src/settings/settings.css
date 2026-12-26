@@ -276,6 +276,36 @@ summary {
   font-size: 1rem;
   line-height: 1;
 }
+.suggest {
+  position: relative;
+}
+.suggest ul {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+  overflow: hidden;
+}
+.suggest li {
+  padding: 0.5rem 0.85rem;
+  cursor: pointer;
+}
+.suggest li:hover,
+.suggest li[aria-selected="true"] {
+  background: color-mix(in srgb, var(--brand-fill) 10%, transparent);
+}
+.suggest small {
+  display: block;
+  color: var(--muted);
+}
 .card-foot {
   display: flex;
   justify-content: space-between;

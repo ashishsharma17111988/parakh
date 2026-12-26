@@ -231,3 +231,34 @@ test("saving a changed resume asks the model for its skills, and chips can be re
   await context.unroute("http://127.0.0.1:8000/skills");
   await page.close();
 });
+
+test("preferred locations are picked from a list, and other places can still be kept", async () => {
+  const page = await openSettings("preferences");
+  const box = page.getByRole("combobox", { name: "Preferred locations" });
+  const chips = page.getByRole("list", { name: "Your locations" });
+
+  await box.fill("gurg");
+  await expect(page.getByRole("option", { name: /Gurugram.*also Gurgaon/ })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/city-list.png` });
+  await box.press("Enter");
+  await expect(chips.getByText("Gurugram, Haryana, India")).toBeVisible();
+
+  await box.fill("ban");
+  await box.press("ArrowDown");
+  await box.press("Enter");
+  await expect(chips.getByText("Bangkok, Thailand")).toBeVisible();
+  await page.getByRole("button", { name: "Remove Bangkok, Thailand" }).click();
+  await expect(chips.getByText("Bangkok, Thailand")).toHaveCount(0);
+
+  await box.fill("mumb");
+  await page.getByRole("option", { name: /^Mumbai/ }).click();
+  await expect(chips.getByText("Mumbai, Maharashtra, India")).toBeVisible();
+  await box.fill("Smallville");
+  await box.press("Enter");
+  await expect(chips.getByText("Smallville")).toBeVisible();
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await page.goto(`${settingsUrl}#preferences`);
+  await expect(chips.getByRole("listitem")).toContainText(["Gurugram", "Mumbai", "Smallville"]);
+  await page.close();
+});
