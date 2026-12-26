@@ -329,3 +329,34 @@ summary {
 .card-foot .note {
   margin: 0;
 }
+
+.badge {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 0.75rem;
+  vertical-align: 0.1rem;
+}
+.either {
+  margin: 0.8rem 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+}
+.pick::file-selector-button {
+  margin-right: 0.75rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.saved-text {
+  margin-top: 1.6rem;
+  border-top: 3px solid var(--brand-fill);
+}

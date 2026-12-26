@@ -61,6 +61,18 @@ test("uploading a PDF, a Word file and a text file fills the resume box", async 
   await page.close();
 });
 
+test("a LinkedIn PDF fills the profile text box", async () => {
+  const page = await openSettings("linkedin");
+  await page
+    .getByLabel("Your LinkedIn PDF")
+    .setInputFiles(asFile("Profile.pdf", makePdf(["Asha Rao", "Experience at Globex with Kafka"])));
+  await expect(page.getByLabel(/Profile text/)).toHaveValue(/Globex with Kafka/);
+  await expect(page.getByText("Read Profile.pdf.")).toBeVisible();
+  if (process.env.PARAKH_SHOTS)
+    await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/linkedin-pdf.png`, fullPage: true });
+  await page.close();
+});
+
 test("the profile saves and survives a reload, and bad input shows errors", async () => {
   const page = await openSettings("resume");
   await page.getByRole("button", { name: "Save profile" }).click();
