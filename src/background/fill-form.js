@@ -23,8 +23,9 @@ const isEmail = ({ type, label }) => type === "email" || (type === "text" && /e-
 const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
 
 const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
-// Ticking a box is consent, a file is theirs to attach, and a secret is never asked for here.
-const answerable = ({ type, label }) => type !== "checkbox" && type !== "file" && !neverSave(label);
+// Ticking a box is consent, a file is theirs to attach, a secret is never asked for here,
+// and Parakh presses no buttons.
+const answerable = ({ type, label }) => !["checkbox", "file", "buttons"].includes(type) && !neverSave(label);
 // The panel sends ids back. The label must still match, or the page has changed.
 const stillThere = (fields, asked) => fields.find(({ id, label }) => id === asked.id && label === asked.label);
 
@@ -108,12 +109,15 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
         await show(tabId, { mode: "done", note: "There is nothing empty to fill on this page." });
         return;
       }
-      const { plan, left, askable, note } = await planFor(tabId, empty, profile, false);
+      // The server has nothing to plan for a pair of buttons.
+      const boxes = empty.filter((field) => field.type !== "buttons");
+      const { plan, left, askable, note } = await planFor(tabId, boxes, profile, false);
       const { filled, failed } = await typeIn(tabId, plan);
       const values = plan
         .filter((item) => filled.includes(item.id))
         .map((item) => ({ label: labelsOf(fields, [item.id])[0], value: item.value, ai: item.by !== "code" }));
-      const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id));
+      const pairs = empty.filter((field) => field.type === "buttons").map((field) => field.id);
+      const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || pairs.includes(id));
       await show(tabId, {
         mode: "done",
         values,

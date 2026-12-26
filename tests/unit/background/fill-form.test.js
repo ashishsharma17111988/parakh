@@ -310,3 +310,21 @@ test("a field with no label is not listed as a blank name", async () => {
   ).done;
   assert.deepEqual(seen.panels.at(-1).left, ["Resume"]);
 });
+
+test("a pair of buttons is left to the person and never sent to the server", async () => {
+  const fields = [
+    { id: "p0", label: "Full name", type: "text" },
+    { id: "p1", label: "Are you allowed to work here?", type: "buttons" },
+  ];
+  const sent = [];
+  const server = { fillForm: async (body) => (sent.push(body), { plan: [], left: [], asked: [], note: null }) };
+  const { fillForm, seen } = setup({ fields, server });
+  await (
+    await fillForm.start(7)
+  ).done;
+  assert.deepEqual(
+    sent[0].fields.map(({ id }) => id),
+    ["p0"],
+  );
+  assert.deepEqual(seen.panels.at(-1).left, ["Are you allowed to work here?"]);
+});

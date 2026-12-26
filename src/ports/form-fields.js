@@ -22,13 +22,17 @@ export function readFormFields() {
     return copy?.textContent;
   };
   // Some sites put the question's label beside the box without linking them.
-  // The box's own block is searched, and no further than one holding other boxes.
-  const nearLabel = (element) => {
+  // The box's own block is searched, and no further than one holding another question.
+  const nearLabel = (element, own = element) => {
+    const another = (one) =>
+      !own.contains(one) && one !== element && !(element.type === "radio" && one.name === element.name);
     let box = element.parentElement;
-    for (let up = 0; box && up < 4; up++, box = box.parentElement) {
-      if (box.querySelectorAll("input:not([type='hidden']), textarea, select").length > 1) return "";
-      const label = box.querySelector("label, legend");
-      if (label && !label.control) return clean(labelText(label));
+    for (let up = 0; box && up < 5; up++, box = box.parentElement) {
+      if ([...box.querySelectorAll("input:not([type='hidden']), textarea, select")].some(another)) return "";
+      const label = [...box.querySelectorAll("label, legend")].find(
+        (l) => !l.control || (own !== element && own.contains(l.control)),
+      );
+      if (label) return clean(labelText(label));
     }
     return "";
   };
@@ -42,16 +46,32 @@ export function readFormFields() {
   const groupLabel = (radio) =>
     clean(radio.closest("fieldset")?.querySelector("legend")?.textContent) ||
     clean(byIds(radio.closest("[role='radiogroup']")?.getAttribute("aria-labelledby"))) ||
+    nearLabel(radio) ||
     clean(radio.name);
 
   // A field nobody can see may be there to collect what the person did not mean to give.
   const visible = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  const usable = (element) => !SKIP.has(element.type) && !element.disabled && !element.readOnly && visible(element);
+  // Sites often hide a radio button or tick box and draw their own round it.
+  const drawnOver = (element) => {
+    if (!["radio", "checkbox"].includes(element.type)) return false;
+    const label = element.labels?.[0];
+    return Boolean(label && visible(label)) || (element.checkVisibility() && visible(element.parentElement));
+  };
+  const shown = (element) => visible(element) || drawnOver(element);
+  const usable = (element) => !SKIP.has(element.type) && !element.disabled && !element.readOnly && shown(element);
+
+  // Yes and No drawn as two buttons. They are listed for the person, never pressed.
+  const text = (element) => clean(element.textContent).toLowerCase();
+  const yesNo = [...document.querySelectorAll("button")]
+    .filter((yes) => text(yes) === "yes" && visible(yes))
+    .map((yes) => ({ yes, box: yes.parentElement }))
+    .filter(({ box }) => [...box.querySelectorAll("button")].map(text).join() === "yes,no");
 
   const fields = [];
   const groups = new Map(); // radio buttons of one question
   for (const element of document.querySelectorAll("input, textarea, select")) {
-    if (!usable(element) || fields.length >= MAX_FIELDS) continue;
+    // A button pair can carry a hidden box of its own, which is not another question.
+    if (!usable(element) || yesNo.some(({ box }) => box.contains(element)) || fields.length >= MAX_FIELDS) continue;
     const id = `p${fields.length}`;
     if (element.type === "radio") {
       const key = `${element.form?.id ?? ""} ${element.name}`;
@@ -81,6 +101,12 @@ export function readFormFields() {
       required: element.required || element.getAttribute("aria-required") === "true",
       filled: type === "checkbox" ? element.checked : element.value !== "",
     });
+  }
+  for (const { yes, box } of yesNo) {
+    const label = nearLabel(yes, box);
+    if (!label || fields.length >= MAX_FIELDS) continue;
+    const picked = box.querySelector("[aria-pressed='true'], [aria-checked='true']") !== null;
+    fields.push({ id: `p${fields.length}`, label, type: "buttons", options: [], required: false, filled: picked });
   }
   return fields;
 }
