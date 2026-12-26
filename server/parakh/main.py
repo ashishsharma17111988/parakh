@@ -13,6 +13,8 @@ from .store import MemoryJobStore
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
+# Its debug log, which ANTHROPIC_LOG turns on, prints whole requests.
+logging.getLogger("anthropic").setLevel(logging.WARNING)
 
 settings = load_settings()
 create_llm(settings)  # a wrong provider name should stop the server at once

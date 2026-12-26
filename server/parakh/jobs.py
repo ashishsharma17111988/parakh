@@ -6,6 +6,8 @@ import asyncio
 import logging
 import uuid
 
+from .privacy import where
+
 log = logging.getLogger("parakh")
 
 KEEP_SECONDS = 600
@@ -89,7 +91,7 @@ class Jobs:
             if job["status"] == "cancelled":
                 continue
             if task.exception():
-                log.error("Review failed", exc_info=task.exception())
+                log.error("Review failed: %s", where(task.exception()))
                 self._update(
                     job, status="error", error="The review stopped unexpectedly. Try again.", finished_at=self._clock()
                 )

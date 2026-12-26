@@ -129,3 +129,10 @@ pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+.notice {
+  margin-top: 0.9rem;
+  padding: 0.75rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}

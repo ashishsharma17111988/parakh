@@ -1,12 +1,15 @@
 """The HTTP API the extension talks to. It is the only thing the two share, and
 README.md describes it. It is meant for this computer only."""
 
+import logging
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, SecretStr
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -16,8 +19,11 @@ from .find_skills import SkillsError, find_skills
 from .forms import fill_form
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
+from .privacy import where
 from .review import run_review
 from .suggest import SuggestionError, suggest_line
+
+log = logging.getLogger("parakh")
 
 
 class Page(BaseModel):
@@ -113,6 +119,21 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
     app = FastAPI(title="Parakh", lifespan=lifespan, dependencies=[Depends(_only_the_extension)])
     # A hostile site can point its own name at 127.0.0.1. Its Host header gives it away.
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    # The stock answer repeats what was sent, which can be a key or a resume.
+    @app.exception_handler(RequestValidationError)
+    async def refuse(_request, error):
+        problems = [{key: problem[key] for key in ("type", "loc", "msg")} for problem in error.errors()]
+        return JSONResponse({"detail": problems}, status_code=422)
+
+    # The stock log of a crash carries the error's message, which can quote the data.
+    @app.middleware("http")
+    async def hide_crash(request, call_next):
+        try:
+            return await call_next(request)
+        except Exception as error:
+            log.error("Request failed: %s", where(error))
+            return JSONResponse({"detail": "Something went wrong on the server."}, status_code=500)
 
     @app.post("/reviews", status_code=202)
     async def add_review(body: ReviewRequest):

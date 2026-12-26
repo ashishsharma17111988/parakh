@@ -8,6 +8,7 @@ import logging
 import anthropic
 
 from .llm import LlmError
+from .privacy import describe
 
 log = logging.getLogger("parakh")
 
@@ -94,7 +95,7 @@ class ClaudeClient:
         self._calls += 1
         log.info("Model call %d: sending %d messages", self._calls, len(messages))
         if self._log_messages:
-            log.info("Request:\n%s", json.dumps(messages, indent=2))
+            log.info("Request:\n%s", describe(messages))
 
         system, turns = to_claude(messages)
         try:
@@ -140,5 +141,5 @@ class ClaudeClient:
             read,
         )
         if self._log_messages:
-            log.info("Reply:\n%s", json.dumps(message, indent=2))
+            log.info("Reply:\n%s", describe([message], messages))
         return message
