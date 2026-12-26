@@ -4,6 +4,7 @@
 
 import { MAX_LINKEDIN_CHARS, PROFILE_KEY } from "../tools/profile.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
+import { ownSections } from "../tools/linkedin-text.js";
 
 const fail = (error) => ({ ok: false, error });
 
@@ -18,7 +19,9 @@ export function createCaptureLinkedIn({ readPage, storage }) {
         "This tab is not a LinkedIn profile. Open your own profile (the address starts with linkedin.com/in/) and try again.",
       );
 
-    const text = page.data.text.replace(/\n{3,}/g, "\n\n").trim();
+    const text = ownSections(page.data.text)
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
     if (text.length < 200)
       return fail(
         "The profile page has almost no text yet. Wait for it to finish loading, scroll once, and try again.",
