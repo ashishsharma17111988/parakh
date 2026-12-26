@@ -290,7 +290,13 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await popup.getByRole("button", { name: "Not closed? Undo" }).click();
   await expect(popup.getByRole("button", { name: "Skip", exact: true })).toBeVisible();
   await expect(status).toHaveText("Skipped");
+  // Closed again, only the notice is left: no rating and nothing to press but Undo.
   await popup.getByRole("button", { name: "Job closed" }).click();
+  await expect(popup.getByRole("heading", { name: "This job is closed" })).toBeVisible();
+  await expect(popup.getByRole("region", { name: "Rating" })).toBeHidden();
+  await expect(popup.getByRole("button", { name: /Review/ })).toBeHidden();
+  await expect(popup.getByRole("button", { name: "I already applied" })).toBeHidden();
+  await popup.getByRole("button", { name: "Not closed? Undo" }).click();
   await popup.getByRole("button", { name: "I already applied" }).click();
   await expect(popup.getByRole("heading", { name: "You already applied to this job" })).toBeVisible();
   await expect(status).toHaveText("Applied");
