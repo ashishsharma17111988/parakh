@@ -91,6 +91,7 @@ const follow = createFollow({
   session: createStorage(chrome.storage.session),
   fillForm,
   appliedCheck,
+  clock,
 });
 
 chrome.tabs.onCreated.addListener((tab) => void follow.onCreated(tab));
