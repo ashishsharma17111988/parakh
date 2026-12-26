@@ -2,6 +2,92 @@
 body {
   width: 380px;
 }
+/* In the panel on a page the frame sets the width, so a scrollbar fits. */
+.framed body {
+  width: auto;
+}
+.tabbed body {
+  width: 420px;
+  margin: 0 auto;
+}
+/* In the panel and in a tab there is room for the brand to be large. */
+.framed .logo img,
+.tabbed .logo img {
+  width: 52px;
+  height: 52px;
+}
+.framed .logo h1,
+.tabbed .logo h1 {
+  font-size: 1.9rem;
+}
+.framed .tagline,
+.tabbed .tagline {
+  font-size: 0.8rem;
+}
+/* The panel: a green banner with the brand, then Follow and the menu in a row. */
+.framed #app-bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0;
+  padding: 0;
+  border-top: 0;
+}
+.framed .logo {
+  grid-column: 1 / -1;
+  gap: 0.8rem;
+  min-height: 104px;
+  padding: 0 1.1rem;
+  background: var(--brand-fill);
+  color: #fff;
+}
+.framed .tagline {
+  color: #d7f3ee;
+}
+.framed #follow-mini {
+  flex-direction: row;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.5rem 1.1rem;
+  color: var(--fg);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.framed nav {
+  grid-column: 2;
+  align-self: center;
+  padding: 0.4rem 0.8rem;
+}
+.window-bar {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.5rem;
+  display: flex;
+  gap: 2px;
+}
+.window-bar button {
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #fff;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+.window-bar button:hover {
+  background: rgb(255 255 255 / 18%);
+}
+/* A tab has room for the links, so there is no menu button. */
+.tabbed nav {
+  flex-basis: 100%;
+  gap: 1.4rem;
+}
+.tabbed nav a {
+  color: var(--brand);
+  font-weight: 600;
+}
 .bar {
   padding: 0.6rem 1rem;
 }

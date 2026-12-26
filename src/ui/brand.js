@@ -25,8 +25,9 @@ function menu(links) {
   return [button, withChildren(el("div", "", { class: "menu-list", id: "app-menu", popover: "" }), ...links)];
 }
 
-// The popup names itself with a heading and opens pages in new tabs.
-export function renderBrandBar(host, { current = null, popup = false } = {}) {
+// The popup names itself with a heading and opens pages in new tabs. With
+// inline it has the width to spell its links out.
+export function renderBrandBar(host, { current = null, popup = false, inline = false } = {}) {
   const name = withChildren(el(popup ? "h1" : "span", "Parakh", { class: "name" }));
   if (!popup) name.append(" ", el("small", "परख", { lang: "hi" }));
   const logo = withChildren(
@@ -40,6 +41,6 @@ export function renderBrandBar(host, { current = null, popup = false } = {}) {
   });
   host.classList.add("bar");
   // The popup is narrow, so its links sit behind a menu button.
-  const nav = withChildren(el("nav", "", { hidden: "" }), ...(popup ? menu(links) : links));
+  const nav = withChildren(el("nav", "", { hidden: "" }), ...(popup && !inline ? menu(links) : links));
   host.replaceChildren(logo, nav);
 }

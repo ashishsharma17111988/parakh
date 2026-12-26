@@ -9,6 +9,7 @@ import {
   showsClosed,
   showsConfirmation,
 } from "../ports/form-fields.js";
+import { jobTabs } from "../ports/job-tab.js";
 import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
@@ -20,6 +21,7 @@ import { saveReview } from "../tools/saved-reviews.js";
 import { createAppliedCheck } from "./applied-check.js";
 import { createCaptureLinkedIn } from "./capture-linkedin.js";
 import { createFillForm } from "./fill-form.js";
+import { createFloating } from "./floating.js";
 import { createFollow } from "./follow.js";
 import { createJobPage } from "./job-page.js";
 import { JOB_PAGES, PROFILE_PAGES } from "./job-sites.js";
@@ -36,7 +38,9 @@ import { createSuggestLine } from "./suggest-line.js";
 const KEEP_ALIVE_MS = 20_000; // Chrome stops an idle worker after 30 seconds
 
 const { storage } = createProtectedStorage(chrome);
-const readPage = createPageReader({ chromeApi: chrome });
+// Parakh in a tab of its own works on the job's tab.
+const pageChrome = jobTabs(chrome);
+const readPage = createPageReader({ chromeApi: pageChrome });
 const captureLinkedIn = createCaptureLinkedIn({ readPage, storage });
 const server = createAgentServer();
 const clock = { now: () => new Date() };
@@ -66,7 +70,7 @@ const runs = createRunController({
 });
 
 const appliedCheck = createAppliedCheck({
-  chromeApi: chrome,
+  chromeApi: pageChrome,
   page: { showsClosed, showsConfirmation, showPanel: showFillPanel },
   storage,
   session: createStorage(chrome.storage.session),
@@ -78,7 +82,7 @@ const suggestLine = createSuggestLine({ storage, server, clock });
 const openSaved = createOpenSaved({ storage, runs });
 const setSkill = createSetSkill({ storage, runs });
 const fillForm = createFillForm({
-  chromeApi: chrome,
+  chromeApi: pageChrome,
   page: { readFields: readFormFields, fillFields: fillFormFields, showPanel: showFillPanel, asksForNewPassword },
   storage,
   session: createStorage(chrome.storage.session),
@@ -97,6 +101,13 @@ const follow = createFollow({
   clock,
 });
 
+const floating = createFloating({ chromeApi: chrome, store: chrome.storage.local });
+for (const event of [chrome.runtime.onInstalled, chrome.runtime.onStartup, chrome.permissions.onAdded]) {
+  event.addListener(() => void floating.sync());
+}
+chrome.permissions.onRemoved.addListener(() => void floating.sync());
+chrome.tabs.onUpdated.addListener((...update) => void floating.onUpdated(...update));
+chrome.action.onClicked.addListener((tab) => void floating.open(tab));
 chrome.tabs.onCreated.addListener((tab) => void follow.onCreated(tab));
 // A page gets one notice: that the job followed here, or was received, or else the Fill button.
 chrome.tabs.onUpdated.addListener(async (tabId, change) => {
@@ -117,6 +128,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     setSkill,
     fillForm,
     appliedCheck,
+    openTab: floating.openTab,
   };
   handleMessage(message, sender, chrome.runtime.id, actions)
     .then(sendResponse)

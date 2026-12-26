@@ -55,9 +55,9 @@ Personal data is stored encrypted by the vault (see below). The README says what
 - `declarativeContent`: light up the icon on job sites (ADR 0011).
 - Host permission for `http://127.0.0.1/*`, to reach the server on this computer.
 
-- Optional `http://*/*` and `https://*/*`, off until the person turns on Follow me to company sites (ADR 0017). `background/follow.js` then acts only on a tab opened from a reviewed job.
+- Optional `http://*/*` and `https://*/*`, off until the person turns on Follow me to company sites (ADR 0017). `background/follow.js` then acts only on a tab opened from a reviewed job, and `background/floating.js` puts the floating icon (`content/floating.js`) on pages, which frames the popup. The toolbar icon opens the same panel, and the panel can move to a tab of its own (ADR 0019).
 
-No content scripts that run in the background. No broad host permissions unless that switch is on.
+No content scripts unless that switch is on. No broad host permissions unless that switch is on.
 
 ## Error handling
 

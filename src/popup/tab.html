@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parakh</title>
+    <link rel="stylesheet" href="../ui/theme.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header id="app-bar"></header>
+    <main>
+
+
+      <div id="gate" hidden></div>
+
+      <div id="review" hidden>
+        <section id="already" class="card done-note" role="status" hidden>
+          <h2>You already applied to this job</h2>
+          <p id="already-note"></p>
+        </section>
+        <section id="closed-notice" class="card closed-note" role="status" hidden>
+          <h2>This job is closed</h2>
+          <p id="closed-note"></p>
+          <button id="closed-reopen" class="link" type="button">Not closed? Undo</button>
+        </section>
+        <section id="finished" hidden>
+          <button id="finished-open" class="card count-row" type="button" aria-haspopup="dialog">
+            <span>Did you finish applying?</span>
+            <span id="finished-count" class="count"></span>
+            <span class="chevron" aria-hidden="true">&#8250;</span>
+          </button>
+          <dialog id="finished-dialog" aria-labelledby="finished-h" tabindex="-1" autofocus>
+            <div class="dialog-head">
+              <h2 id="finished-h">Did you finish applying?</h2>
+              <button id="finished-close" type="button" aria-label="Close">&#215;</button>
+            </div>
+            <ul id="finished-list"></ul>
+          </dialog>
+        </section>
+        <section id="apply-form" class="card" aria-labelledby="apply-form-h" hidden>
+          <h2 id="apply-form-h">Application form found</h2>
+          <p id="apply-form-note" class="note">Fills it from your saved details. It never presses Submit.</p>
+          <button id="fill-form" class="primary" type="button">Fill this form</button>
+        </section>
+        <form id="start-form" novalidate>
+          <button id="start" type="submit">Review this job</button>
+          <div id="paste-box" hidden>
+            <label for="paste-text">Paste the job text here</label>
+            <textarea id="paste-text" rows="6"></textarea>
+          </div>
+        </form>
+        <div id="linkedin" hidden>
+          <p>This is a LinkedIn profile page.</p>
+          <button id="linkedin-save" class="primary" type="button">Use this page as my LinkedIn profile</button>
+        </div>
+        <div id="progress">
+          <div id="spinner" aria-hidden="true" hidden></div>
+          <p id="status" role="status"></p>
+          <p id="busy-note" class="note" hidden>
+            This makes several model calls and can take a minute. You can close this window.
+          </p>
+          <button id="cancel" class="secondary" type="button" hidden>Cancel</button>
+        </div>
+        <section id="quick" class="card" aria-label="Quick check" hidden></section>
+        <div id="saved" hidden>
+          <div class="saved-line">
+            <span id="saved-when" class="tag brand"></span>
+            <button id="saved-again" class="link" type="button">Review again</button>
+          </div>
+          <p id="saved-changed" class="note" hidden>Your profile has changed since. Review again to update.</p>
+        </div>
+        <section id="card" class="card" aria-label="Rating" hidden></section>
+        <div id="job-actions" role="group" aria-label="What to do with this job" hidden>
+          <button id="apply-job" class="primary" type="button">Apply</button>
+          <button id="save-job" type="button">Save</button>
+          <button id="skip-job" type="button">Skip</button>
+        </div>
+        <p class="again">
+          <button id="already-mark" class="link" type="button" hidden>I already applied</button>
+          <button id="closed-mark" class="link" type="button" hidden>Job closed</button>
+        </p>
+        <p id="apply-note" class="note" role="status" hidden>
+          Marked as applying in your tracker. Parakh does not send the application. When the form is open, click the
+          Parakh icon to fill it.
+        </p>
+        <section id="improve" class="card" aria-label="Improve your resume" hidden>
+          <p id="improve-count"></p>
+          <a id="improve-link" class="button secondary" target="_blank">Improve resume</a>
+        </section>
+        <p class="again"><button id="again" class="link" type="button" hidden>Review this job again</button></p>
+      </div>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

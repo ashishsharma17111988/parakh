@@ -108,3 +108,60 @@ test("a company page that takes no more applications marks the job Closed", asyn
   await expect(row.getByText("Skipped", { exact: true })).toBeVisible();
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/closed-tracker.png` });
 });
+
+test("Parakh opens on the page, minimizes, closes and moves to a tab", async () => {
+  const site = await extension.context.newPage();
+  await site.setViewportSize({ width: 1000, height: 700 });
+  await site.goto("http://careers.test/float");
+  await expect(site.locator("parakh-float")).toHaveCount(1);
+  const panel = () => site.frames().find((frame) => frame.url().endsWith("/popup/popup.html"));
+  const icon = () => site.mouse.click(1000 - 40, 350); // the shadow root is closed
+  await expect(async () => {
+    await icon();
+    expect(panel()).toBeTruthy();
+  }).toPass();
+  await expect(panel().getByRole("heading", { name: "Parakh" })).toBeVisible();
+  await expect(panel().getByRole("button", { name: "Menu" })).toBeVisible();
+  const fill = site.locator("parakh-fill");
+  await expect(fill).toBeHidden();
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/floating-open.png` });
+
+  // A click on the page, and the minimize button, both keep the panel for later.
+  await panel().evaluate(() => (document.body.dataset.kept = "yes"));
+  await site.mouse.click(200, 400);
+  await expect(fill).toBeVisible();
+  await icon();
+  await expect(fill).toBeHidden();
+  await panel().getByRole("button", { name: "Minimize" }).click();
+  await expect(fill).toBeVisible();
+  await icon();
+  expect(await panel().evaluate(() => document.body.dataset.kept)).toBe("yes");
+
+  const [view] = await Promise.all([
+    extension.context.waitForEvent("page"),
+    panel().getByRole("button", { name: "Open in a new tab" }).click(),
+  ]);
+  await view.setViewportSize({ width: 1000, height: 700 });
+  await expect(view.getByRole("link", { name: "Tracker" })).toBeVisible();
+  await expect(view.getByRole("button", { name: "Menu" })).toHaveCount(0);
+  // It still works on the job's page, which has a form to fill.
+  await expect(view.getByRole("button", { name: "Fill this form" })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await view.screenshot({ path: `${process.env.PARAKH_SHOTS}/tab-view.png` });
+  await view.close();
+
+  await site.bringToFront();
+  await icon();
+  await panel().getByRole("button", { name: "Close" }).click();
+  await expect(site.locator("parakh-float")).toHaveCount(0);
+
+  // The toolbar icon brings it back. A test cannot click it, so it sends what the click sends.
+  const settings = await extension.context.newPage();
+  await settings.goto(extension.settingsUrl);
+  const popup = await settings.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/float" });
+    await chrome.tabs.sendMessage(tab.id, { parakh: "open" });
+    return chrome.action.getPopup({ tabId: tab.id });
+  });
+  expect(popup).toBe("");
+  await expect.poll(panel).toBeTruthy();
+});

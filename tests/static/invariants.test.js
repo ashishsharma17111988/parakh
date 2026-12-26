@@ -59,6 +59,14 @@ test("permissions match the allow list (change them only with an ADR)", () => {
   // Asked for only when the person turns on following to company sites (ADR 0017).
   assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
   assert.equal(manifest.content_scripts, undefined);
+  // The floating icon frames the popup. A new address each session keeps sites from guessing it (ADR 0019).
+  assert.deepEqual(manifest.web_accessible_resources, [
+    {
+      resources: ["popup/popup.html", "icons/icon48.png"],
+      matches: ["http://*/*", "https://*/*"],
+      use_dynamic_url: true,
+    },
+  ]);
   assert.equal(manifest.optional_permissions, undefined);
 });
 
@@ -108,4 +116,10 @@ test("the docs no longer claim stored data is unencrypted, and ADR 0008 exists",
     assert.doesNotMatch(read(file), /is not encrypted|does not encrypt/i, `${file} has stale wording`);
   }
   assert.ok(read("docs/decisions/0008-passphrase-vault.md").length > 0);
+});
+
+// Parakh in a tab is the popup under a name websites cannot frame.
+test("the tab view's page is the popup's page", () => {
+  const html = (name) => read(join(root, "src", "popup", name));
+  assert.equal(html("tab.html"), html("popup.html"));
 });
