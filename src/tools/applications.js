@@ -73,10 +73,11 @@ export async function updateApplication(storage, { id, url }, fields) {
 }
 
 // seen: Parakh read the closed notice itself, rather than being told.
-export async function setStatus(storage, id, status, { now = new Date(), seen = false } = {}) {
+export async function setStatus(storage, id, status, { now = new Date(), seen = false, url } = {}) {
   if (!STATUSES.includes(status)) return;
   const at = now.toISOString();
-  const when = { applied: { appliedAt: at }, closed: { closedAt: at, closedSeen: seen } }[status] ?? {};
+  const when =
+    { applied: { appliedAt: at }, closed: { closedAt: at, closedSeen: seen, closedUrl: cleanUrl(url) } }[status] ?? {};
   await storage.update(APPLICATIONS_KEY, (current) =>
     asList(current).map((entry) => (entry.id === id ? { ...entry, status, ...when } : entry)),
   );
@@ -86,6 +87,23 @@ export async function setStatus(storage, id, status, { now = new Date(), seen = 
 function postingOf(address) {
   const linkedIn = /^https:\/\/([a-z]+\.)?linkedin\.com\/jobs\/view\/(?:[^/?]*-)?(\d+)/.exec(address ?? "");
   return linkedIn ? `linkedin:${linkedIn[2]}` : address;
+}
+
+const slug = (words) =>
+  String(words ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+// A career page such as careers.acme.com/jobs/data-engineer-123 names the job
+// in its address even when the page itself only says it is closed.
+function addressNames(address, { title, company }) {
+  if (!address || !slug(title) || !slug(company)) return false;
+  const { hostname, pathname } = new URL(address);
+  return (
+    hostname.replace(/[^a-z0-9]/g, "").includes(slug(company).replaceAll("-", "")) &&
+    `-${slug(pathname)}-`.includes(`-${slug(title)}-`)
+  );
 }
 
 // The job this page is about that is applied to, or else closed, or null. The same posting has a
@@ -98,8 +116,9 @@ export function findFinished(list, { url, title, text }) {
   const about = (status) => {
     const jobs = list.filter((job) => job.status === status);
     return (
-      jobs.find((job) => address && postingOf(job.url) === address) ??
-      jobs.find((job) => named(job.title) && named(job.company))
+      jobs.find((job) => address && [job.url, job.closedUrl].map(postingOf).includes(address)) ??
+      jobs.find((job) => named(job.title) && named(job.company)) ??
+      jobs.find((job) => addressNames(cleanUrl(url), job))
     );
   };
   return about("applied") ?? about("closed") ?? null;

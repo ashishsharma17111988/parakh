@@ -42,7 +42,9 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
 
   // Marks the job, stops watching the tab and offers Undo on the page.
   async function settle(tabId, job, status, panel) {
-    await setStatus(storage, job.id, status, { now: clock.now(), seen: true });
+    // The page may not name the job any more, so a closed one is known by its address.
+    const url = status === "closed" ? (await chromeApi.tabs.get(tabId)).url : undefined;
+    await setStatus(storage, job.id, status, { now: clock.now(), seen: true, url });
     const watch = await read();
     const tabs = { ...watch.tabs };
     delete tabs[tabId];
