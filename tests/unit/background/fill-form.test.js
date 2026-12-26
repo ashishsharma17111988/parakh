@@ -297,3 +297,16 @@ test("a failed model run is tried again", async () => {
   ).done;
   assert.equal(calls, 2);
 });
+
+test("a field with no label is not listed as a blank name", async () => {
+  const fields = [
+    { id: "p0", label: "", type: "file" },
+    { id: "p1", label: "Resume", type: "file" },
+  ];
+  const server = { fillForm: async () => ({ plan: [], left: ["p0", "p1"], asked: [], note: null }) };
+  const { fillForm, seen } = setup({ fields, server });
+  await (
+    await fillForm.start(7)
+  ).done;
+  assert.deepEqual(seen.panels.at(-1).left, ["Resume"]);
+});
