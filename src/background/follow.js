@@ -95,6 +95,8 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
       args: [state],
     });
     await write({ ...followed, [tabId]: { ...entry, shown: true } });
+    // The page may still be filling in. Not awaited, so other tabs are not held up.
+    if (!state.done) void appliedCheck.lookAgain(tabId).catch(() => {});
     return injection !== undefined;
   }
 

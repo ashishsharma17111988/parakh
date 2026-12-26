@@ -36,6 +36,7 @@ function setup({ allowed = true, status, pageClosed = false, opener = { url: JOB
     appliedCheck: {
       watch: async (tab, id) => watched.push(`applied ${tab} ${id}`),
       closed: async () => pageClosed,
+      lookAgain: async () => {},
     },
   });
   const open = async (id = 2, openerTabId = 1) => {

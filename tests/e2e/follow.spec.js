@@ -7,7 +7,8 @@ const JOB_URL = "http://jobs.test/backend-engineer";
 const pages = {
   "jobs.test": `<h1>Backend Engineer</h1><p>Acme</p>
     <a href="http://careers.test/apply" target="_blank" rel="noopener noreferrer">Apply</a>`,
-  "closed.test": `<h1>Data Engineer</h1><p>This position is no longer accepting applications.</p>`,
+  // Filled in after the page has loaded, as single page career sites do.
+  "closed.test": `<main></main><script>setTimeout(() => (document.querySelector("main").textContent = "This job is no longer accepting applications."), 1500)</script>`,
   "careers.test": `<form><label>Full name <input></label><label>Email <input></label><label>Phone <input></label></form>`,
 };
 let extension;
