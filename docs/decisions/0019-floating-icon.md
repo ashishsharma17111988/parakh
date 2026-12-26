@@ -7,6 +7,7 @@ The owner wants to open Parakh from the page itself, not only from the toolbar, 
 ## Decision
 
 - While the optional access to all websites is allowed (the one following uses, ADR 0017), `background/floating.js` registers `content/floating.js`. Taking the access back removes the icon. Nothing new is asked at install.
+- The icon sits in the bottom right corner, and the Fill box moves up to sit just above it.
 - The icon opens `popup/popup.html` in a frame on the page, so there is one interface to keep. It has three buttons in its header: minimize (a click outside does the same, and keeps the panel until the page's address changes), open in a new tab, and close. Close takes the icon off that page until the toolbar icon is clicked.
 - While access is allowed, the toolbar icon has no pop-up on web pages, so its click reaches the background, which tells the page to show the panel. Elsewhere, and on pages the browser keeps closed to extensions, the usual pop-up opens. Where the browser cannot open that from code, Parakh opens in a tab.
 - The tab view is `popup/tab.html?tab=N`, a copy of the popup's page (a test keeps them equal). The browser will not open a tab on a page listed with `use_dynamic_url`. It works on job tab N through `ports/job-tab.js`, and shows its links in full instead of a menu.
