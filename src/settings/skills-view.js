@@ -4,7 +4,7 @@
 
 import { modelField } from "../tools/model-choice.js";
 import { addSkills, experienceText, readProfile, removeSkill } from "../tools/profile.js";
-import { dots, el, withChildren } from "../ui/dom.js";
+import { closeOnEscape, dots, el, withChildren } from "../ui/dom.js";
 import { splitList } from "./profile-form.js";
 
 export function createSkillsView({ storage, server, guard }) {
@@ -59,6 +59,7 @@ export function createSkillsView({ storage, server, guard }) {
     guard(add)();
   });
   $("skills-find").addEventListener("click", guard(find));
+  closeOnEscape($("skills-find"));
 
   return { render, find };
 }

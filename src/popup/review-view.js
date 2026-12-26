@@ -31,7 +31,8 @@ const tagList = (items) =>
 
 function skillsOfMatch({ matched, missing }, actions) {
   const tag = (item, extra) => {
-    const label = item.importance === "preferred" ? `${item.skill} (preferred)` : item.skill;
+    const name = item.added ? `\u2713 ${item.skill}` : item.skill;
+    const label = item.importance === "preferred" ? `${name} (preferred)` : name;
     return skillTag({ skill: item.skill, label, ...extra }, actions);
   };
   const tags = [

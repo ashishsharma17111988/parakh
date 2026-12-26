@@ -14,6 +14,17 @@ export function showMenu(host, unlocked) {
   host.querySelector("nav").hidden = !unlocked;
 }
 
+// The browser closes it on a click outside or Esc.
+function menu(links) {
+  const button = el("button", "\u2630", {
+    class: "menu",
+    type: "button",
+    "aria-label": "Menu",
+    popovertarget: "app-menu",
+  });
+  return [button, withChildren(el("div", "", { class: "menu-list", id: "app-menu", popover: "" }), ...links)];
+}
+
 // The popup names itself with a heading and opens pages in new tabs.
 export function renderBrandBar(host, { current = null, popup = false } = {}) {
   const name = withChildren(el(popup ? "h1" : "span", "Parakh", { class: "name" }));
@@ -23,11 +34,12 @@ export function renderBrandBar(host, { current = null, popup = false } = {}) {
     el("img", "", { src: "../icons/logo.svg", alt: "" }),
     withChildren(el("span"), name, el("span", "Know your fit before you apply", { class: "tagline" })),
   );
-  const links = PAGES.filter(([page]) => !popup || page !== "resume").map(([page, label, href]) => {
+  const links = PAGES.map(([page, label, href]) => {
     const extra = popup ? { target: "_blank" } : page === current ? { "aria-current": "page" } : {};
     return el("a", label, { href, ...extra });
   });
   host.classList.add("bar");
-  const nav = withChildren(el("nav", "", { hidden: "" }), ...links);
+  // The popup is narrow, so its links sit behind a menu button.
+  const nav = withChildren(el("nav", "", { hidden: "" }), ...(popup ? menu(links) : links));
   host.replaceChildren(logo, nav);
 }

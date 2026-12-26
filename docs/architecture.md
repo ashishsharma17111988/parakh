@@ -29,7 +29,7 @@ for step in 1..8:
 
 The system prompt ends with `server/parakh/SKILL.md`, which says when to call each tool, when not to, and what to pass. A test fails if it and the tools drift apart.
 
-The whole history goes to the model on every call, so each step sees what the earlier ones found. A bad tool call comes back as `{ ok: false, error }` so the model can recover. The system prompt says page text is untrusted. The score shown is the one `match_skills` computed. The model cannot change the number, and its own wording is not shown next to it (ADR 0004). A missing skill that follows from one in the profile, such as machine learning from RAG, carries a yellow hint: the model's suggestion when the profile backs it, otherwise a short list of well known pairs in `tools/related.py`. A hint never counts.
+The whole history goes to the model on every call, so each step sees what the earlier ones found. A bad tool call comes back as `{ ok: false, error }` so the model can recover. The system prompt says page text is untrusted. The score shown is the one `match_skills` computed. The model cannot change the number, and its own wording is not shown next to it (ADR 0004). A missing skill that follows from one in the profile, such as machine learning from RAG, carries a yellow hint: the model's suggestion when the profile backs it, otherwise a short list of well known pairs in `tools/related.py`. A hint counts only once the person adds the skill with +.
 
 ## Data
 
@@ -81,7 +81,7 @@ No content scripts that run in the background. No broad host permissions.
 
 ## Saved reviews and skills
 
-The last rating of each job page is kept (`tools/saved-reviews.js`), so reopening the page costs no model call, and Review again asks for a fresh one. A missing skill can be added to the profile with +, and one that is not in the resume or LinkedIn text removed with ×. A changed resume or LinkedIn text is read for the skills it names (`POST /skills`, ADR 0016), at once when settings is open and otherwise the next time it opens. `tools/skills-source.js` remembers a fingerprint of the text already read, so each change costs one request, and Find again asks again. The model is not shown the saved skills, and finding only ever adds. The first + on a job card asks in a pop-up dialog.
+The last rating of each job page is kept (`tools/saved-reviews.js`), so reopening the page costs no model call, and Review again asks for a fresh one. A missing skill can be added to the profile with +, and one that is not in the resume or LinkedIn text removed with ×. Either press works the score and the skill count out again at once, on this machine and with no model call (`tools/rescore.js`, the same weights as `match_skills`: required 2, preferred 1), and updates the saved review and the tracker. A changed resume or LinkedIn text is read for the skills it names (`POST /skills`, ADR 0016), at once when settings is open and otherwise the next time it opens. `tools/skills-source.js` remembers a fingerprint of the text already read, so each change costs one request, and Find again asks again. The model is not shown the saved skills, and finding only ever adds. The first + on a job card asks in a pop-up dialog. The notes behind i and on Find again show on hover or focus. In the popup, Tracker, Resume and Settings sit behind a ☰ menu.
 
 ## Your details
 

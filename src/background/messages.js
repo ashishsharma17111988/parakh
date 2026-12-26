@@ -74,7 +74,7 @@ async function route(message, sender, selfId, deps) {
     case ACTIONS.OPEN_SAVED:
       return openSaved({ url: message.url });
     case ACTIONS.SET_SKILL:
-      return setSkill({ skill: message.skill, have: message.have });
+      return setSkill({ skill: message.skill, have: message.have, runId: message.runId });
     case ACTIONS.FORM:
       // From the button on a page it is that tab. Parakh's own pages mean the one in front.
       return formStep(fillForm, message, sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id);

@@ -13,6 +13,15 @@ export function withChildren(node, ...children) {
   return node;
 }
 
+// Lets Esc close the note an i button shows, without closing the popup.
+export function closeOnEscape(button) {
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    button.blur();
+  });
+}
+
 // Three dots that fade in turn, to show that something is still working.
 export const dots = () =>
   withChildren(el("span", "", { class: "dots", "aria-hidden": "true" }), el("i", "."), el("i", "."), el("i", "."));

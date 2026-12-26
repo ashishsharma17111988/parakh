@@ -212,6 +212,13 @@ test("Find again shows it is working, and a LinkedIn profile saved while setting
   const page = await openSettings("preferences");
   const find = page.getByRole("button", { name: "Find again" });
   const busy = page.getByRole("button", { name: /Finding/ });
+  // Hovering the button says what it will do.
+  const tip = page.getByRole("tooltip");
+  await expect(tip).toBeHidden();
+  await find.hover();
+  await expect(tip).toContainText("never removes any");
+  await expect(tip).toBeInViewport();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/find-tip.png` });
   await save(page, { resumeText: "Ran Kafka at Initech." });
   await expect.poll(() => asked.length).toBe(1);
   answer();

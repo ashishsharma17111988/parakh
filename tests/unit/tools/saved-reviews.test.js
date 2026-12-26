@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { MAX_REVIEWS, REVIEWS_KEY, findReview, saveReview, stampOf } from "../../../src/tools/saved-reviews.js";
 import { createOpenSaved } from "../../../src/background/open-saved.js";
 import { createSetSkill } from "../../../src/background/set-skill.js";
+import { trackRun } from "../../../src/background/save-job.js";
+import { rescore } from "../../../src/tools/rescore.js";
 import { showsSkill } from "../../../src/tools/quick-check.js";
 import { addSkills, experienceText } from "../../../src/tools/profile.js";
 import { memoryStorage, sampleProfile } from "../../helpers/memory-storage.js";
@@ -73,4 +75,61 @@ test("several skills are added at once without repeats", async () => {
   assert.deepEqual(storage.data.profile.skills, ["SQL", "RAG", "AWS"]);
   assert.equal(experienceText({ resumeText: "a", linkedinText: "b" }), "a\nb");
   assert.equal(experienceText(null), "");
+});
+
+test("+ and × work the rating out again, in the card, the saved review and the tracker", async () => {
+  const item = (skill, importance, more = {}) => ({ skill, importance, ...more });
+  const match = {
+    score: 50,
+    matched: [item("SQL", "required", { status: "matched", via: "resume or profile text" })],
+    missing: [item("Kafka", "required", { status: "missing", relatedTo: "SQL" })],
+    unverified: [],
+  };
+  const job = run("https://jobs.test/9");
+  const record = { ...job, card: { ...job.card, match } };
+  const storage = memoryStorage({ profile: sampleProfile });
+  await saveReview(storage, record, sampleProfile);
+  await trackRun({ storage, clock: { now: () => new Date("2026-12-26") } }, record);
+  let current = record;
+  const runs = { current: async () => current, restore: async (next) => Boolean((current = next)) };
+  const set = createSetSkill({ storage, runs });
+
+  await set({ skill: "kafka", have: true, runId: record.id });
+  assert.equal(current.card.match.score, 100);
+  assert.deepEqual(current.card.match.missing, []);
+  assert.equal(storage.data.reviews[0].card.match.score, 100);
+  assert.equal(storage.data.applications[0].score, 100);
+  assert.equal(storage.data.applications[0].status, "skipped");
+  assert.deepEqual(storage.data.applications[0].missingSkills, []);
+
+  await set({ skill: "Kafka", have: false, runId: record.id });
+  assert.equal(current.card.match.score, 50);
+  assert.equal(current.card.match.missing[0].relatedTo, "SQL");
+  assert.equal(current.card.match.matched.length, 1); // what the resume says stays
+  assert.equal(storage.data.applications[0].score, 50);
+
+  // Another review's button, or a skill the posting does not ask for, changes nothing.
+  const before = current;
+  await set({ skill: "Rust", have: true, runId: record.id });
+  await set({ skill: "Kafka", have: true, runId: "another" });
+  assert.equal(current, before);
+});
+
+test("the score is weighted the way the server does it, and only the pressed skill moves", () => {
+  const match = {
+    // Matched from a saved skill the server read under another spelling.
+    matched: [{ skill: "node.js", importance: "preferred", via: "profile skills" }],
+    missing: [
+      { skill: "b", importance: "required" },
+      { skill: "c", importance: "required" },
+    ],
+  };
+  const added = rescore(match, "B", true);
+  assert.equal(added.score, 60); // 3 of 5 points
+  assert.deepEqual(
+    added.matched.map((item) => item.skill),
+    ["node.js", "b"],
+  );
+  assert.equal(rescore(match, "rust", true), match);
+  assert.equal(rescore(match, "rust", false), match);
 });
