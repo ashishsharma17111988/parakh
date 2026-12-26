@@ -25,6 +25,37 @@ export const SERVICES = Object.freeze({
       "Paste it below, press Test connection, then Save model.",
     ],
   },
+  grok: {
+    label: "Grok",
+    fields: ["apiKey", "model"],
+    goesTo: "Your resume and the job text go to Grok (api.grok.com).",
+    steps: [
+      "Sign in at console.x.ai and add credit.",
+      "Create a key under API keys.",
+      "Paste it below, press Test connection, then Save model.",
+    ],
+  },
+  gemini: {
+    label: "Gemini",
+    fields: ["apiKey", "model"],
+    goesTo: "Your resume and the job text go to Google.",
+    steps: [
+      "Sign in at aistudio.google.com.",
+      "Create a key under API keys.",
+      "Paste it below, press Test connection, then Save model.",
+    ],
+  },
+  openrouter: {
+    label: "OpenRouter (many models, one key)",
+    fields: ["apiKey", "model"],
+    goesTo: "Your resume and the job text go to OpenRouter, which passes them to the company that runs the model.",
+    steps: [
+      "Sign in at openrouter.ai and add credit.",
+      "Create a key under Keys.",
+      "Pick a model that supports tools at openrouter.ai/models and copy its name.",
+      "Enter both below, press Test connection, then Save model.",
+    ],
+  },
   ollama: {
     label: "Ollama (on this computer)",
     fields: ["model"],
@@ -36,12 +67,13 @@ export const SERVICES = Object.freeze({
     ],
   },
   compatible: {
-    label: "Other (OpenAI-compatible)",
+    label: "Any other service",
     fields: ["baseUrl", "model", "apiKey"],
     goesTo: "Your resume and the job text go to this address.",
     steps: [
-      "Enter the service's address, the model name and its key if it needs one.",
-      "Press Test connection, then Save model. The model must support tools.",
+      "Works with any service that offers an OpenAI-compatible API, such as DeepSeek, Mistral, Groq or LM Studio. Its API guide gives the address.",
+      "Enter the address, the model name and the key if it needs one. The model must support tools.",
+      "Press Test connection, then Save model.",
     ],
   },
 });
@@ -69,7 +101,7 @@ export function formToChoice(form, saved) {
   if (!choice.apiKey && samePlace && service.fields.includes("apiKey")) choice.apiKey = saved.apiKey;
 
   const errors = [];
-  if ((form.provider === "ollama" || form.provider === "compatible") && !choice.model)
+  if (["openrouter", "ollama", "compatible"].includes(form.provider) && !choice.model)
     errors.push("Enter the model name.");
   if (form.provider === "compatible") {
     const problem = addressError(choice.baseUrl);

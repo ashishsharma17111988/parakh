@@ -200,9 +200,18 @@ async function draftDetails() {
   }
 }
 
+const MODEL_PLACEHOLDERS = {
+  openai: "gpt-6-luna",
+  grok: "grok-4.7",
+  gemini: "gemini-3.8-flash",
+  openrouter: "company/model",
+};
 const MODEL_HINTS = {
   openai: "Optional. Leave it empty to use gpt-6-luna. The model must support tools.",
   claude: "Optional. Leave it empty to use the usual Claude model.",
+  grok: "Optional. Leave it empty to use grok-4.7. The model must support tools.",
+  gemini: "Optional. Leave it empty to use gemini-3.8-flash. The model must support tools.",
+  openrouter: "The company, a slash, then the model, as openrouter.ai/models shows it.",
   ollama: "For example llama3.2",
 };
 
@@ -212,7 +221,7 @@ function showModelFields() {
   for (const part of document.querySelectorAll("[data-field]"))
     part.hidden = !SERVICES[provider].fields.includes(part.dataset.field);
   say("model-hint", MODEL_HINTS[provider] ?? "");
-  $("model-model").placeholder = provider === "openai" ? "gpt-6-luna" : "";
+  $("model-model").placeholder = MODEL_PLACEHOLDERS[provider] ?? "";
   say("model-goes-to", SERVICES[provider].goesTo);
   const { steps } = SERVICES[provider];
   $("model-steps").replaceChildren(...steps.map((step) => el("li", step)));

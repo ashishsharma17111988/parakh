@@ -6,7 +6,7 @@ Status: in development. The review, the job tracker, resume suggestions, form fi
 
 ## How it works
 
-The extension sends the job page and your profile to a small Python server on your computer (`server/`). The server runs a loop: it asks the model you chose (OpenAI, Claude, Ollama or another compatible service) what to do, runs the tool the model picks, adds the result to the conversation and asks again. The popup shows the rating. Every step behind it, with how long it took, is on the review trace page, linked at the bottom of About in settings. The match score is computed by code, not by the model.
+The extension sends the job page and your profile to a small Python server on your computer (`server/`). The server runs a loop: it asks the model you chose (OpenAI, Claude, Grok, Gemini, OpenRouter, Ollama or another compatible service) what to do, runs the tool the model picks, adds the result to the conversation and asks again. The popup shows the rating. Every step behind it, with how long it took, is on the review trace page, linked at the bottom of About in settings. The match score is computed by code, not by the model.
 
 On an application form, Parakh fills what it already knows without a model call, asks you for the rest, and remembers what you save. A model drafts a text answer only when you press Draft with AI.
 

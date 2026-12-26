@@ -33,6 +33,20 @@ test("a request carries the choice only when one is saved", async () => {
   assert.deepEqual(await modelField(storage), {});
 });
 
+test("Grok and Gemini need only a key, OpenRouter also a model, and none takes an address", () => {
+  for (const provider of ["grok", "gemini"]) {
+    const { choice } = formToChoice({ provider, apiKey: " k ", baseUrl: "https://evil.example" }, null);
+    assert.deepEqual(choice, { provider, model: "", baseUrl: "", apiKey: "k" });
+  }
+  assert.deepEqual(formToChoice({ provider: "openrouter", apiKey: "k" }, null).errors, ["Enter the model name."]);
+});
+
+test("a key saved for Grok is not kept for Gemini", () => {
+  const saved = { provider: "grok", model: "", baseUrl: "", apiKey: "secret" };
+  assert.equal(formToChoice({ provider: "grok" }, saved).choice.apiKey, "secret");
+  assert.equal(formToChoice({ provider: "gemini" }, saved).choice.apiKey, "");
+});
+
 test("OpenAI takes an optional model name", () => {
   assert.equal(formToChoice({ provider: "openai", model: " gpt-other " }, null).choice.model, "gpt-other");
   assert.equal(formToChoice({ provider: "openai", model: "" }, null).ok, true);
