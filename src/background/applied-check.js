@@ -7,7 +7,12 @@ import { findFinished, listApplications, setStatus, updateApplication } from "..
 
 export const WATCH_KEY = "appliedWatch"; // session: { tabs, notYet, undo }
 
-export function createAppliedCheck({ chromeApi, page, storage, session, clock, readPage }) {
+// Many career sites fill the page in after it has loaded, so it is read again
+// after each of these waits.
+const LOOK_AGAIN_MS = [1500, 2500, 4000];
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+export function createAppliedCheck({ chromeApi, page, storage, session, clock, readPage, wait = sleep }) {
   const read = async () => ({ tabs: {}, notYet: [], undo: null, ...(await session.get(WATCH_KEY)) });
   const write = (watch) => session.set(WATCH_KEY, watch);
 
@@ -57,6 +62,34 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     return settle(tabId, job, "closed", { mode: "closed", note });
   }
 
+  // Does the page show how the application for this job ended: received, or the
+  // job no longer open?
+  async function outcome(tabId, jobId) {
+    try {
+      if (await closed(tabId, jobId)) return true;
+      if ((await inject(tabId, page.showsConfirmation)) !== true) return false;
+      const job = await jobById(jobId);
+      if (job?.status !== "applying") return false;
+      const note = `This page says your application for ${named(job)} was received.`;
+      return await settle(tabId, job, "applied", { mode: "applied", note });
+    } catch {
+      return false; // another website, or Parakh is locked: the popup will ask
+    }
+  }
+
+  // Only the latest load of a tab is looked at again.
+  const looking = new Map();
+  async function lookAgain(tabId) {
+    const turn = Symbol();
+    looking.set(tabId, turn);
+    for (const ms of LOOK_AGAIN_MS) {
+      await wait(ms);
+      const jobId = (await read()).tabs[tabId];
+      if (!jobId || looking.get(tabId) !== turn) return;
+      if (await outcome(tabId, jobId)) return;
+    }
+  }
+
   return {
     closed,
     watch: watchTab,
@@ -73,22 +106,17 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
       if (job && !(await read()).tabs[tabId]) await watchTab(tabId, job.id);
     },
 
-    // True when the new page showed how the application ended: received, or
-    // the job no longer open.
+    lookAgain,
+
+    // True when the new page already showed how the application ended. If not,
+    // it is looked at again without holding up the caller.
     async onUpdated(tabId, change) {
       if (change.status !== "complete") return false;
       const jobId = (await read()).tabs[tabId];
       if (!jobId) return false;
-      try {
-        if (await closed(tabId, jobId)) return true;
-        if ((await inject(tabId, page.showsConfirmation)) !== true) return false;
-        const job = await jobById(jobId);
-        if (job?.status !== "applying") return false;
-        const note = `This page says your application for ${named(job)} was received.`;
-        return await settle(tabId, job, "applied", { mode: "applied", note });
-      } catch {
-        return false; // another website, or Parakh is locked: the popup will ask
-      }
+      if (await outcome(tabId, jobId)) return true;
+      void lookAgain(tabId).catch(() => {});
+      return false;
     },
 
     async undo(tabId) {

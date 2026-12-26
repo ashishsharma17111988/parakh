@@ -8,8 +8,9 @@ import { memoryStorage } from "../../helpers/memory-storage.js";
 const job = (id, more = {}) => ({ id, title: `Job ${id}`, company: "Acme", score: 1, savedAt: "2026-01-01", ...more });
 const page = { showsClosed: () => {}, showsConfirmation: () => {}, showPanel: () => {} };
 
-function setup({ confirmed = true, blocked = false, closed = false } = {}) {
+function setup({ confirmed = true, blocked = false, closed = false, wait = () => new Promise(() => {}) } = {}) {
   const panels = [];
+  const filledIn = { closed: false };
   const storage = memoryStorage({
     [APPLICATIONS_KEY]: [job("a", { status: "applying" }), job("b", { status: "applying" })],
   });
@@ -19,7 +20,7 @@ function setup({ confirmed = true, blocked = false, closed = false } = {}) {
       executeScript: async ({ func, args }) => {
         if (blocked) throw new Error("Cannot access contents of the page.");
         if (func === page.showPanel) panels.push(args[0]);
-        return [{ result: func === page.showsClosed ? closed : confirmed }];
+        return [{ result: func === page.showsClosed ? closed || filledIn.closed : confirmed }];
       },
     },
   };
@@ -29,9 +30,10 @@ function setup({ confirmed = true, blocked = false, closed = false } = {}) {
     storage,
     session: memoryStorage(),
     clock: { now: () => new Date("2026-02-01") },
+    wait,
   });
   const status = async (id) => (await listApplications(storage)).find((one) => one.id === id).status;
-  return { check, panels, status };
+  return { check, panels, status, filledIn };
 }
 
 const loaded = { status: "complete" };
@@ -129,4 +131,20 @@ test("a watched page saying the job is closed marks it Closed, and Undo restores
   await check.undo(7);
   assert.equal(await status("b"), "applying");
   assert.equal(await check.closed(7, "missing"), false);
+});
+
+test("a notice filled in after the page loaded is still seen", async () => {
+  let waits = 0;
+  const { check, status, filledIn } = setup({
+    confirmed: false,
+    wait: async () => {
+      if (++waits === 2) filledIn.closed = true;
+    },
+  });
+  await check.started("b");
+  await check.lookAgain(7);
+  assert.equal(await status("b"), "closed");
+  assert.equal(waits, 2);
+  await check.lookAgain(7); // no longer watched
+  assert.equal(waits, 3);
 });
