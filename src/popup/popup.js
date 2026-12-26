@@ -267,7 +267,12 @@ for (const { button, action } of jobButtons()) {
   });
 }
 
-$("finished-open").addEventListener("click", () => $("finished-dialog").showModal());
+// Focus goes to the pop-up itself, not its first button. Done here, because the
+// autofocus attribute is blocked in the panel, which is a frame on another site.
+$("finished-open").addEventListener("click", () => {
+  $("finished-dialog").showModal();
+  $("finished-dialog").focus();
+});
 $("finished-close").addEventListener("click", () => $("finished-dialog").close());
 $("fill-form").addEventListener("click", async () => {
   $("fill-form").disabled = true;

@@ -123,3 +123,9 @@ test("the tab view's page is the popup's page", () => {
   const html = (name) => read(join(root, "src", "popup", name));
   assert.equal(html("tab.html"), html("popup.html"));
 });
+
+// The browser blocks it, with an error, in the panel on a page.
+test("no page uses the autofocus attribute", () => {
+  const hits = srcFiles.filter((f) => f.endsWith(".html") && /\bautofocus\b/.test(read(f))).map(rel);
+  assert.deepEqual(hits, []);
+});

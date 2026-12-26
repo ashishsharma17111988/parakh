@@ -21,7 +21,10 @@ function setup() {
       create: async ({ url }) => state.views.push(url),
     },
     action: {
-      setPopup: async ({ tabId, popup }) => (state.popups[tabId] = popup),
+      setPopup: async ({ tabId, popup }) => {
+        if (tabId === state.gone) throw new Error(`No tab with id: ${tabId}.`);
+        state.popups[tabId] = popup;
+      },
       openPopup: async () => {
         throw new Error("Not now.");
       },
@@ -85,4 +88,11 @@ test("a page without the script gets it, and one the browser keeps closed opens 
     "chrome-extension://me/popup/tab.html?tab=1",
     "chrome-extension://me/popup/tab.html?tab=2",
   ]);
+});
+
+test("a tab that closes while being set up is not an error", async () => {
+  const { floating, state } = setup();
+  state.allowed = true;
+  state.gone = 9;
+  await floating.onUpdated(9, { status: "loading" }, { id: 9, url: "https://gone.test/" });
 });

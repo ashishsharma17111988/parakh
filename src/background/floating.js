@@ -14,7 +14,8 @@ export function createFloating({ chromeApi, store }) {
   const inject = (tabId) => chromeApi.scripting.executeScript({ target: { tabId }, files: SCRIPT.js });
 
   // With no pop-up set for a web page, the toolbar click comes to us instead.
-  const setPopup = (tab, popup) => chromeApi.action.setPopup({ tabId: tab.id, popup });
+  // A tab can close while we work on it, which is nothing to report.
+  const setPopup = (tab, popup) => chromeApi.action.setPopup({ tabId: tab.id, popup }).catch(() => {});
   const pointAt = (tab, on) => setPopup(tab, on && /^https?:/.test(tab.url ?? "") ? "" : POPUP);
 
   async function update() {
