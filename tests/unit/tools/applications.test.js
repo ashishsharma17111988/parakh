@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   APPLICATIONS_KEY,
+  findFinished,
   MAX_APPLICATIONS,
   listApplications,
   removeApplication,
@@ -67,4 +68,23 @@ test("a full list drops the oldest skipped job, not a picked one", async () => {
   const ids = (await listApplications(storage)).map((entry) => entry.id);
   assert.equal(ids.length, MAX_APPLICATIONS);
   assert.ok(ids.includes("picked") && ids.includes("new") && !ids.includes(`s${MAX_APPLICATIONS - 2}`));
+});
+
+test("a closed career page that names nothing is still known by the address it was seen at", async () => {
+  const career =
+    "https://careers.greyorange.com/greyorange/jobview/technical-manager-gurugram-hq-20251222?source=linkedin";
+  const page = { url: career, title: "Careers", text: "This job is no longer accepting applications." };
+  const posting = {
+    id: "a",
+    title: "Technical Manager",
+    company: "GreyOrange",
+    status: "closed",
+    url: "https://www.linkedin.com/jobs/view/1",
+  };
+  assert.equal(findFinished([{ ...posting, closedUrl: career }], page)?.id, "a");
+  // Marked before the address was kept: the address itself names the job and the company.
+  assert.equal(findFinished([posting], page)?.id, "a");
+  assert.equal(findFinished([{ ...posting, company: "Other" }], page), null);
+  assert.equal(findFinished([{ ...posting, title: "Product Manager" }], page), null);
+  assert.equal(findFinished([{ ...posting, title: "Manage" }], page), null);
 });

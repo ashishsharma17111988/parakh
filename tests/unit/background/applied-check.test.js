@@ -15,7 +15,7 @@ function setup({ confirmed = true, blocked = false, closed = false, wait = () =>
     [APPLICATIONS_KEY]: [job("a", { status: "applying" }), job("b", { status: "applying" })],
   });
   const chromeApi = {
-    tabs: { query: async () => [{ id: 7 }] },
+    tabs: { query: async () => [{ id: 7 }], get: async () => ({ url: "https://careers.acme.test/jobs/1#top" }) },
     scripting: {
       executeScript: async ({ func, args }) => {
         if (blocked) throw new Error("Cannot access contents of the page.");
@@ -33,7 +33,7 @@ function setup({ confirmed = true, blocked = false, closed = false, wait = () =>
     wait,
   });
   const status = async (id) => (await listApplications(storage)).find((one) => one.id === id).status;
-  return { check, panels, status, filledIn };
+  return { check, panels, status, filledIn, storage };
 }
 
 const loaded = { status: "complete" };
@@ -161,4 +161,12 @@ test("the popup learns how a job was closed, and Undo on its notice reopens it",
   assert.equal((await handleMessage(bare, { id: "me" }, "me", { appliedCheck: check })).ok, false);
   assert.equal((await check.reopen("b")).ok, true);
   assert.equal(await status("b"), "skipped");
+});
+
+test("the address the closed notice was seen at is kept, so the popup knows that page again", async () => {
+  const { check, storage } = setup({ closed: true });
+  await check.started("b");
+  await check.onUpdated(7, loaded);
+  const closed = (await listApplications(storage)).find((one) => one.id === "b");
+  assert.equal(closed.closedUrl, "https://careers.acme.test/jobs/1");
 });
