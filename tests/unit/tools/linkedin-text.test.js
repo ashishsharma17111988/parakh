@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ownSections } from "../../../src/tools/linkedin-text.js";
+
+const page = [
+  "Asha Rao",
+  "Engineering manager",
+  "About",
+  "I build teams.",
+  "Activity",
+  "Asha Rao posted this",
+  "Ten things I learned about Java",
+  "Experience",
+  "Manager at Globex",
+  "Led a Python team.",
+  "Skills",
+  "Python",
+  "Interests",
+  "Spring Boot Developers group",
+  "More profiles for you",
+  "Java architect at Acme",
+].join("\n");
+
+test("keeps the person's own sections and drops posts and other people", () => {
+  const kept = ownSections(page);
+  for (const mine of ["Engineering manager", "I build teams.", "Manager at Globex", "Python"])
+    assert.ok(kept.includes(mine), mine);
+  assert.doesNotMatch(kept, /Java|Spring Boot|posted/);
+});
+
+test("text without LinkedIn's headings is left as it is", () => {
+  assert.equal(
+    ownSections("Backend engineer.\nMy activity includes Java."),
+    "Backend engineer.\nMy activity includes Java.",
+  );
+});
