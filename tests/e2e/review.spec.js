@@ -238,6 +238,15 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await tracker.reload();
   await expect(row).toHaveCount(1);
   await expect(status).toHaveText("Saved");
+
+  // Apply in the popup says what it did, since nothing is sent.
+  await popup.getByRole("button", { name: "Apply", exact: true }).evaluate((button) => button.click());
+  await expect(popup.getByText("Parakh does not send the application.")).toBeVisible();
+  if (process.env.PARAKH_SHOTS)
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/apply-note.png`, fullPage: true });
+  await popup.getByRole("button", { name: "Save", exact: true }).evaluate((button) => button.click());
+  await expect(popup.getByText("Parakh does not send the application.")).toBeHidden();
+  await expect(status).toHaveText("Saved");
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/tracker.png` });
 
   await popup.getByRole("button", { name: "Skip", exact: true }).click();

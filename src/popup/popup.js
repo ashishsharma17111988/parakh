@@ -47,6 +47,7 @@ const jobButtons = () => [
 
 // Shows which of the three the job ended up as.
 function markButtons(status) {
+  $("apply-note").hidden = status !== "applying"; // says what Apply did and did not do
   for (const choice of jobButtons()) {
     choice.button.disabled = choice.status === status;
     choice.button.textContent = choice.status === status ? choice.done : choice.label;
@@ -55,6 +56,7 @@ function markButtons(status) {
 
 function showActions(run) {
   $("job-actions").hidden = run?.status === "running" || !run?.card.match;
+  if ($("job-actions").hidden) $("apply-note").hidden = true;
   if (run?.id === shownId) return;
   shownId = run?.id ?? null;
   markButtons(null);
@@ -219,7 +221,7 @@ $("start-form").addEventListener("submit", async (event) => {
   const reply = await ask("quick_check");
   $("start").disabled = false;
   if (!reply.ok) return;
-  for (const id of ["card", "job-actions", "improve"]) $(id).hidden = true;
+  for (const id of ["card", "job-actions", "apply-note", "improve"]) $(id).hidden = true;
   say("");
   onScreen = { quick: reply.data };
   $("saved").hidden = true;
@@ -256,8 +258,14 @@ $("fill-form").addEventListener("click", async () => {
 
 // A form to fill comes first, and reviewing steps back.
 async function offerFill() {
-  const found = (await send({ action: "form", step: "detect" })).data?.found === true;
+  const { found, signUp } = (await send({ action: "form", step: "detect" })).data ?? {};
   $("apply-form").hidden = !found;
+  if (signUp) {
+    $("apply-form-h").textContent = "Sign-up form found";
+    $("apply-form-note").textContent =
+      "Fills your email from your saved details. Passwords are yours to type, and it never presses Create account.";
+    $("fill-form").textContent = "Fill my email";
+  }
   if (found) $("start").classList.add("secondary");
 }
 

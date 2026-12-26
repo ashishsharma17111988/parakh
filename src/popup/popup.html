@@ -17,7 +17,7 @@
       <div id="review" hidden>
         <section id="apply-form" class="card" aria-labelledby="apply-form-h" hidden>
           <h2 id="apply-form-h">Application form found</h2>
-          <p class="note">Fills it from your saved details. It never presses Submit.</p>
+          <p id="apply-form-note" class="note">Fills it from your saved details. It never presses Submit.</p>
           <button id="fill-form" class="primary" type="button">Fill this form</button>
         </section>
         <form id="start-form" novalidate>
@@ -53,6 +53,10 @@
           <button id="save-job" type="button">Save</button>
           <button id="skip-job" type="button">Skip</button>
         </div>
+        <p id="apply-note" class="note" role="status" hidden>
+          Marked as applying in your tracker. Parakh does not send the application. When the form is open, click the
+          Parakh icon to fill it.
+        </p>
         <section id="improve" class="card" aria-label="Improve your resume" hidden>
           <p id="improve-count"></p>
           <a id="improve-link" class="button secondary" target="_blank">Improve resume</a>

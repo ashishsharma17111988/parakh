@@ -21,10 +21,15 @@ const VALUES = [
   { label: "Why us?", value: "Because.", ai: true },
 ];
 const open = (id, label) => ({ id, label, type: "text", options: [], required: undefined, draft: false });
-const page = { readFields: () => {}, fillFields: () => {}, showPanel: () => {} };
+const page = {
+  readFields: () => {},
+  fillFields: () => {},
+  showPanel: () => {},
+  asksForNewPassword: () => {},
+};
 
 // A page that answers the three functions the worker injects.
-function setup({ fields = FIELDS, server, saved, blocked = false } = {}) {
+function setup({ fields = FIELDS, server, saved, blocked = false, newAccount = false } = {}) {
   const seen = { panels: [], sent: [], alive: 0 };
   const chromeApi = {
     tabs: { query: async () => [{ id: 7 }], get: async () => ({ url: "https://careers.example/apply" }) },
@@ -33,7 +38,11 @@ function setup({ fields = FIELDS, server, saved, blocked = false } = {}) {
         if (blocked) throw new Error("Cannot access contents of the page.");
         if (func === page.showPanel) seen.panels.push({ tab: target.tabId, ...args[0] });
         if (func === page.readFields) return [{ result: fields }];
-        if (func === page.fillFields) return [{ result: { filled: ["p0", "p1"], failed: ["p3"] } }];
+        if (func === page.asksForNewPassword) return [{ result: newAccount }];
+        if (func === page.fillFields) {
+          seen.typed = args[0];
+          return [{ result: { filled: ["p0", "p1"], failed: ["p3"] } }];
+        }
         return [{}];
       },
     },
@@ -119,13 +128,47 @@ test("the next page of a filled tab gets the button, until it is dismissed", asy
   assert.equal(seen.panels.length, 1);
 });
 
+const SIGN_UP = [field("p0", "Email address"), field("p1", "I agree", { type: "checkbox" })];
+const WITH_EMAIL = { profile: { resumeText: "Engineer" }, details: { details: { email: "a@b.co" }, answers: {} } };
+
+test("a create-account page gets the saved email, with nothing sent to the server", async () => {
+  const { fillForm, seen } = setup({ fields: SIGN_UP, saved: WITH_EMAIL, newAccount: true });
+  assert.deepEqual((await fillForm.detect()).data, { found: true, signUp: true });
+  await (
+    await fillForm.start()
+  ).done;
+  assert.deepEqual(seen.typed, [{ id: "p0", value: "a@b.co" }]);
+  assert.deepEqual(seen.sent, []);
+  assert.deepEqual(seen.panels.at(-1), {
+    tab: 7,
+    mode: "done",
+    values: [{ label: "Email address", value: "a@b.co", ai: false }],
+    open: [],
+    left: ["Password", "I agree"],
+  });
+});
+
+test("a sign-in page is not offered, and a sign-up with no saved email says where to add it", async () => {
+  const signIn = setup({ fields: SIGN_UP, saved: WITH_EMAIL });
+  assert.deepEqual((await signIn.fillForm.detect()).data, { found: false, signUp: false });
+  const { fillForm, seen } = setup({ fields: SIGN_UP, newAccount: true });
+  await (
+    await fillForm.start()
+  ).done;
+  assert.match(seen.panels.at(-1).note, /Your details/);
+  assert.equal(seen.typed, undefined);
+});
+
 test("only a form that asks who you are counts as an application", async () => {
   const boxes = ["Email", "Phone", "City"].map((label, i) => field(`p${i}`, label));
   assert.equal(looksLikeApplication(boxes), true);
   assert.equal(looksLikeApplication(boxes.slice(0, 2)), false);
   assert.equal(looksLikeApplication([field("a", "From"), field("b", "To"), field("c", "Date")]), false);
-  assert.deepEqual(await setup().fillForm.detect(), { ok: true, data: { found: true } });
-  assert.deepEqual(await setup({ blocked: true }).fillForm.detect(), { ok: true, data: { found: false } });
+  assert.deepEqual(await setup().fillForm.detect(), { ok: true, data: { found: true, signUp: false } });
+  assert.deepEqual(await setup({ blocked: true }).fillForm.detect(), {
+    ok: true,
+    data: { found: false, signUp: false },
+  });
 });
 
 test("the page's button fills its own tab, and only this extension may ask", async () => {

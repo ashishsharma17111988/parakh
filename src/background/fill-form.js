@@ -19,13 +19,16 @@ const fail = (error) => ({ ok: false, error });
 export const looksLikeApplication = (fields) =>
   fields.length >= 3 && fields.some(({ type, label }) => type === "file" || /name|e-?mail|phone|resume/i.test(label));
 
+const isEmail = ({ type, label }) => type === "email" || (type === "text" && /e-?mail/i.test(label));
+const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
+
 const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
 // Ticking a box is consent, a file is theirs to attach, and a secret is never asked for here.
 const answerable = ({ type, label }) => type !== "checkbox" && type !== "file" && !neverSave(label);
 // The panel sends ids back. The label must still match, or the page has changed.
 const stillThere = (fields, asked) => fields.find(({ id, label }) => id === asked.id && label === asked.label);
 
-// page holds the three functions that run inside the web page.
+// page holds the functions that run inside the web page.
 export function createFillForm({ chromeApi, page, storage, session, server, keepAlive }) {
   const busy = new Set();
 
@@ -74,10 +77,32 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
   const readFields = async (tabId) => (await inject(tabId, page.readFields)) ?? [];
   const typeIn = async (tabId, plan) => (await inject(tabId, page.fillFields, [plan])) ?? { filled: [], failed: [] };
 
+  // A short create-account page gets the saved email and nothing else. Nothing
+  // is sent to the server, and the password boxes are never read or filled.
+  const isSignUp = async (tabId, fields) =>
+    !looksLikeApplication(fields) && fields.some(isEmail) && (await inject(tabId, page.asksForNewPassword)) === true;
+
+  async function fillEmail(tabId, fields) {
+    const email = (await readDetails(storage))?.details.email;
+    if (!email) return show(tabId, { mode: "error", note: NO_EMAIL });
+    const boxes = fields.filter((field) => isEmail(field) && !field.filled);
+    const { filled } = await typeIn(
+      tabId,
+      boxes.map(({ id }) => ({ id, value: email })),
+    );
+    await show(tabId, {
+      mode: "done",
+      values: boxes.filter(({ id }) => filled.includes(id)).map(({ label }) => ({ label, value: email, ai: false })),
+      open: [],
+      left: ["Password", ...fields.filter((field) => !isEmail(field)).map((field) => field.label)],
+    });
+  }
+
   async function fill(tabId, profile) {
     const stopKeepAlive = keepAlive();
     try {
       const fields = await readFields(tabId);
+      if (await isSignUp(tabId, fields)) return await fillEmail(tabId, fields);
       const empty = fields.filter((field) => !field.filled);
       if (empty.length === 0) {
         await show(tabId, { mode: "done", note: "There is nothing empty to fill on this page." });
@@ -130,9 +155,12 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
     // Is there an application form in front of the person?
     async detect() {
       try {
-        return { ok: true, data: { found: looksLikeApplication(await inject(await activeTab(), page.readFields)) } };
+        const tabId = await activeTab();
+        const fields = await readFields(tabId);
+        const signUp = await isSignUp(tabId, fields);
+        return { ok: true, data: { found: signUp || looksLikeApplication(fields), signUp } };
       } catch {
-        return { ok: true, data: { found: false } }; // not a page Parakh can read
+        return { ok: true, data: { found: false, signUp: false } }; // not a page Parakh can read
       }
     },
 
