@@ -206,6 +206,7 @@ test("a confirmation page marks the job applied, and otherwise the popup asks", 
   await expect(popup.getByRole("dialog")).toBeHidden();
   if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/count.png` });
   await count.evaluate((button) => button.click());
+  await expect(popup.getByRole("dialog")).toBeFocused();
   // Every applying job is listed, and each is answered on its own.
   await expect(popup.getByText("Backend Engineer at Acme")).toBeVisible();
   await expect(popup.getByText("Data Engineer at Globex")).toBeVisible();
