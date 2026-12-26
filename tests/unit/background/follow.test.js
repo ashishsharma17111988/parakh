@@ -20,8 +20,10 @@ function setup({ allowed = true, status, opener = { url: JOB_URL, title: "Job" }
   const panels = [];
   const watched = [];
   const tabs = { 1: opener, 2: { url: "https://careers.acme.test/apply" } };
+  const time = { now: 0 };
   const storage = memoryStorage({ [APPLICATIONS_KEY]: [job(status ? { status } : {})] });
   const follow = createFollow({
+    clock: { now: () => new Date(time.now) },
     chromeApi: {
       permissions: { contains: async () => allowed },
       tabs: { get: async (id) => tabs[id] },
@@ -38,7 +40,7 @@ function setup({ allowed = true, status, opener = { url: JOB_URL, title: "Job" }
     return follow.onUpdated(id, { status: "complete" });
   };
   const statusNow = async () => (await listApplications(storage))[0].status;
-  return { follow, open, panels, watched, tabs, statusNow };
+  return { follow, open, panels, watched, tabs, statusNow, time };
 }
 
 test("a company tab opened from a reviewed job shows the job and marks it applying", async () => {
@@ -87,4 +89,27 @@ test("an applied job is found by address, or by title and company at the top of 
   );
   assert.equal(findApplied(list, { url: "https://y.test/", title: "Backend Engineer", text: "Globex" }), null);
   assert.equal(findApplied([job()], { url: JOB_URL }), null);
+});
+
+test("an empty tab is followed only if its site sends it on at once", async () => {
+  for (const [wait, followed] of [
+    [100, true],
+    [20_000, false],
+  ]) {
+    const { follow, tabs, time } = setup();
+    tabs[2] = {};
+    follow.onCreated({ id: 2, openerTabId: 1 });
+    assert.equal(await follow.onUpdated(2, { status: "complete" }), false);
+    time.now += wait;
+    tabs[2] = { url: "https://careers.acme.test/apply" };
+    assert.equal(await follow.onUpdated(2, { status: "complete" }), followed);
+  }
+});
+
+test("a followed tab showing another reviewed job moves on to it", async () => {
+  const next = setup();
+  await next.open();
+  next.tabs[2] = { url: JOB_URL };
+  next.tabs[3] = { url: "https://careers.acme.test/apply" };
+  assert.equal(await next.open(3, 2), true);
 });

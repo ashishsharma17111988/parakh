@@ -5,7 +5,11 @@
 import { cleanUrl, listApplications, setStatus } from "../tools/applications.js";
 
 export const FOLLOW_ORIGINS = ["http://*/*", "https://*/*"];
-export const FOLLOWED_KEY = "followed"; // session: { tabId: { jobId, from, shown } }
+export const FOLLOWED_KEY = "followed"; // session: { tabId: { jobId, from, shown, blankAt } }
+
+// A site may open an empty tab and send it on at once. A blank tab the person
+// opens also names an opener, and stays empty for longer than this.
+const REDIRECT_MS = 3000;
 
 const hostOf = (url) => {
   try {
@@ -20,7 +24,7 @@ const has = (text, part) =>
     .toLowerCase()
     .includes(part.toLowerCase());
 
-export function createFollow({ chromeApi, page, storage, session, fillForm, appliedCheck }) {
+export function createFollow({ chromeApi, page, storage, session, fillForm, appliedCheck, clock }) {
   const permitted = () => chromeApi.permissions.contains({ origins: FOLLOW_ORIGINS });
   const read = async () => (await session.get(FOLLOWED_KEY)) ?? {};
   const write = (followed) => session.set(FOLLOWED_KEY, followed);
@@ -41,13 +45,12 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
   async function note(tab) {
     if (tab.openerTabId === undefined || !(await permitted())) return;
     const followed = await read();
-    let entry = followed[tab.openerTabId]; // a tab opened from a followed tab stays on the job
-    if (!entry) {
-      const opener = await chromeApi.tabs.get(tab.openerTabId);
-      const job = await jobOn(opener);
-      if (!job) return;
-      entry = { jobId: job.id, from: hostOf(opener.url) };
-    }
+    const opener = await chromeApi.tabs.get(tab.openerTabId);
+    const job = await jobOn(opener);
+    // A tab opened from a followed tab stays on its job, unless that tab now shows another reviewed one.
+    let entry = followed[tab.openerTabId];
+    if (job && job.id !== entry?.jobId) entry = { jobId: job.id, from: hostOf(opener.url) };
+    if (!entry) return;
     await write({ ...followed, [tab.id]: { ...entry, shown: false } });
   }
 
@@ -56,8 +59,20 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
     const entry = followed[tabId];
     if (!entry || entry.shown || !(await permitted())) return false;
     const host = hostOf((await chromeApi.tabs.get(tabId)).url);
+    const now = clock.now().getTime();
+    if (!host) {
+      // Nothing to read yet: note when the empty tab appeared.
+      await write({ ...followed, [tabId]: { ...entry, blankAt: entry.blankAt ?? now } });
+      return false;
+    }
+    if (entry.blankAt !== undefined && now - entry.blankAt > REDIRECT_MS) {
+      const rest = { ...followed };
+      delete rest[tabId];
+      await write(rest);
+      return false;
+    }
     // A redirect page on the job site itself is not the company yet.
-    if (!host || host === entry.from) return false;
+    if (host === entry.from) return false;
     const job = (await listApplications(storage)).find((one) => one.id === entry.jobId);
     if (!job) return false;
 
