@@ -160,7 +160,7 @@ test("a record left running by a stopped worker is reported as interrupted", asy
   const { runs, store } = setup({ saved });
   const run = await runs.current();
   assert.equal(run.status, "error");
-  assert.match(run.error, /Chrome stopped the review/);
+  assert.match(run.error, /The browser stopped the review/);
   assert.equal(store.data.run.status, "error");
 });
 

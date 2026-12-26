@@ -9,6 +9,7 @@ import { readProfile } from "../tools/profile.js";
 import { showsSkill } from "../tools/quick-check.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { el } from "../ui/dom.js";
+import { createFollowView } from "../ui/follow-view.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
 import { renderQuick } from "./quick-view.js";
@@ -378,4 +379,5 @@ async function start() {
 }
 
 renderBrandBar($("app-bar"), { popup: true });
+createFollowView();
 start();

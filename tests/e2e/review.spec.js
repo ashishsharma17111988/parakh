@@ -249,6 +249,9 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   await expect(row).toHaveCount(1);
   await expect(status).toHaveText("Saved");
 
+  // Following is off until the person turns it on, from the top of the popup.
+  await expect(popup.getByRole("switch", { name: "Follow me to company sites" })).not.toBeChecked();
+
   // Apply in the popup says what it did, since nothing is sent.
   await popup.getByRole("button", { name: "Apply", exact: true }).evaluate((button) => button.click());
   await expect(popup.getByText("Parakh does not send the application.")).toBeVisible();

@@ -24,7 +24,7 @@ import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.j
 import { createSkillsView } from "./skills-view.js";
 import { createSkillsSource } from "../tools/skills-source.js";
 import { createLocationsView } from "./locations-view.js";
-import { createFollowView } from "./follow-view.js";
+import { createFollowView } from "../ui/follow-view.js";
 import { summaries } from "./summaries.js";
 
 const $ = (id) => document.getElementById(id);
