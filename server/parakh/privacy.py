@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 _PATTERNS = [
-    (re.compile(r"\bsk-[A-Za-z0-9_-]{8,}"), "[key hidden]"),
+    (re.compile(r"\b(?:sk|xai)-[A-Za-z0-9_-]{8,}"), "[key hidden]"),
     (re.compile(r"\bAIza[A-Za-z0-9_-]{20,}"), "[key hidden]"),
     (re.compile(r"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+"), "[key hidden]"),
     (re.compile(r"\bBearer\s+[A-Za-z0-9._~+/=-]{8,}", re.IGNORECASE), "[key hidden]"),

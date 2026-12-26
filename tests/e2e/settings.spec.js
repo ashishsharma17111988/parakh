@@ -312,3 +312,25 @@ test("preferred locations are picked from a list, and other places can still be 
   await expect(chips.getByRole("listitem")).toContainText(["Gurugram", "Mumbai", "Smallville"]);
   await page.close();
 });
+
+test("Grok needs only a key, and the choice goes with the connection test", async () => {
+  const asked = [];
+  await context.route("http://127.0.0.1:8000/connection", async (route) => {
+    asked.push(route.request().postDataJSON());
+    await route.fulfill({ json: { ok: true } });
+  });
+  const page = await openSettings("model");
+  await page.getByLabel("Service", { exact: true }).selectOption({ label: "Grok" });
+  await expect(page.getByLabel("Service address")).toBeHidden();
+  await expect(page.getByLabel("Model name")).toHaveAttribute("placeholder", "grok-4.7");
+  await page.getByLabel("API key").fill("made-up-key");
+  await page.getByRole("button", { name: "Test connection" }).click();
+  await expect(page.getByText("Connected. The model is ready.")).toBeVisible();
+  expect(asked).toEqual([{ model: { provider: "grok", model: "", baseUrl: "", apiKey: "made-up-key" } }]);
+
+  await page.getByLabel("Service", { exact: true }).selectOption({ label: "Any other service" });
+  await expect(page.getByLabel("Service address")).toBeVisible();
+  await expect(page.getByLabel("API key")).toHaveValue("");
+  await context.unroute("http://127.0.0.1:8000/connection");
+  await page.close();
+});

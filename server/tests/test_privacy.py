@@ -51,6 +51,7 @@ def test_the_log_shows_the_job_and_only_the_size_of_the_rest():
 
 
 def test_shapes_are_masked_but_dates_salaries_and_job_numbers_are_not():
+    assert mask("xai-abcdefgh12345678") == "[key hidden]"
     clean(mask(f"{KEY} asha.rao@example.com +91 98765 43210 415-555-0199"))
     kept = "2019-06 - 2022-03, 1200000-1800000, job 4012345678"
     assert mask(kept) == kept

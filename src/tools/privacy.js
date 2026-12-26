@@ -3,7 +3,7 @@
 // person's own details catch what does not, such as their name.
 
 const KEYS = [
-  /\bsk-[A-Za-z0-9_-]{8,}/g,
+  /\b(?:sk|xai)-[A-Za-z0-9_-]{8,}/g,
   /\bAIza[A-Za-z0-9_-]{20,}/g,
   /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi,

@@ -12,7 +12,7 @@ const PERSONAL = /asha|rao\b|98765|Example Bank|Pune|sk-proj|tok_SECRET/i;
 
 test("keys, contacts and ID numbers are masked by their shape", () => {
   const masked = maskPatterns(
-    "sk-proj-abcdefgh12345678 Bearer abc.def-ghi123 a.b+c@mail.co +1 415 555 0199 415-555-0199 9876543210 " +
+    "sk-proj-abcdefgh12345678 xai-abcdefgh12345678 Bearer abc.def-ghi123 a.b+c@mail.co +1 415 555 0199 415-555-0199 9876543210 " +
       "123-45-6789 ABCDE1234F linkedin.com/in/asha-rao",
   );
   assert.doesNotMatch(masked, /abcdefgh|abc\.def|mail\.co|0199|9876543210|6789|ABCDE|asha-rao/);

@@ -35,7 +35,7 @@ class Page(BaseModel):
 class ModelChoice(BaseModel):
     """The model picked in the extension's settings. Without one, .env decides."""
 
-    provider: Literal["openai", "claude", "ollama", "compatible"]
+    provider: Literal["openai", "claude", "grok", "gemini", "openrouter", "ollama", "compatible"]
     model: str = Field("", max_length=200)
     apiKey: SecretStr = SecretStr("")  # never logged or shown
     baseUrl: str = Field("", max_length=500)
