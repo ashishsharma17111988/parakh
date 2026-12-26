@@ -147,7 +147,16 @@ test("one click gives a rating from code, traces every step, and survives reopen
   await trace.close();
   await popup.close();
   const reopened = await openPopup();
+  await job.bringToFront();
+  await reopened.reload();
   await expect(reopened.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
+  // Another job in front starts clean: the last job's rating is not its rating.
+  await job.goto("http://jobs.test/another-job");
+  await reopened.reload();
+  await expect(reopened.getByRole("button", { name: /Review this job/ })).toBeVisible();
+  await reopened.waitForTimeout(500); // the last run is read after the button shows
+  await expect(reopened.getByRole("region", { name: "Rating" })).toBeHidden();
+  await expect(reopened.getByRole("group", { name: "What to do with this job" })).toBeHidden();
   await reopened.close();
   await job.close();
 });
@@ -232,6 +241,7 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   expect(await stored()).not.toContain("Acme");
 
   // Saving the same job again keeps one row.
+  await job.bringToFront();
   await popup.reload();
   await popup.getByRole("button", { name: "Save", exact: true }).click();
   await expect(popup.getByRole("button", { name: "Saved" })).toBeVisible();
