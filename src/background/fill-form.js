@@ -96,7 +96,7 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
       mode: "done",
       values: boxes.filter(({ id }) => filled.includes(id)).map(({ label }) => ({ label, value: email, ai: false })),
       open: [],
-      left: ["Password", ...fields.filter((field) => !isEmail(field)).map((field) => field.label)],
+      left: ["Password", ...fields.filter((field) => !isEmail(field)).map((field) => field.label)].filter(Boolean),
     });
   }
 
@@ -136,7 +136,11 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
           required,
           draft: askable.includes(id),
         })),
-        left: open.filter((field) => !answerable(field)).map((field) => field.label),
+        // A file or button with no label has no name to list.
+        left: open
+          .filter((field) => !answerable(field))
+          .map((field) => field.label)
+          .filter(Boolean),
         note,
       });
     } catch (error) {

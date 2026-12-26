@@ -7,7 +7,7 @@ import { keepResume, readKeptResume, removeKeptResume } from "../tools/resume-fi
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { dots, el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
-import { PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
+import { MAX_LINKEDIN_CHARS, PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { readSaved, SAVED_ANSWERS_KEY, writeSaved } from "../tools/answer-bank.js";
 import {
@@ -375,12 +375,22 @@ async function takeResume(event) {
 
 $("resume-file").addEventListener("change", guard(takeResume));
 
+$("linkedin-pdf").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  say("linkedin-pdf-status", "Reading the file...");
+  const result = await readResumeFile(file);
+  if (!result.ok) return say("linkedin-pdf-status", result.error);
+  $("linkedin-text").value = result.text.slice(0, MAX_LINKEDIN_CHARS);
+  say("linkedin-pdf-status", `Read ${file.name}. Check the text below, then press Save profile.`);
+});
+
 $("linkedin-open").addEventListener("click", () => {
   const url = parseLinkedInUrl($("linkedin-url").value);
-  if (!url) return say("linkedin-status", "The address should look like https://www.linkedin.com/in/your-name");
+  if (!url) return say("linkedin-open-status", "The address should look like https://www.linkedin.com/in/your-name");
   $("linkedin-url").value = url;
   say(
-    "linkedin-status",
+    "linkedin-open-status",
     "Opened in a new tab. Next, click the Parakh icon in the toolbar on that tab and press Use this page as my LinkedIn profile.",
   );
   chrome.tabs.create({ url });

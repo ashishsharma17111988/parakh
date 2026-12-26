@@ -5,7 +5,7 @@
 import { modelField } from "../tools/model-choice.js";
 import { addSkills, experienceText, readProfile, removeSkill } from "../tools/profile.js";
 import { closeOnEscape, dots, el, withChildren } from "../ui/dom.js";
-import { splitList } from "./profile-form.js";
+import { skillNames } from "../tools/skill-names.js";
 
 export function createSkillsView({ storage, server, guard }) {
   const $ = (id) => document.getElementById(id);
@@ -24,7 +24,7 @@ export function createSkillsView({ storage, server, guard }) {
   }
 
   async function add() {
-    const names = splitList($("skill-new").value);
+    const names = skillNames($("skill-new").value);
     if (names.length === 0) return;
     await addSkills(storage, names);
     $("skill-new").value = "";

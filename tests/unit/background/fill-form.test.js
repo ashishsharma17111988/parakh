@@ -318,3 +318,16 @@ test("a kept resume is attached to the resume box, and the server never hears of
   assert.ok(!JSON.stringify(sent).includes(kept.data));
   assert.deepEqual(seen.typed, [{ id: "p1", value: "cv.pdf", file: kept, by: "code" }]);
 });
+
+test("a field with no label is not listed as a blank name", async () => {
+  const fields = [
+    { id: "p0", label: "", type: "file" },
+    { id: "p1", label: "Resume", type: "file" },
+  ];
+  const server = { fillForm: async () => ({ plan: [], left: ["p0", "p1"], asked: [], note: null }) };
+  const { fillForm, seen } = setup({ fields, server });
+  await (
+    await fillForm.start(7)
+  ).done;
+  assert.deepEqual(seen.panels.at(-1).left, ["Resume"]);
+});
