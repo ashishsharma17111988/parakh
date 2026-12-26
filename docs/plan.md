@@ -84,7 +84,7 @@ Includes: tracker list sorted by score, statuses Saved, Applied and Skipped (rat
 Mockup first: tracker.
 Done when: two reviewed jobs appear in the tracker and sort correctly.
 
-First-run setup (added after the owner's first local test): a "Get started" list in settings that ticks itself off, saving returns to that list, Your details drafts on the first visit, one of resume or LinkedIn is required, and a LinkedIn profile page offers only to save the profile.
+First-run setup (added after the owner's first local test): a "Get started" list in settings that ticks itself off, saving returns to that list, Your details drafts on the first visit, one of resume or LinkedIn is required, and a LinkedIn profile page offers only to save the profile. After one of the two, the guide ticks that step and still offers the other and Check details. Preferences tick only for locations, work mode or notice period, because skills fill in by themselves.
 
 Saved reviews and skills: the last rating of a job page is shown again with no model call, with Review again for a fresh one. A missing skill can be added with + (explained on first use, and behind the i button), and a skill that is not in the resume or LinkedIn profile can be removed with ×. The AI review may hint that a missing skill follows from one in the profile, which counts only after +. + and × update the score at once, with no model call.
 

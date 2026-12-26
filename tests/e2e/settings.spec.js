@@ -100,6 +100,8 @@ test("saving returns to the guide, and details are drafted on the first visit", 
   await page.getByRole("button", { name: "Save profile" }).click();
   const guide = page.getByRole("region", { name: /Get started/ });
   await expect(guide).toContainText("Adding LinkedIn too gives better results.");
+  await expect(guide.getByRole("link", { name: "Add LinkedIn" })).toBeVisible();
+  await expect(guide.getByRole("link", { name: "Check details" })).toBeVisible();
   expect(sent).toBeUndefined(); // nothing is sent until the details are opened
   if (process.env.PARAKH_SHOTS)
     await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/guide.png`, fullPage: true });

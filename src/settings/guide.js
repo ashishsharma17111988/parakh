@@ -9,6 +9,7 @@ export const GUIDE_HIDDEN_KEY = "guideHidden"; // a plain yes or no, nothing per
 
 export function guideSteps({ profile, choice, details, reviewed }) {
   const prefs = profile?.preferences;
+  const experience = hasExperience(profile);
   const steps = [
     {
       title: "Choose your AI model",
@@ -20,26 +21,28 @@ export function guideSteps({ profile, choice, details, reviewed }) {
     {
       title: "Add your resume or LinkedIn profile",
       note: "One is needed. Adding both gives better results.",
-      done: hasExperience(profile),
+      done: experience,
       doneNote: addedProfile(profile),
+      // Only what is still missing, and offered even after the step is ticked.
+      offered: experience,
       actions: [
-        ["Upload resume", "#resume"],
-        ["Add LinkedIn", "#linkedin"],
+        ...(profile?.resumeText ? [] : [["Upload resume", "#resume"]]),
+        ...(profile?.linkedinText ? [] : [["Add LinkedIn", "#linkedin"]]),
       ],
     },
     {
       title: "Check your details",
       note: "Parakh drafts them, you correct them.",
       done: Boolean(details),
+      // Offered as soon as there is something to draft them from.
+      offered: experience && !details,
       actions: [["Check details", "#details"]],
     },
     {
       title: "Set your preferences",
       note: "Skills, locations, notice period.",
-      done: Boolean(
-        profile &&
-        (profile.skills.length || prefs.locations.length || prefs.workModes.length || prefs.noticePeriodDays !== null),
-      ),
+      // Skills do not count: saving a resume fills them in without the person.
+      done: Boolean(prefs && (prefs.locations.length || prefs.workModes.length || prefs.noticePeriodDays !== null)),
       actions: [["Set preferences", "#preferences"]],
     },
     { title: "Review your first job", note: "Open a job page and click the Parakh icon.", done: reviewed, actions: [] },

@@ -1,5 +1,5 @@
-// Draws the "Get started" list. Only the next step shows its buttons, so the
-// card stays short.
+// Draws the "Get started" list. The next step shows its buttons, and so does a
+// step offered early, so the card stays short.
 
 import { el, withChildren } from "../ui/dom.js";
 
@@ -11,12 +11,12 @@ export function renderGuide(root, { steps, done, next }) {
       el("strong", step.title),
       el("span", (step.done && step.doneNote) || step.note, { class: "note" }),
     );
-    if (state === "now" && step.actions.length > 0)
+    if ((state === "now" || step.offered) && step.actions.length > 0)
       body.append(
         withChildren(
           el("p", "", { class: "guide-actions" }),
           ...step.actions.map(([label, href], position) =>
-            el("a", label, { href, class: position === 0 ? "button primary" : "button" }),
+            el("a", label, { href, class: position === 0 && state === "now" ? "button primary" : "button" }),
           ),
         ),
       );
