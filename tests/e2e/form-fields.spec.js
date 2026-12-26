@@ -113,6 +113,34 @@ test("tells a closed job from a page that only talks about closing", async ({ pa
   expect(await says("<p>No longer accepting applications</p><input><input><input>")).toBe(false);
 });
 
+test("a box is named by the label beside it, not by its placeholder", async ({ page }) => {
+  await page.setContent(`<form>
+    <div><label>Location<span>*</span></label><div><div><input placeholder="Start typing..."></div></div></div>
+    <div><input placeholder="Type here..."></div>
+  </form>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => field.label)).toEqual(["Location*", "Type here..."]);
+});
+
+test("finds choices a site draws itself, under the question written beside them", async ({ page }) => {
+  await page.setContent(`<form>
+    <div><label>Are you allowed to work here?</label><div><button type="button">Yes</button><button type="button">No</button>
+      <input type="checkbox" tabindex="-1" style="display:none"></div></div>
+    <fieldset><label>Will you need sponsorship?</label>
+      <div><span><input type="radio" id="y" name="q9" style="opacity:0"></span><label for="y">Yes, I will</label></div>
+      <div><span><input type="radio" id="n" name="q9" style="opacity:0"></span><label for="n">No, I will not</label></div>
+    </fieldset>
+    <div><span><input type="checkbox" id="c" style="opacity:0"></span><label for="c">I consent</label></div>
+    <input type="checkbox" style="display:none">
+  </form>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => [field.label, field.type, field.options])).toEqual([
+    ["Will you need sponsorship?", "radio", ["Yes, I will", "No, I will not"]],
+    ["I consent", "checkbox", []],
+    ["Are you allowed to work here?", "buttons", []],
+  ]);
+});
+
 test("puts a file only in an empty resume box that takes its type", async ({ page }) => {
   await page.setContent(`<form>
     <div><label for="a">Resume/CV</label><input id="a" type="file" accept=".pdf,.doc,.docx" style="display:none"></div>
