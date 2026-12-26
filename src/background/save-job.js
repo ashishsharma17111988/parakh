@@ -5,6 +5,15 @@
 
 import { cleanUrl, saveApplication, setStatus } from "../tools/applications.js";
 
+// What the tracker keeps of a rating.
+export const matchFields = (match) => ({
+  score: match.score,
+  matched: match.matched.length,
+  missing: match.missing.length,
+  missingSkills: match.missing.map(({ skill, importance }) => ({ skill, importance })),
+  matchedSkills: match.matched.map((item) => item.skill),
+});
+
 // Resolves to null when the review produced no score.
 export async function trackRun({ storage, clock }, run) {
   const { job, posting, match, requirements = [] } = run?.card ?? {};
@@ -18,11 +27,7 @@ export async function trackRun({ storage, clock }, run) {
       title: posting?.title || job?.title || "Untitled job",
       company: posting?.company || undefined,
       url: cleanUrl(job?.url),
-      score: match.score,
-      matched: match.matched.length,
-      missing: match.missing.length,
-      missingSkills: match.missing.map(({ skill, importance }) => ({ skill, importance })),
-      matchedSkills: match.matched.map((item) => item.skill),
+      ...matchFields(match),
       notMet: requirements.filter((item) => item.status === "fail").map((item) => item.check),
     },
     { picked: false },

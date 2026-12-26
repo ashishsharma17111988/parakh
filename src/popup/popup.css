@@ -194,32 +194,19 @@ summary {
   font-size: 1rem;
   line-height: 1;
 }
-.info {
-  min-height: 0;
-  width: 1.15rem;
-  height: 1.15rem;
-  margin-left: 0.4rem;
-  padding: 0;
-  border-radius: 999px;
-  box-shadow: none;
-  font:
-    italic 700 0.75rem/1 Georgia,
-    serif;
-  text-transform: none;
-  vertical-align: middle;
-}
-.info[aria-expanded="true"] {
-  border-color: var(--fair);
-  color: var(--fair);
-}
-.why {
-  margin-top: 0.6rem;
-  padding: 0.6rem 0.75rem;
+.confirm {
+  width: min(20rem, calc(100% - 2rem));
+  padding: 0.75rem 1rem;
   border: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
-  border-radius: 10px;
+  border-radius: 12px;
+  background: var(--card);
+  color: inherit;
   font-size: 0.85rem;
 }
-.why p {
+.confirm::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+.confirm p {
   margin: 0.3rem 0;
 }
 .why-buttons {

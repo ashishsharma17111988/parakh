@@ -4,7 +4,7 @@
 import { createAgentServer } from "../ports/agent-server.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
-import { el, withChildren } from "../ui/dom.js";
+import { dots, el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
 import { PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
@@ -22,6 +22,7 @@ import { renderGuide } from "./guide-view.js";
 import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 import { createSkillsView } from "./skills-view.js";
+import { createSkillsSource } from "../tools/skills-source.js";
 import { summaries } from "./summaries.js";
 
 const $ = (id) => document.getElementById(id);
@@ -32,9 +33,6 @@ const modeBoxes = () => [...document.querySelectorAll('input[name="mode"]')];
 function say(id, text) {
   $(id).textContent = text;
 }
-
-const dots = () =>
-  withChildren(el("span", "", { class: "dots", "aria-hidden": "true" }), el("i", "."), el("i", "."), el("i", "."));
 
 // The connection line is grey while testing, then green or red with a mark, so
 // the outcome does not rest on colour alone.
@@ -70,6 +68,7 @@ const guard =
   };
 
 const skillsView = createSkillsView({ storage, server, guard });
+const skillsSource = createSkillsSource(storage);
 
 function fillForm(profile) {
   const form = profileToForm(profile);
@@ -103,7 +102,6 @@ function readForm() {
 
 let savedSkills = []; // the chips are saved as they change, not with the form
 let shownForm = null; // what the form was last filled with, apart from skills
-let seenText = null; // resume and LinkedIn as last seen, to notice a change
 
 async function loadProfile() {
   const profile = normalizeProfile(await storage.get(PROFILE_KEY));
@@ -113,10 +111,8 @@ async function loadProfile() {
   const form = JSON.stringify({ ...profileToForm(profile), skills: "" });
   if (form !== shownForm) fillForm(profile);
   shownForm = form;
-  const text = experienceText(profile);
-  const changed = seenText !== null && text !== "" && text !== seenText;
-  seenText = text;
-  if (changed) skillsView.find();
+  // Also catches a LinkedIn profile saved from the popup while this page was closed.
+  if (await skillsSource.isNew(experienceText(profile))) skillsView.find();
 }
 
 async function loadNotes() {

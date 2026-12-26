@@ -25,6 +25,14 @@ export async function saveReview(storage, run, profile) {
   );
 }
 
+// Keeps a rating in step with a skill added or removed since. The stamp stays,
+// so the review still says the profile changed.
+export async function updateReviewCard(storage, id, card) {
+  await storage.update(REVIEWS_KEY, (current) =>
+    asList(current).map((entry) => (entry.id === id ? { ...entry, card } : entry)),
+  );
+}
+
 export async function findReview(storage, raw) {
   const url = cleanUrl(raw);
   return (url && asList(await storage.get(REVIEWS_KEY)).find((entry) => entry.url === url)) || null;

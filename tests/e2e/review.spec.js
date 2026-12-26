@@ -341,11 +341,18 @@ test("a rated page shows again with no model call, and + adds a missing skill", 
   const job = await reviewJobPage(popup);
   await expect(popup.getByText("Review finished.")).toBeVisible();
   const about = popup.getByRole("button", { name: "About these skills" });
-  await expect(popup.getByText(/from your Node.js work/i)).toHaveCount(0);
-  await about.evaluate((button) => button.click());
-  await expect(popup.getByText(/typescript, from your Node.js work/i)).toBeVisible();
+  // The note floats over the card while the i button is hovered or focused.
+  const note = popup.getByText(/typescript, from your Node.js work/i);
+  const tags = popup.getByRole("listitem").filter({ hasText: "node.js" });
+  await expect(note).toBeHidden();
+  const at = await tags.boundingBox();
+  await about.evaluate((button) => button.focus());
+  await expect(note).toBeVisible();
+  expect(await tags.boundingBox()).toEqual(at);
   if (process.env.PARAKH_SHOTS)
     await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/related.png`, fullPage: true });
+  await about.evaluate((button) => button.blur());
+  await expect(note).toBeHidden();
   const before = sent.length;
   // The next day: the browser has forgotten the run, but the rating was kept.
   const [worker] = context.serviceWorkers();
@@ -356,19 +363,41 @@ test("a rated page shows again with no model call, and + adds a missing skill", 
   await expect(popup.getByText(/Saved review .* no AI call/)).toBeVisible();
   expect(sent).toHaveLength(before);
 
+  // The popup's pages are behind one menu button.
+  await expect(popup.getByRole("link", { name: "Resume", exact: true })).toBeHidden();
+  await popup.getByRole("button", { name: "Menu" }).evaluate((button) => button.click());
+  for (const name of ["Tracker", "Resume", "Settings"])
+    await expect(popup.getByRole("link", { name, exact: true })).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/menu.png` });
+  await popup.getByRole("button", { name: "Menu" }).evaluate((button) => button.click()); // closes it again
+  await expect(popup.getByRole("link", { name: "Resume", exact: true })).toBeHidden();
+
   const press = (name) =>
     popup.getByRole("button", { name, exact: typeof name === "string" }).evaluate((button) => button.click());
   const added = popup.getByRole("listitem").filter({ hasText: /✓ typescript/i });
   // The first + asks. Cancel adds nothing.
   await press(/Add typescript to my skills/i);
-  await expect(popup.getByText("Add typescript to your skills?")).toBeVisible();
+  // A pop-up, so it is seen wherever the card is scrolled to.
+  const confirm = popup.getByRole("dialog", { name: "Add typescript to your skills?" });
+  await expect(confirm).toBeInViewport();
+  await popup.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+  await press(/Add typescript to my skills/i);
   await press("Cancel");
   await expect(added).toHaveCount(0);
   await press(/Add typescript to my skills/i);
   if (process.env.PARAKH_SHOTS)
     await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/first-plus.png`, fullPage: true });
+  const card = popup.locator("#card");
+  await expect(card).toContainText("1 of 3 skills");
   await press("Add");
   await expect(added).toBeVisible();
+  // The score and the count follow at once, with no model call. The tracker too.
+  await expect(card).toContainText("2 of 3 skills");
+  await expect(card.locator(".score")).toHaveText("80 out of 100");
+  expect(sent).toHaveLength(before);
+  if (process.env.PARAKH_SHOTS)
+    await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/added.png`, fullPage: true });
   // × takes it off again, and from now on + adds without asking.
   await press(/Remove typescript from my skills/i);
   await expect(added).toHaveCount(0);

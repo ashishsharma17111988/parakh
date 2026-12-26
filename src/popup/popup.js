@@ -34,7 +34,6 @@ let myText = ""; // resume and LinkedIn, to tell which skills came from them
 const removedSkills = new Set(); // taken off with ×, so the card offers + again
 let pendingSkill = null; // waiting for the first-time confirmation
 let plusExplained = false;
-let whyOpen = false;
 const PLUS_EXPLAINED_KEY = "plusExplained"; // a plain yes or no, nothing personal
 let onScreen = {}; // the run and the quick check now shown, to redraw after +
 let onProfile = false; // a profile page offers to save it, not to review it
@@ -96,7 +95,7 @@ function redraw() {
 }
 
 async function changeSkill(skill, adding) {
-  const reply = await send({ action: "set_skill", skill, have: adding });
+  const reply = await send({ action: "set_skill", skill, have: adding, runId: onScreen.run?.id });
   if (!reply.ok) return say(reply.error);
   const name = skill.toLowerCase();
   if (adding) mySkills.add(name);
@@ -128,11 +127,6 @@ const skillActions = {
   },
   cancel() {
     pendingSkill = null;
-    redraw();
-  },
-  whyOpen: () => whyOpen,
-  toggleWhy() {
-    whyOpen = !whyOpen;
     redraw();
   },
 };
