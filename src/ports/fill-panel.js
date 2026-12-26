@@ -6,6 +6,7 @@
 // state: { mode: "button" | "busy" | "done" | "error" | "applied" | "follow" | "closed", values, open, left, note }
 // values: what was typed. open: [{ id, label, type, options, required, draft }]
 // for the person to answer here. left: names of what only they can do.
+// saved: what Save just did, said at the top.
 export function showFillPanel(state) {
   const HOST = "parakh-fill";
   const TYPED = ["number", "email", "tel", "url", "date", "month"];
@@ -43,6 +44,7 @@ export function showFillPanel(state) {
     p{margin:0;color:#5d6679;overflow-wrap:anywhere}
     .hint{font-size:12px;text-align:center}
     .warn{color:#93590c}
+    .saved{background:#e6f5f2;color:#0f766e;font-weight:700;border-radius:10px;padding:8px 12px}
     details{border:1px solid #e0e3ea;border-radius:10px;padding:8px 12px}
     summary{cursor:pointer;font-weight:700;color:#0f766e}
     .row{border-top:1px solid #e6e8ef;padding-top:8px;margin-top:8px}
@@ -134,13 +136,12 @@ export function showFillPanel(state) {
     if (!reply?.ok) return void (status.textContent = reply?.error ?? "Parakh did not answer.");
     const typed = answers.filter(({ id }) => reply.filled.includes(id));
     const missed = answers.length - typed.length;
-    showFillPanel({
-      mode: "done",
-      values: [...state.values, ...typed],
-      open: state.open.filter(({ id }) => !reply.filled.includes(id)),
-      left: state.left,
-      note: missed ? `Saved. ${missed} did not fit the form, so check there.` : "Saved for next time.",
-    });
+    const open = state.open.filter(({ id }) => !reply.filled.includes(id));
+    const count = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
+    let saved = `\u2713 ${count(reply.saved, "answer")} saved.`;
+    if (missed) saved += ` ${missed} did not fit the form, so check there.`;
+    else if (open.length) saved += ` ${count(open.length, "question")} still open.`;
+    showFillPanel({ mode: "done", values: [...state.values, ...typed], open, left: state.left, saved });
   }
 
   function field(question) {
@@ -247,6 +248,11 @@ export function showFillPanel(state) {
     head.setAttribute("role", "status");
     head.append(make("strong", titles[state.mode]), close());
     box.append(head);
+    if (state.saved) {
+      const banner = make("p", state.saved, "saved");
+      banner.setAttribute("role", "status");
+      box.append(banner);
+    }
     if (state.mode === "done") box.append(...done());
     else if (state.note) box.append(make("p", state.note));
     if (state.mode === "follow" && !state.done) box.append(press("Fill this page", "fill", "primary"));
