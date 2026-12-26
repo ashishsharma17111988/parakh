@@ -60,6 +60,8 @@ function markClosed(closed) {
   $("closed-mark").dataset.closed = closed ? "yes" : "";
   $("closed-mark").textContent = closed ? "Marked closed. Undo" : "Job closed";
   if (closed) $("job-actions").hidden = $("apply-note").hidden = true;
+  // The notice above already has an Undo.
+  if (closed && !$("closed-notice").hidden) $("closed-mark").hidden = true;
 }
 
 function showActions(run) {
@@ -316,19 +318,37 @@ function showFinishedCount() {
 }
 
 function sayApplied({ title, company, appliedAt }) {
-  const when = appliedAt
-    ? `, on ${new Date(appliedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
-    : "";
+  const when = appliedAt ? `, on ${shortDate(appliedAt)}` : "";
   $("already-note").textContent = `${title}${company ? ` at ${company}` : ""}${when}.`;
   $("already").hidden = false;
   $("already-mark").hidden = true;
 }
 
+const shortDate = (when) => new Date(when).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+function sayClosed({ id, title, company, closedAt, closedSeen }) {
+  const name = company ? `${title} at ${company}` : title;
+  const how = closedSeen ? "Parakh saw the closed notice" : "You marked it closed";
+  $("closed-note").textContent =
+    `${name} no longer accepts applications.${closedAt ? ` ${how} on ${shortDate(closedAt)}.` : ""}`;
+  $("closed-reopen").dataset.job = id;
+  $("closed-notice").hidden = false;
+}
+
 async function checkApplied() {
   const job = (await send({ action: "form", step: "applied_here" })).data?.job;
   if (job?.status === "applied") sayApplied(job);
-  else if (job && !$("closed-mark").hidden) markClosed(true);
+  else if (job) {
+    sayClosed(job);
+    if (!$("job-actions").hidden) markClosed(true);
+  }
 }
+
+$("closed-reopen").addEventListener("click", async (event) => {
+  const reply = await send({ action: "form", step: "closed_undo", jobId: event.target.dataset.job });
+  if (!reply.ok) return say(reply.error);
+  location.reload(); // draws the page again as a job that is open
+});
 
 $("already-mark").addEventListener("click", async () => {
   const reply = await send({ action: "form", step: "applied_rated" });

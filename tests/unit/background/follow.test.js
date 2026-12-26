@@ -125,3 +125,11 @@ test("a followed tab showing another reviewed job moves on to it", async () => {
   next.tabs[3] = { url: "https://careers.acme.test/apply" };
   assert.equal(await next.open(3, 2), true);
 });
+
+test("a LinkedIn posting is the same one whatever tracking is on its link", () => {
+  const url = "https://www.linkedin.com/jobs/view/4346542571/?trk=email&refId=abc";
+  const list = [job({ status: "closed", url })];
+  const again = "https://www.linkedin.com/jobs/view/technical-manager-at-acme-4346542571?trackingId=xyz";
+  assert.equal(findFinished(list, { url: again, title: "", text: "" }).id, list[0].id);
+  assert.equal(findFinished(list, { url: "https://www.linkedin.com/jobs/view/1/", title: "", text: "" }), null);
+});

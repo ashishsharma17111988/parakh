@@ -325,6 +325,10 @@ body:has(#finished-dialog[open]) {
   border-color: var(--good);
   color: var(--good);
 }
+.closed-note {
+  border-color: var(--low);
+  color: var(--low);
+}
 .again button + button {
   margin-left: 1.25rem;
 }

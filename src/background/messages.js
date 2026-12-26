@@ -32,6 +32,7 @@ const appliedSteps = {
   applied_pending: (check) => check.pending(),
   applied_here: (check) => check.here(),
   applied_undo: (check, _message, tabId) => check.undo(tabId),
+  closed_undo: (check, { jobId }) => (typeof jobId === "string" ? check.reopen(jobId) : fail("Undo needs a job.")),
   applied_answer: (check, { jobId, applied }) =>
     typeof jobId === "string" && typeof applied === "boolean"
       ? check.answer(jobId, applied)
