@@ -26,8 +26,9 @@ export function showFillPanel(state) {
   const style = make(
     "style",
     `:host{all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;font:14px/1.5 system-ui,sans-serif;color:#141824}
-    .box{display:flex;flex-direction:column;gap:10px;width:300px;max-height:70vh;overflow:auto;padding:14px 16px 16px;background:#fff;border:1px solid #d5d8e0;border-top:4px solid #0f766e;border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/20%)}
+    .box{display:flex;flex-direction:column;gap:12px;width:300px;max-height:70vh;overflow:auto;padding:0 0 16px;background:#fff;border:1px solid #d5d8e0;border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/20%)}
     .box>*{flex-shrink:0}
+    .box>:not(.brand){margin-inline:16px}
     .pill{display:flex;gap:4px;padding:4px;background:#0f766e;border-radius:999px;box-shadow:0 6px 18px rgb(0 0 0/25%)}
     button{border:1px solid transparent;border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:inherit}
     button:disabled{opacity:.6;cursor:default}
@@ -40,7 +41,11 @@ export function showFillPanel(state) {
     svg{width:17px;height:17px;vertical-align:-3px}
     .outline svg{margin-right:6px}
     .pen{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;bottom:6px;width:26px;height:26px;padding:0;background:#e6f5f2;color:#0f766e}
-    .head{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-14px;margin-top:-14px;padding-top:14px;background:#fff;z-index:1}
+    .brand{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;padding:12px 16px;background:#0f766e;color:#fff}
+    .brand b{display:block;font-size:19px;font-weight:800;line-height:1.1}
+    .brand small{display:block;font-size:11px;opacity:.9}
+    .brand svg{width:34px;height:34px;flex:none}
+    .brand button{margin-left:auto;align-self:flex-start;padding:2px 8px;font-size:18px;color:#fff}
     p{margin:0;color:#5d6679;overflow-wrap:anywhere}
     .hint{font-size:12px;text-align:center}
     .warn{color:#93590c}
@@ -87,6 +92,36 @@ export function showFillPanel(state) {
     draw("M7 2l1.2 3.3L11.500 6.500 8.200 7.700 7 11 5.800 7.700 2.500 6.500 5.800 5.300z", true);
     draw("M18.500 13l.9 2.600 2.600.9-2.600.9-.9 2.600-.9-2.600-2.600-.9 2.600-.9z", true);
     return svg;
+  };
+  // The same mark and words as the header of the extension's own pages.
+  const brandBar = () => {
+    const SVG = "http://www.w3.org/2000/svg";
+    const shape = (tag, attributes) => {
+      const node = document.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+      return node;
+    };
+    const logo = shape("svg", { viewBox: "0 0 36 36", "aria-hidden": "true" });
+    const line = { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" };
+    logo.append(
+      shape("rect", { width: 36, height: 36, rx: 9, fill: "#0b5d57" }),
+      shape("circle", {
+        cx: 18,
+        cy: 18,
+        r: 11,
+        fill: "none",
+        stroke: "#fff",
+        "stroke-opacity": 0.3,
+        "stroke-width": 3.5,
+      }),
+      shape("path", { ...line, d: "M18 7a11 11 0 1 1-10.5 14", stroke: "#fbbf24", "stroke-width": 3.5 }),
+      shape("path", { ...line, d: "M13 18l4 4 6-7", stroke: "#fff", "stroke-width": 3 }),
+    );
+    const words = make("span");
+    words.append(make("b", "Parakh"), make("small", "Know your fit before you apply"));
+    const bar = make("div", "", "brand");
+    bar.append(logo, words, close());
+    return bar;
   };
   const press = (text, step, className) =>
     button(text, className, async () => {
@@ -244,10 +279,9 @@ export function showFillPanel(state) {
       follow: state.title,
       closed: "This job is closed",
     };
-    const head = make("div", "", "head");
-    head.setAttribute("role", "status");
-    head.append(make("strong", titles[state.mode]), close());
-    box.append(head);
+    const title = make("strong", titles[state.mode]);
+    title.setAttribute("role", "status");
+    box.append(brandBar(), title);
     if (state.saved) {
       const banner = make("p", state.saved, "saved");
       banner.setAttribute("role", "status");
