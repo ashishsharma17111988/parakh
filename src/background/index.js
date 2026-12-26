@@ -57,7 +57,7 @@ const runs = createRunController({
 const saveJob = createSaveJob({ currentRun: runs.current, storage, clock });
 const suggestLine = createSuggestLine({ storage, server, clock });
 const openSaved = createOpenSaved({ storage, runs });
-const setSkill = createSetSkill({ storage });
+const setSkill = createSetSkill({ storage, runs });
 const fillForm = createFillForm({
   chromeApi: chrome,
   page: { readFields: readFormFields, fillFields: fillFormFields, showPanel: showFillPanel },

@@ -102,6 +102,82 @@ nav a[aria-current] {
   color: var(--brand);
 }
 
+/* A short note shown while its button (an i, or one with .has-tip) is hovered or focused. */
+.info {
+  min-height: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-left: 0.4rem;
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  font:
+    italic 700 0.75rem/1 Georgia,
+    serif;
+  text-transform: none;
+  vertical-align: middle;
+}
+.info:hover,
+.info:focus {
+  border-color: var(--fair);
+  color: var(--fair);
+}
+.tip-host {
+  display: flow-root;
+  position: relative;
+}
+.tip {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% - 0.3rem);
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  /* A short wait before hiding, so the pointer can move onto the note. */
+  transition: visibility 0s linear 0.2s;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  font-size: 0.75rem;
+}
+.tip p {
+  margin: 0.2rem 0;
+}
+.tip-host:has(.info:hover, .info:focus, .has-tip:hover, .has-tip:focus-visible, .tip:hover) .tip {
+  visibility: visible;
+  transition-delay: 0s;
+}
+/* At the right edge of a card the note opens leftwards. */
+.tip-host.end .tip {
+  left: auto;
+  width: 17rem;
+}
+.menu {
+  padding: 0.2rem 0.6rem;
+  font-size: 1.1rem;
+}
+.menu-list {
+  position: fixed;
+  inset: 3.6rem 0.8rem auto auto;
+  min-width: 9rem;
+  margin: 0;
+  padding: 0.3rem 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 18%);
+}
+.menu-list a {
+  display: block;
+  padding: 0.45rem 1.1rem;
+}
+/* Room for the open menu when the popup is very short. */
+body:has(.menu-list:popover-open) {
+  min-height: 13rem;
+}
+
 .card {
   margin-top: 0.8rem;
   padding: 1rem 1.1rem;

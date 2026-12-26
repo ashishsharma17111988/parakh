@@ -36,6 +36,30 @@ def test_says_why_there_is_nothing():
         run(profile={"skills": ["SQL"]})
     with pytest.raises(SkillsError, match="tool calling"):
         run({"role": "assistant", "content": "Here are some skills."})
+    with pytest.raises(SkillsError, match="could not be found in your resume"):
+        run(call_tool("save_skills", {"skills": ["Cobol"]}), {"role": "assistant", "content": "Done."})
+
+
+# A model that is shown the saved skills may say they are all listed and save nothing.
+def test_the_model_reads_the_resume_without_the_saved_skills():
+    _, llm = run(
+        call_tool("save_skills", {"skills": ["RAG"]}),
+        profile={**PROFILE, "skills": ["My own skill"]},
+    )
+    seen = str(llm.calls[1])
+    assert "RAG pipelines" in seen
+    assert "My own skill" not in seen
+
+
+def test_a_long_resume_does_not_get_the_whole_list_refused():
+    names = [f"Tool{n}" for n in range(90)]
+    profile = {"resumeText": ", ".join(names)}
+    found, llm = run(
+        call_tool("save_skills", {"skills": [*names, "x" * 80, " "]}),
+        profile=profile,
+    )
+    assert found == {"skills": names}
+    assert len(llm.calls) == 2
 
 
 def test_the_api_answers_and_explains_a_failure():
