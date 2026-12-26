@@ -18,7 +18,7 @@ The loop, the tools and the model call are in `server/` (ADR 0010). `server/READ
 
 ```
 messages = [system, user]
-for step in 1..8:
+for step in 1..limit:                 # set by the person, 10 to start with
     reply = llm.chat(messages, tools)
     messages.append(reply)
     if reply has no tool calls: done
@@ -42,6 +42,7 @@ The whole history goes to the model on every call, so each step sees what the ea
 | `savedAnswers` | answers typed on a form and saved | local only, encrypted |
 | `skillNotes` | what the person wrote about a skill | local only, encrypted |
 | `modelChoice` | service, model and key chosen in settings | local only, encrypted |
+| `reviewCallLimit` | the most model calls one review may make | local only, encrypted |
 | `run`, `trace` (session storage) | latest review and the last 10 finished ones, with the job text but without resume text or personal details (ADR 0018) | memory only, cleared on browser close and on reset |
 | `skillsSource` | fingerprint of the text skills were last read from | local only |
 | `fillTabs`, `fillAnswers` (session storage) | tabs with the Fill button, and drafts the model already wrote | memory only |
