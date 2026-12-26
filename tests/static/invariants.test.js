@@ -56,7 +56,8 @@ test("permissions match the allow list (change them only with an ADR)", () => {
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual([...manifest.permissions].sort(), ["activeTab", "declarativeContent", "scripting", "storage"]);
   assert.deepEqual(manifest.host_permissions, ["http://127.0.0.1/*"]);
-  assert.equal(manifest.optional_host_permissions, undefined);
+  // Asked for only when the person turns on following to company sites (ADR 0017).
+  assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
   assert.equal(manifest.content_scripts, undefined);
   assert.equal(manifest.optional_permissions, undefined);
 });

@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 // A test cannot click the toolbar icon or Chrome's permission prompt. Tests
 // that need those pass hostPermissions, which go into a copy of the manifest.
 // The shipped manifest is not touched, and a static test pins its permissions.
+// Granting "http://*/*" and "https://*/*" this way is the following switch on.
 export async function launchExtension({ hostPermissions } = {}) {
   const workDir = mkdtempSync(join(tmpdir(), "parakh-"));
   let extensionPath = resolve("src");

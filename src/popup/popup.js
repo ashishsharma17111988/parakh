@@ -56,6 +56,7 @@ function markButtons(status) {
 
 function showActions(run) {
   $("job-actions").hidden = run?.status === "running" || !run?.card.match;
+  $("already-mark").hidden = $("job-actions").hidden;
   if ($("job-actions").hidden) $("apply-note").hidden = true;
   if (run?.id === shownId) return;
   shownId = run?.id ?? null;
@@ -221,7 +222,7 @@ $("start-form").addEventListener("submit", async (event) => {
   const reply = await ask("quick_check");
   $("start").disabled = false;
   if (!reply.ok) return;
-  for (const id of ["card", "job-actions", "apply-note", "improve"]) $(id).hidden = true;
+  for (const id of ["card", "job-actions", "already-mark", "apply-note", "improve"]) $(id).hidden = true;
   say("");
   onScreen = { quick: reply.data };
   $("saved").hidden = true;
@@ -294,6 +295,27 @@ async function askIfApplied() {
   $("finished-list").replaceChildren(...jobs.map(finishedRow));
 }
 
+function sayApplied({ title, company, appliedAt }) {
+  const when = appliedAt
+    ? `, on ${new Date(appliedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`
+    : "";
+  $("already-note").textContent = `${title}${company ? ` at ${company}` : ""}${when}.`;
+  $("already").hidden = false;
+  $("already-mark").hidden = true;
+}
+
+async function checkApplied() {
+  const job = (await send({ action: "form", step: "applied_here" })).data?.job;
+  if (job) sayApplied(job);
+}
+
+$("already-mark").addEventListener("click", async () => {
+  const reply = await send({ action: "form", step: "applied_rated" });
+  if (!reply.ok) return say(reply.error);
+  markButtons(null);
+  sayApplied({ ...reply.data.saved, appliedAt: new Date().toISOString() });
+});
+
 $("linkedin-save").addEventListener("click", async () => {
   say("Reading the page...");
   const reply = await send({ action: "capture_linkedin" });
@@ -324,11 +346,15 @@ async function start() {
   // A saved one is looked up again, in case the profile has changed since.
   if (run?.status !== "running" && (run?.savedAt || !forThisPage(run))) {
     const saved = await send({ action: "open_saved", url: tabUrl });
-    if (saved.data?.found) return draw((await send({ action: "get_run" })).data.run);
+    if (saved.data?.found) {
+      draw((await send({ action: "get_run" })).data.run);
+      return checkApplied();
+    }
   }
   // A finished rating of another page says nothing about this one.
   const elsewhere = run?.status !== "running" && run?.card.job?.url && !forThisPage(run);
   if (!updated) draw(elsewhere ? null : run);
+  await checkApplied();
 }
 
 renderBrandBar($("app-bar"), { popup: true });

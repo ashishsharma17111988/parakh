@@ -24,6 +24,7 @@ import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.j
 import { createSkillsView } from "./skills-view.js";
 import { createSkillsSource } from "../tools/skills-source.js";
 import { createLocationsView } from "./locations-view.js";
+import { createFollowView } from "./follow-view.js";
 import { summaries } from "./summaries.js";
 
 const $ = (id) => document.getElementById(id);
@@ -71,6 +72,7 @@ const guard =
 const skillsView = createSkillsView({ storage, server, guard });
 const skillsSource = createSkillsSource(storage);
 const locationsView = createLocationsView();
+createFollowView();
 
 function fillForm(profile) {
   const form = profileToForm(profile);

@@ -152,6 +152,8 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
   }
 
   return {
+    watch: remember,
+
     // Is there an application form in front of the person?
     async detect() {
       try {

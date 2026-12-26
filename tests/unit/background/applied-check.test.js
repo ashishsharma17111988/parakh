@@ -99,3 +99,21 @@ test("only well formed messages reach the check", async () => {
   await send({ action: "form", step: "applied_undo" }, { id: "me", url: "http://x.test/", tab: { id: 3 } });
   assert.deepEqual(asked, ["pending", "a true", "undo 3"]);
 });
+
+test("the popup is told about an applied job on the page, and the page is read only when one exists", async () => {
+  const posted = { id: "a", title: "Backend Engineer", company: "Acme", url: "https://jobs.test/1" };
+  let reads = 0;
+  const check = (status, front = { ok: true, data: { url: posted.url, title: "", text: "" } }) =>
+    createAppliedCheck({
+      storage: memoryStorage({ applications: [{ ...posted, status, appliedAt: "2026-01-02" }] }),
+      readPage: async () => (reads++, front),
+    }).here();
+  assert.deepEqual((await check("saved")).data, { job: null });
+  assert.equal(reads, 0);
+  assert.deepEqual((await check("applied")).data.job, {
+    title: posted.title,
+    company: "Acme",
+    appliedAt: "2026-01-02",
+  });
+  assert.deepEqual((await check("applied", { ok: false })).data, { job: null });
+});

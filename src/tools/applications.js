@@ -72,10 +72,26 @@ export async function updateApplication(storage, { id, url }, fields) {
   );
 }
 
-export async function setStatus(storage, id, status) {
+export async function setStatus(storage, id, status, now = new Date()) {
   if (!STATUSES.includes(status)) return;
+  const when = status === "applied" ? { appliedAt: now.toISOString() } : {};
   await storage.update(APPLICATIONS_KEY, (current) =>
-    asList(current).map((entry) => (entry.id === id ? { ...entry, status } : entry)),
+    asList(current).map((entry) => (entry.id === id ? { ...entry, status, ...when } : entry)),
+  );
+}
+
+// The applied job this page is about, or null. The same posting has a
+// different address on each website, so its title and company also count,
+// when both are near the top of the page.
+export function findApplied(list, { url, title, text }) {
+  const top = `${title ?? ""}\n${String(text ?? "").slice(0, 3000)}`.toLowerCase();
+  const named = (part) => Boolean(part) && top.includes(part.toLowerCase());
+  const address = cleanUrl(url);
+  const applied = list.filter((job) => job.status === "applied");
+  return (
+    applied.find((job) => address && job.url === address) ??
+    applied.find((job) => named(job.title) && named(job.company)) ??
+    null
   );
 }
 

@@ -55,7 +55,9 @@ Personal data is stored encrypted by the vault (see below). The README says what
 - `declarativeContent`: light up the icon on job sites (ADR 0011).
 - Host permission for `http://127.0.0.1/*`, to reach the server on this computer.
 
-No content scripts that run in the background. No broad host permissions.
+- Optional `http://*/*` and `https://*/*`, off until the person turns on Follow me to company sites (ADR 0017). `background/follow.js` then acts only on a tab opened from a reviewed job.
+
+No content scripts that run in the background. No broad host permissions unless that switch is on.
 
 ## Error handling
 

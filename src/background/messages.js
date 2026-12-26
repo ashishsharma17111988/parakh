@@ -30,6 +30,7 @@ const isAnswers = (list, keys) =>
 // The applied check's steps travel with the form's, since both start at the page.
 const appliedSteps = {
   applied_pending: (check) => check.pending(),
+  applied_here: (check) => check.here(),
   applied_undo: (check, _message, tabId) => check.undo(tabId),
   applied_answer: (check, { jobId, applied }) =>
     typeof jobId === "string" && typeof applied === "boolean"
@@ -37,8 +38,9 @@ const appliedSteps = {
       : fail("An answer needs a job and yes or no."),
 };
 
-async function formStep({ fillForm, appliedCheck }, message, tabId) {
+async function formStep({ fillForm, appliedCheck, saveJob }, message, tabId) {
   const { step, answers } = message;
+  if (step === "applied_rated") return saveJob("applied"); // "I already applied", on the rating
   if (Object.hasOwn(appliedSteps, step)) return appliedSteps[step](appliedCheck, message, tabId);
   if (step === "detect") return fillForm.detect();
   if (step === "dismiss") return fillForm.dismiss(tabId);
@@ -90,7 +92,7 @@ async function route(message, sender, selfId, deps) {
     case ACTIONS.FORM:
       // From the button on a page it is that tab. Parakh's own pages mean the one in front.
       return formStep(
-        { fillForm, appliedCheck },
+        { fillForm, appliedCheck, saveJob },
         message,
         sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id,
       );

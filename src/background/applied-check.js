@@ -3,11 +3,11 @@
 // applied, with an Undo. When Parakh cannot tell, the popup asks. It only sees
 // pages Chrome already lets it into, and only a yes or no leaves the page.
 
-import { listApplications, setStatus, updateApplication } from "../tools/applications.js";
+import { findApplied, listApplications, setStatus, updateApplication } from "../tools/applications.js";
 
 export const WATCH_KEY = "appliedWatch"; // session: { tabs, notYet, undo }
 
-export function createAppliedCheck({ chromeApi, page, storage, session, clock }) {
+export function createAppliedCheck({ chromeApi, page, storage, session, clock, readPage }) {
   const read = async () => ({ tabs: {}, notYet: [], undo: null, ...(await session.get(WATCH_KEY)) });
   const write = (watch) => session.set(WATCH_KEY, watch);
 
@@ -36,6 +36,8 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock })
   }
 
   return {
+    watch: watchTab,
+
     // Apply was pressed on the page in front.
     async started(jobId) {
       await updateApplication(storage, { id: jobId }, { applyingSince: clock.now().toISOString() });
@@ -76,6 +78,17 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock })
       await setStatus(storage, watch.undo.id, "applying");
       await write({ ...watch, undo: null, notYet: [...watch.notYet, watch.undo.id] });
       return { ok: true };
+    },
+
+    // Has the person applied to the job on the page in front? The page is read
+    // only when there is an applied job it could be.
+    async here() {
+      const list = await listApplications(storage);
+      if (!list.some((job) => job.status === "applied")) return { ok: true, data: { job: null } };
+      const front = await readPage();
+      const job = front.ok ? findApplied(list, front.data) : null;
+      const found = job && { title: job.title, company: job.company, appliedAt: job.appliedAt ?? null };
+      return { ok: true, data: { job: found } };
     },
 
     // The jobs the popup asks about.
