@@ -245,3 +245,33 @@ test("a confirmation page marks the job applied, and otherwise the popup asks", 
   await expect(question).toHaveCount(0);
   await tracker.close();
 });
+
+test("the uploaded resume file is attached, and can be removed again", async () => {
+  const settings = await context.newPage();
+  await settings.goto(`${extension.settingsUrl}#resume`);
+  const file = { name: "asha-cv.txt", mimeType: "text/plain", buffer: Buffer.from("Asha Rao, backend engineer.") };
+  await settings.locator("#resume-file").setInputFiles(file);
+  await expect(settings.getByText("asha-cv.txt is kept, encrypted")).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await settings.screenshot({ path: `${process.env.PARAKH_SHOTS}/kept.png` });
+
+  const site = await context.newPage();
+  await site.goto(FORM_URL);
+  const popup = await context.newPage();
+  await popup.goto(extension.popupUrl);
+  await site.bringToFront();
+  await popup.reload();
+  await popup.getByRole("button", { name: "Fill this form" }).evaluate((button) => button.click());
+  const panel = site.locator("parakh-fill");
+  await panel.getByText(/Filled answers/).click();
+  await expect(panel.getByText("asha-cv.txt")).toBeVisible();
+  const attached = await site
+    .locator('input[type="file"]')
+    .evaluate(async (box) => [box.files[0].name, await box.files[0].text()]);
+  expect(attached).toEqual(["asha-cv.txt", "Asha Rao, backend engineer."]);
+  expect(JSON.stringify(asked.at(-1))).not.toContain("asha-cv");
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/attached.png` });
+
+  await settings.getByRole("button", { name: "Remove file" }).click();
+  await expect(settings.getByText("asha-cv.txt is kept")).toBeHidden();
+  await Promise.all([site.close(), popup.close(), settings.close()]);
+});

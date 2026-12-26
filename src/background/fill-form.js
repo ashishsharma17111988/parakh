@@ -1,7 +1,8 @@
 // Fills the application form in one tab when the person asks. It reads the
 // questions, lets the server plan the answers, types them in and offers the rest
 // on the page: the person types them, or presses Draft with AI, which alone
-// costs money. What they save is used on later forms. Nothing here clicks or submits (ADR 0005). Tabs that got the button are
+// costs money. What they save is used on later forms. A resume file they
+// uploaded is attached too. Nothing here clicks or submits (ADR 0005). Tabs that got the button are
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
 
@@ -10,6 +11,7 @@ import { readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
 import { modelField } from "../tools/model-choice.js";
 import { readProfile } from "../tools/profile.js";
+import { readKeptResume } from "../tools/resume-file.js";
 
 export const FILL_TABS_KEY = "fillTabs";
 const NO_ACCESS = "Parakh cannot reach this page. Click the Parakh icon while the form is open.";
@@ -23,7 +25,7 @@ const isEmail = ({ type, label }) => type === "email" || (type === "text" && /e-
 const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
 
 const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
-// Ticking a box is consent, a file is theirs to attach, and a secret is never asked for here.
+// Ticking a box is consent, a file cannot be typed, and a secret is never asked for here.
 const answerable = ({ type, label }) => type !== "checkbox" && type !== "file" && !neverSave(label);
 // The panel sends ids back. The label must still match, or the page has changed.
 const stillThere = (fields, asked) => fields.find(({ id, label }) => id === asked.id && label === asked.label);
@@ -108,11 +110,20 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
         await show(tabId, { mode: "done", note: "There is nothing empty to fill on this page." });
         return;
       }
-      const { plan, left, askable, note } = await planFor(tabId, empty, profile, false);
+      // The resume goes into the first box that asks for it, without the server.
+      const file = await readKeptResume(storage);
+      const box = file && empty.find((field) => field.resume);
+      const asked = empty.filter((field) => field !== box).map((field) => ({ ...field, resume: undefined }));
+      const { plan, left, askable, note } = await planFor(tabId, asked, profile, false);
+      if (box) plan.push({ id: box.id, value: file.name, file, by: "code" });
       const { filled, failed } = await typeIn(tabId, plan);
       const values = plan
         .filter((item) => filled.includes(item.id))
-        .map((item) => ({ label: labelsOf(fields, [item.id])[0], value: item.value, ai: item.by !== "code" }));
+        .map((item) => ({
+          label: labelsOf(fields, [item.id])[0] || "Resume",
+          value: item.value,
+          ai: item.by !== "code",
+        }));
       const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id));
       await show(tabId, {
         mode: "done",

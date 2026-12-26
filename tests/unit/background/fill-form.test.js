@@ -297,3 +297,24 @@ test("a failed model run is tried again", async () => {
   ).done;
   assert.equal(calls, 2);
 });
+
+test("a kept resume is attached to the resume box, and the server never hears of it", async () => {
+  const fields = [
+    { id: "p0", label: "Full name", type: "text" },
+    { id: "p1", label: "", type: "file", resume: true },
+  ];
+  const kept = { name: "cv.pdf", type: "application/pdf", data: "eA==" };
+  const saved = { profile: { resumeText: "Engineer" }, resumeFile: kept };
+  const sent = [];
+  const server = { fillForm: async (body) => (sent.push(body), { plan: [], left: ["p0"], asked: [], note: null }) };
+  const { fillForm, seen } = setup({ fields, saved, server });
+  await (
+    await fillForm.start(7)
+  ).done;
+  assert.deepEqual(
+    sent[0].fields.map(({ id }) => id),
+    ["p0"],
+  );
+  assert.ok(!JSON.stringify(sent).includes(kept.data));
+  assert.deepEqual(seen.typed, [{ id: "p1", value: "cv.pdf", file: kept, by: "code" }]);
+});

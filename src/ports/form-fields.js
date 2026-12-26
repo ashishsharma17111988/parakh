@@ -3,7 +3,7 @@
 // contained: no imports and no outside variables. Neither clicks or submits
 // anything (ADR 0005), and reading never returns what a field holds.
 
-// Returns [{ id, label, type, options, required, filled }]. Each field is
+// Returns [{ id, label, type, options, required, filled, resume }]. Each field is
 // marked in the page with its id, so fillFormFields can find it again.
 export function readFormFields() {
   const MAX_FIELDS = 100;
@@ -34,7 +34,25 @@ export function readFormFields() {
 
   // A field nobody can see may be there to collect what the person did not mean to give.
   const visible = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
-  const usable = (element) => !SKIP.has(element.type) && !element.disabled && !element.readOnly && visible(element);
+  // Sites often hide the file box itself and show their own button round it.
+  const shown = (element) =>
+    visible(element) ||
+    (element.type === "file" && [element.labels?.[0], element.parentElement].some((near) => near && visible(near)));
+  const usable = (element) => !SKIP.has(element.type) && !element.disabled && !element.readOnly && shown(element);
+
+  // Some sites empty the file box once they have the file and only show its name.
+  const showsFileName = (element) => {
+    let box = element.parentElement;
+    for (let up = 0; box && up < 3; up++, box = box.parentElement) {
+      if (box.querySelectorAll("input:not([type='hidden']), textarea, select").length > 1) return false;
+      if (/[^\s.,/(]\.(pdf|docx?|rtf)\b/i.test(box.textContent)) return true;
+    }
+    return false;
+  };
+  const asksForResume = (element, label) => {
+    const said = `${label} ${element.name} ${element.id}`.replace(/_/g, " ");
+    return /r[eé]sum[eé]|\bcv\b|curriculum/i.test(said) && !/cover/i.test(said);
+  };
 
   const fields = [];
   const groups = new Map(); // radio buttons of one question
@@ -60,14 +78,18 @@ export function readFormFields() {
     let type = element.type;
     if (isSelect) type = "select";
     if (element.tagName === "TEXTAREA") type = "textarea";
+    const label = ownLabel(element);
+    const file = type === "file";
+    const has = () => element.files.length > 0 || showsFileName(element);
     fields.push({
       id,
-      label: ownLabel(element),
+      label,
       type,
       // An option with no value is the "Choose one" line.
       options: isSelect ? [...element.options].filter((o) => o.value).map((o) => clean(o.textContent)) : [],
       required: element.required || element.getAttribute("aria-required") === "true",
-      filled: type === "checkbox" ? element.checked : element.value !== "",
+      filled: type === "checkbox" ? element.checked : file ? has() : element.value !== "",
+      ...(file && asksForResume(element, label) && { resume: true }),
     });
   }
   return fields;
@@ -82,8 +104,9 @@ export function asksForNewPassword() {
   return boxes.length > 1 || boxes.some((box) => box.autocomplete === "new-password");
 }
 
-// plan: [{ id, value }]. A field the person already filled is left alone, and a
-// choice is made only when an option reads the same as the value.
+// plan: [{ id, value, file }]. A field the person already filled is left alone,
+// and a choice is made only when an option reads the same as the value. A file
+// ({ name, type, data }) goes only into a file box that accepts it.
 export function fillFormFields(plan) {
   const same = (a, b) => (a ?? "").replace(/\s+/g, " ").trim().toLowerCase() === String(b).trim().toLowerCase();
   const changed = (element) => {
@@ -94,7 +117,23 @@ export function fillFormFields(plan) {
     Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), "value").set.call(element, value);
   };
 
-  function fill(elements, value) {
+  function attach(element, { name, type, data }) {
+    const accepted = element.accept
+      .toLowerCase()
+      .split(",")
+      .map((one) => one.trim())
+      .filter(Boolean);
+    const fits = (one) =>
+      one === type || (one.startsWith(".") ? name.toLowerCase().endsWith(one) : type.startsWith(one.replace("*", "")));
+    if (element.files.length > 0 || (accepted.length > 0 && !accepted.some(fits))) return false;
+    const box = new DataTransfer();
+    box.items.add(new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type }));
+    element.files = box.files;
+    changed(element);
+    return true;
+  }
+
+  function fill(elements, value, file) {
     const [element] = elements;
     if (!element || element.disabled || element.readOnly) return false;
     if (element.type === "radio") {
@@ -104,8 +143,9 @@ export function fillFormFields(plan) {
       changed(choice);
       return true;
     }
-    // Ticking a box is consent, and attaching a file is the person's to do.
-    if (element.type === "checkbox" || element.type === "file" || element.value !== "") return false;
+    if (element.type === "file") return Boolean(file) && attach(element, file);
+    // Ticking a box is consent.
+    if (element.type === "checkbox" || element.value !== "") return false;
     if (element.tagName === "SELECT") {
       const option = [...element.options].find((o) => o.value && same(o.textContent, value));
       if (!option) return false;
@@ -121,9 +161,9 @@ export function fillFormFields(plan) {
 
   const filled = [];
   const failed = [];
-  for (const { id, value } of plan) {
+  for (const { id, value, file } of plan) {
     const elements = [...document.querySelectorAll(`[data-parakh-field="${CSS.escape(id)}"]`)];
-    (fill(elements, value) ? filled : failed).push(id);
+    (fill(elements, value, file) ? filled : failed).push(id);
   }
   return { filled, failed };
 }

@@ -112,3 +112,25 @@ test("tells a closed job from a page that only talks about closing", async ({ pa
   expect(await says("<p>This role is open until filled.</p>")).toBe(false);
   expect(await says("<p>No longer accepting applications</p><input><input><input>")).toBe(false);
 });
+
+test("puts a file only in an empty resume box that takes its type", async ({ page }) => {
+  await page.setContent(`<form>
+    <div><label for="a">Resume/CV</label><input id="a" type="file" accept=".pdf,.doc,.docx" style="display:none"></div>
+    <div><label>Cover letter <input type="file"></label></div>
+    <div><label>Photo <input type="file" accept="image/*"></label></div>
+    <div><label>Upload CV <input type="file"></label><span>old-cv.pdf</span></div>
+  </form>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => [field.label, field.resume ?? false, field.filled])).toEqual([
+    ["Resume/CV", true, false],
+    ["Cover letter", false, false],
+    ["Photo", false, false],
+    ["Upload CV", true, true], // the site already shows a file there
+  ]);
+  const file = { name: "cv.pdf", type: "application/pdf", data: Buffer.from("%PDF").toString("base64") };
+  const attach = (id) => page.evaluate(fillFormFields, [{ id, value: file.name, file }]);
+  expect(await attach(fields[2].id)).toEqual({ filled: [], failed: [fields[2].id] });
+  expect(await attach(fields[0].id)).toEqual({ filled: [fields[0].id], failed: [] });
+  expect(await attach(fields[0].id)).toEqual({ filled: [], failed: [fields[0].id] }); // never replaced
+  expect(await page.locator("#a").evaluate((box) => box.files[0].name)).toBe("cv.pdf");
+});

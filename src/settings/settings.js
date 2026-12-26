@@ -3,6 +3,7 @@
 
 import { createAgentServer } from "../ports/agent-server.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
+import { keepResume, readKeptResume, removeKeptResume } from "../tools/resume-file.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { dots, el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
@@ -339,18 +340,40 @@ function showPage() {
 }
 window.addEventListener("hashchange", showPage);
 
-$("resume-file").addEventListener("change", async (event) => {
+async function loadKeptResume() {
+  const file = await readKeptResume(storage);
+  $("resume-kept").hidden = !file;
+  $("resume-kept").querySelector("span").textContent = file
+    ? `${file.name} is kept, encrypted, to attach to application forms.`
+    : "";
+}
+
+$("resume-remove").addEventListener(
+  "click",
+  guard(async () => {
+    await removeKeptResume(storage);
+    await loadKeptResume();
+    say("file-status", "The file is removed. The resume text stays.");
+  }),
+);
+
+async function takeResume(event) {
   const file = event.target.files[0];
   if (!file) return;
   say("file-status", "Reading the file...");
   const result = await readResumeFile(file);
   if (!result.ok) return say("file-status", result.error);
   $("resume-text").value = result.text;
+  const kept = await keepResume(storage, file);
+  await loadKeptResume();
+  const tooBig = kept ? "" : " The file is over 3 MB, so only its text is kept.";
   say(
     "file-status",
-    `Read ${result.text.length} characters from ${file.name}. Check the text below, then press Save profile.`,
+    `Read ${result.text.length} characters from ${file.name}. Check the text below, then press Save profile.${tooBig}`,
   );
-});
+}
+
+$("resume-file").addEventListener("change", guard(takeResume));
 
 $("linkedin-open").addEventListener("click", () => {
   const url = parseLinkedInUrl($("linkedin-url").value);
@@ -458,6 +481,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 async function start() {
   if ((await refresh()) !== "unlocked") return;
   await guard(loadProfile)();
+  await guard(loadKeptResume)();
   await guard(loadNotes)();
   await guard(loadModel)();
   await guard(loadDetails)();
