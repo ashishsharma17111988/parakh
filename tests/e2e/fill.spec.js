@@ -5,9 +5,11 @@ import { readFileSync } from "node:fs";
 import { launchExtension } from "../helpers/launch-extension.js";
 
 const FORM_URL = "http://careers.test/apply";
+const pages = { "/thanks": "<h1>Thank you for applying!</h1>" };
 const signUp = `<form><label>Email address <input type="text" name="email"></label>
   <label>Password <input type="password"></label><label>Verify password <input type="password"></label>
   <label><input type="checkbox"> I agree</label><button>Create account</button></form>`;
+pages["/register"] = signUp;
 const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
 
 let extension;
@@ -41,7 +43,7 @@ test.beforeAll(async () => {
     await route.fulfill({ json: { plan, left, askable, asked: [], note: null } });
   });
   await context.route("http://careers.test/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: route.request().url().endsWith("/register") ? signUp : form }),
+    route.fulfill({ contentType: "text/html", body: pages[new URL(route.request().url()).pathname] ?? form }),
   );
 
   const settings = await context.newPage();
@@ -169,4 +171,70 @@ test("a create-account page gets only the saved email", async () => {
   expect(asked).toHaveLength(sentBefore); // no server, so no AI
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/signup-filled.png` });
   await site.close();
+});
+
+test("a confirmation page marks the job applied, and otherwise the popup asks", async () => {
+  const protectedStorage = await context.newPage();
+  await protectedStorage.goto(extension.popupUrl);
+  const jobs = [
+    { id: "j1", title: "Backend Engineer", company: "Acme", status: "applying", score: 80, savedAt: "2026-01-02" },
+    { id: "j2", title: "Data Engineer", company: "Globex", status: "applying", score: 60, savedAt: "2026-01-01" },
+  ];
+  await protectedStorage.evaluate(async (list) => {
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    await createProtectedStorage(chrome).storage.set("applications", list);
+  }, jobs);
+  await protectedStorage.close();
+  const statusOf = async () => {
+    const tracker = await context.newPage();
+    await tracker.goto(extension.trackerUrl);
+    const row = tracker.getByRole("listitem").filter({ hasText: "Backend Engineer" });
+    const status = await row.locator("p.tag").textContent();
+    await tracker.close();
+    return status;
+  };
+
+  const site = await context.newPage();
+  await site.goto(FORM_URL);
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 380, height: 600 });
+  await popup.goto(extension.popupUrl);
+  await site.bringToFront();
+  await popup.reload();
+  await expect(popup.getByRole("heading", { name: "Did you finish applying?" })).toBeVisible();
+  // Every applying job is listed, and each is answered on its own.
+  await expect(popup.getByText("Backend Engineer at Acme")).toBeVisible();
+  await expect(popup.getByText("Data Engineer at Globex")).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/finished.png` });
+  await popup.getByRole("button", { name: "Not yet: Data Engineer at Globex" }).evaluate((button) => button.click());
+  await expect(popup.getByText("Data Engineer at Globex")).toHaveCount(0);
+  await popup.getByRole("button", { name: "Fill this form" }).evaluate((button) => button.click());
+  const panel = site.locator("parakh-fill");
+  await expect(panel).toContainText("Parakh filled");
+
+  await site.goto("http://careers.test/thanks");
+  await expect(panel).toContainText("Marked as Applied");
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/applied.png` });
+  expect(await statusOf()).toBe("Applied");
+  await site.bringToFront();
+  await panel.getByRole("button", { name: "Undo" }).click();
+  await expect(panel).toHaveCount(0);
+  expect(await statusOf()).toBe("Applying");
+  await site.close();
+
+  // The tracker asks the same, and Not yet keeps the job as it is.
+  const tracker = await context.newPage();
+  await tracker.goto(extension.trackerUrl);
+  const row = tracker.getByRole("listitem").filter({ hasText: "Backend Engineer" });
+  const question = row.getByText("Did you finish applying?");
+  await expect(question).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/tracker-ask.png` });
+  await tracker.getByRole("button", { name: "Not yet: Backend Engineer" }).click();
+  await expect(question).toHaveCount(0);
+  await expect(row.locator("p.tag")).toHaveText("Applying");
+  await tracker.reload();
+  await tracker.getByRole("button", { name: "Yes, applied: Backend Engineer" }).click();
+  await expect(row.locator("p.tag")).toHaveText("Applied");
+  await expect(question).toHaveCount(0);
+  await tracker.close();
 });

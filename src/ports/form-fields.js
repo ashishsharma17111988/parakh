@@ -127,3 +127,14 @@ export function fillFormFields(plan) {
   }
   return { filled, failed };
 }
+
+// Does this page say an application was received? A page that still has a form
+// on it does not count, whatever it says.
+export function showsConfirmation() {
+  const boxes = [...document.querySelectorAll("input:not([type='hidden'], [type='submit']), textarea, select")];
+  const shown = boxes.filter((box) => box.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+  if (shown.length >= 3) return false;
+  const said =
+    /thank(s| you) for (applying|your application)|(your )?application (has been|was) (successfully )?(submitted|received|sent)|application (submitted|sent) successfully|we('ve| have) received your application/i;
+  return said.test(document.body.innerText.slice(0, 5000));
+}

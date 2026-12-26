@@ -96,6 +96,8 @@ Sign-up pages: a create-account page offers to fill the saved email, never the p
 
 Preferred locations: picked from a built-in list of cities with their state and country, so other spellings such as Gurgaon match and nothing typed leaves the computer.
 
+Applied check: a page that says the application was received marks the job applied, with Undo. When Parakh cannot tell, the popup and the tracker ask whether you finished.
+
 ## Python server
 
 Status: done (ADR 0010). The loop, tools and model call moved to `server/` and the extension talks to it on this computer.

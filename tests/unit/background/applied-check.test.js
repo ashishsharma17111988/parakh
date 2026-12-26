@@ -1,0 +1,101 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createAppliedCheck } from "../../../src/background/applied-check.js";
+import { handleMessage } from "../../../src/background/messages.js";
+import { APPLICATIONS_KEY, listApplications } from "../../../src/tools/applications.js";
+import { memoryStorage } from "../../helpers/memory-storage.js";
+
+const job = (id, more = {}) => ({ id, title: `Job ${id}`, company: "Acme", score: 1, savedAt: "2026-01-01", ...more });
+const page = { showsConfirmation: () => {}, showPanel: () => {} };
+
+function setup({ confirmed = true, blocked = false } = {}) {
+  const panels = [];
+  const storage = memoryStorage({
+    [APPLICATIONS_KEY]: [job("a", { status: "applying" }), job("b", { status: "applying" })],
+  });
+  const chromeApi = {
+    tabs: { query: async () => [{ id: 7 }] },
+    scripting: {
+      executeScript: async ({ func, args }) => {
+        if (blocked) throw new Error("Cannot access contents of the page.");
+        if (func === page.showPanel) panels.push(args[0]);
+        return [{ result: confirmed }];
+      },
+    },
+  };
+  const check = createAppliedCheck({
+    chromeApi,
+    page,
+    storage,
+    session: memoryStorage(),
+    clock: { now: () => new Date("2026-02-01") },
+  });
+  const status = async (id) => (await listApplications(storage)).find((one) => one.id === id).status;
+  return { check, panels, status };
+}
+
+const loaded = { status: "complete" };
+
+test("a confirmation page in the tab Apply was pressed on marks that job, and Undo takes it back", async () => {
+  const { check, panels, status } = setup();
+  await check.started("b");
+  assert.equal(await check.onUpdated(7, { status: "loading" }), false);
+  assert.equal(await check.onUpdated(8, loaded), false);
+  assert.equal(await check.onUpdated(7, loaded), true);
+  assert.equal(await status("b"), "applied");
+  assert.equal(await status("a"), "applying");
+  assert.match(panels[0].note, /Job b at Acme was received/);
+  assert.equal((await check.undo(8)).ok, false);
+  assert.equal((await check.undo(7)).ok, true);
+  assert.equal(await status("b"), "applying");
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    ["a"],
+  ); // the undone one is not asked again
+});
+
+test("without a confirmation, or without access, nothing changes and the popup asks", async () => {
+  for (const options of [{ confirmed: false }, { blocked: true }]) {
+    const { check, status } = setup(options);
+    await check.follow(7); // a form filled here belongs to the latest job
+    assert.equal(await check.onUpdated(7, loaded), false);
+    assert.equal(await status("a"), "applying");
+  }
+  const { check, status } = setup();
+  await check.started("b");
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    ["b", "a"],
+  );
+  await check.answer("b", false);
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    ["a"],
+  );
+  await check.answer("a", true);
+  assert.equal(await status("a"), "applied");
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    [],
+  );
+  await check.started("b"); // Apply again, asked again
+  assert.deepEqual(
+    (await check.pending()).data.jobs.map((one) => one.id),
+    ["b"],
+  );
+});
+
+test("only well formed messages reach the check", async () => {
+  const asked = [];
+  const appliedCheck = {
+    pending: async () => (asked.push("pending"), { ok: true }),
+    answer: async (id, yes) => (asked.push(`${id} ${yes}`), { ok: true }),
+    undo: async (tab) => (asked.push(`undo ${tab}`), { ok: true }),
+  };
+  const send = (message, sender = { id: "me" }) => handleMessage(message, sender, "me", { appliedCheck });
+  await send({ action: "form", step: "applied_pending" });
+  await send({ action: "form", step: "applied_answer", jobId: "a", applied: true });
+  assert.equal((await send({ action: "form", step: "applied_answer", jobId: "a", applied: "yes" })).ok, false);
+  await send({ action: "form", step: "applied_undo" }, { id: "me", url: "http://x.test/", tab: { id: 3 } });
+  assert.deepEqual(asked, ["pending", "a true", "undo 3"]);
+});

@@ -29,7 +29,7 @@ const answerable = ({ type, label }) => type !== "checkbox" && type !== "file" &
 const stillThere = (fields, asked) => fields.find(({ id, label }) => id === asked.id && label === asked.label);
 
 // page holds the functions that run inside the web page.
-export function createFillForm({ chromeApi, page, storage, session, server, keepAlive }) {
+export function createFillForm({ chromeApi, page, storage, session, server, keepAlive, onStart = async () => {} }) {
   const busy = new Set();
 
   async function inject(tabId, func, args = []) {
@@ -178,6 +178,7 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
           throw new Error(NO_ACCESS);
         });
         await remember(target);
+        await onStart(target);
         done = fill(target, profile).finally(() => busy.delete(target));
         return { ok: true, done };
       } catch (error) {

@@ -269,6 +269,31 @@ async function offerFill() {
   if (found) $("start").classList.add("secondary");
 }
 
+// Jobs left at applying are asked about, since Parakh cannot always tell.
+function finishedRow({ id, title, company }) {
+  const name = company ? `${title} at ${company}` : title;
+  const row = el("li");
+  const press = (text, applied, props) => {
+    const button = el("button", text, { type: "button", "aria-label": `${text}: ${name}`, ...props });
+    button.addEventListener("click", async () => {
+      await send({ action: "form", step: "applied_answer", jobId: id, applied });
+      row.remove();
+      $("finished").hidden = !$("finished-list").children.length;
+    });
+    return button;
+  };
+  const buttons = el("div", "", { class: "pair" });
+  buttons.append(press("Yes, applied", true, { class: "primary" }), press("Not yet", false));
+  row.append(el("p", name), buttons);
+  return row;
+}
+
+async function askIfApplied() {
+  const jobs = (await send({ action: "form", step: "applied_pending" })).data?.jobs ?? [];
+  $("finished").hidden = jobs.length === 0;
+  $("finished-list").replaceChildren(...jobs.map(finishedRow));
+}
+
 $("linkedin-save").addEventListener("click", async () => {
   say("Reading the page...");
   const reply = await send({ action: "capture_linkedin" });
@@ -285,6 +310,7 @@ chrome.storage.session.onChanged.addListener((changes) => {
 async function start() {
   if (!(await showGate())) return;
   tabUrl = await openTabUrl();
+  askIfApplied();
   onProfile = parseLinkedInUrl(tabUrl) !== null;
   $("linkedin").hidden = !onProfile;
   $("start-form").hidden = onProfile;

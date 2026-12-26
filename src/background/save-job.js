@@ -34,7 +34,7 @@ export async function trackRun({ storage, clock }, run) {
   );
 }
 
-export function createSaveJob({ currentRun, storage, clock }) {
+export function createSaveJob({ currentRun, storage, clock, onApplying = async () => {} }) {
   return async function saveJob(choice) {
     const data = await trackRun({ storage, clock }, await currentRun());
     if (!data) return { ok: false, error: "There is no rated job here. Review a job first." };
@@ -42,6 +42,7 @@ export function createSaveJob({ currentRun, storage, clock }) {
     if (data.saved.status !== "applied") {
       await setStatus(storage, data.saved.id, choice);
       data.saved.status = choice;
+      if (choice === "applying") await onApplying(data.saved.id);
     }
     return { ok: true, data };
   };
