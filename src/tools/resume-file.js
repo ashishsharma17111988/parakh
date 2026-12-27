@@ -2,6 +2,8 @@
 // stored encrypted, never sent to the server, and leaves only for a form the
 // person pressed Fill on.
 
+import { toBase64 } from "./base64.js";
+
 export const RESUME_FILE_KEY = "resumeFile";
 // Stored as text and then encrypted, so it grows to about twice this.
 export const MAX_KEPT_BYTES = 3 * 1024 * 1024;
@@ -12,12 +14,6 @@ const TYPES = {
   txt: "text/plain",
   md: "text/markdown",
 };
-
-function toBase64(bytes) {
-  let text = "";
-  for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
-  return btoa(text);
-}
 
 export const readKeptResume = async (storage) => (await storage.get(RESUME_FILE_KEY)) ?? null;
 export const removeKeptResume = (storage) => storage.remove(RESUME_FILE_KEY);
