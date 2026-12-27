@@ -588,15 +588,11 @@ export function showFillPanel(given) {
     if (state.mode === "applied" || state.mode === "closed") box.append(press("Undo", "applied_undo", "outline"));
     if (state.mode === "error") box.append(press("Fill this page", "fill", "primary"));
   }
-  // Where the floating icon is on the page, the small button leaves it be, so
-  // pressing it still opens Parakh. A box covers it with one that folds the box.
-  const owns = state.mode !== "button" || !document.querySelector("parakh-float");
-  const tail = make("div", "", "tail");
-  const parts = [style, box, tail];
-  // It grows out of the icon when it appears, not each time it is redrawn.
-  const before = host.shadowRoot.querySelector(".box");
-  if (!before || before.hidden) box.classList.add("grow");
-  if (owns) {
+  // The icon the box comes out of, which folds it away and back. Where the
+  // floating icon is on the page, the small button leaves it be, so pressing it
+  // still opens Parakh. A box covers it with this one.
+  function anchorParts(tail) {
+    if (state.mode === "button" && document.querySelector("parakh-float")) return [];
     const anchor = button("", "anchor", () => {
       box.hidden = tail.hidden = !box.hidden;
       box.classList.add("grow");
@@ -606,8 +602,14 @@ export function showFillPanel(given) {
     anchor.append(logo());
     anchor.setAttribute("aria-label", "Show or hide the Parakh box");
     anchor.setAttribute("aria-expanded", "true");
-    parts.push(anchor);
+    return [anchor];
   }
+
+  const tail = make("div", "", "tail");
+  const parts = [style, box, tail, ...anchorParts(tail)];
+  // It grows out of the icon when it appears, not each time it is redrawn.
+  const before = host.shadowRoot.querySelector(".box");
+  if (!before || before.hidden) box.classList.add("grow");
   host.shadowRoot.replaceChildren(...parts);
   layout(host);
 }

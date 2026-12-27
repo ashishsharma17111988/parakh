@@ -496,7 +496,7 @@ test("the box comes out of the Parakh icon, folds into it and moves with it", as
   const panel = site.locator("parakh-fill");
   const box = panel.locator(".box");
   const icon = panel.getByRole("button", { name: "Show or hide the Parakh box" });
-  await expect(box).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Save", exact: true })).toBeVisible(); // drawn for good
   const attached = async () => {
     const [b, i] = [await box.boundingBox(), await icon.boundingBox()];
     const gap = Math.max(i.y - (b.y + b.height), b.y - (i.y + i.height));
