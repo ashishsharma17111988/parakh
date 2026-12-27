@@ -15,11 +15,13 @@
   const SPOT = "floatingSpot"; // local: where the person dragged the icon to
   const CORNER = { right: 16, bottom: 24 };
   const SIZE = 48;
+  const BADGE = 14; // the close button on the icon's corner
   const STEP = 16; // one press of an arrow key
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   let spot = CORNER;
   let dragged = false; // the click that ends a drag does not open Parakh
   let host = null;
+  let closer = null;
   let frame = null;
   let root = null;
 
@@ -29,6 +31,8 @@
     button:focus-visible{outline:3px solid #0f766e}
     .open{width:48px;height:48px;touch-action:none}
     .open img{width:34px;height:34px}
+    .x{width:14px;height:14px;background:#fff;color:#0f766e;visibility:hidden;box-shadow:0 1px 4px rgb(0 0 0/28%)}
+    .open:hover~.x,.open:focus-visible~.x,.x:hover,.x:focus-visible{visibility:visible}
     iframe{position:fixed;top:10px;right:10px;width:380px;height:calc(100vh - 20px);border:0;border-radius:14px;background:#fff;box-shadow:0 10px 30px rgb(0 0 0/30%);color-scheme:normal}`;
 
   // The Fill box would sit on top of the panel, so it waits while the panel is
@@ -49,6 +53,8 @@
     const { right, bottom } = inside(spot);
     icon.style.right = `${right}px`;
     icon.style.bottom = `${bottom}px`;
+    closer.style.right = `${right - 2}px`;
+    closer.style.bottom = `${bottom + SIZE - BADGE + 2}px`;
     const lift = right < 80 && bottom < 84 ? ";bottom:84px!important" : "";
     liftFill.textContent = `parakh-fill{z-index:2147483646!important${lift}}`;
   }
@@ -130,6 +136,20 @@
     return true;
   };
 
+  function cross() {
+    const ns = "http://www.w3.org/2000/svg";
+    const drawing = document.createElementNS(ns, "svg");
+    for (const [name, value] of Object.entries({ width: 7, height: 7, viewBox: "0 0 8 8", "aria-hidden": "true" }))
+      drawing.setAttribute(name, value);
+    const lines = document.createElementNS(ns, "path");
+    lines.setAttribute("d", "M1 1l6 6M7 1L1 7");
+    lines.setAttribute("stroke", "currentColor");
+    lines.setAttribute("stroke-width", "1.8");
+    lines.setAttribute("stroke-linecap", "round");
+    drawing.append(lines);
+    return drawing;
+  }
+
   function showIcon() {
     if (gone()) return;
     const open = button("open", "Open Parakh", () => {
@@ -142,9 +162,11 @@
     logo.draggable = false;
     open.append(logo);
     draggable(open);
+    closer = button("x", "Close Parakh on this page", () => show(false));
+    closer.append(cross());
     place(open);
     hideFill.remove();
-    root.append(open);
+    root.append(open, closer);
   }
 
   function minimize() {
@@ -162,6 +184,7 @@
     if (gone()) return;
     document.documentElement.append(hideFill);
     root.querySelector(".open")?.remove();
+    closer?.remove();
     if (frame && address === location.href) {
       dock(frame);
       frame.hidden = false;
