@@ -1,5 +1,3 @@
-// Draws the "Your details" form. The rules live in tools/details.js.
-
 import { FIELDS, QUESTIONS, sourceOf } from "../tools/details.js";
 import { el, withChildren } from "../ui/dom.js";
 

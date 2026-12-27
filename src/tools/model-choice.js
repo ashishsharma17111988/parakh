@@ -115,7 +115,6 @@ export const readModelChoice = async (storage) => (await storage.get(MODEL_KEY))
 export const saveModelChoice = (storage, choice) =>
   choice ? storage.set(MODEL_KEY, choice) : storage.remove(MODEL_KEY);
 
-// The extra field a request to the server carries, if any.
 export async function modelField(storage) {
   const model = await readModelChoice(storage);
   return model ? { model } : {};

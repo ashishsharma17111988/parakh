@@ -1,20 +1,18 @@
 // The skills on a card: tags with + to add and × to remove, and the i button
 // that explains them.
 
-import { closeOnEscape, el, withChildren } from "../ui/dom.js";
+import { button, closeOnEscape, el, withChildren } from "../ui/dom.js";
 
 function action(mark, name, run) {
-  const button = el("button", mark, { class: "plus", type: "button", "aria-label": name });
-  button.addEventListener("click", run);
-  return button;
+  return button(mark, run, { class: "plus", "aria-label": name });
 }
 
 // `missing` is what the review found. `inferred` marks, in yellow, a skill the
 // AI thinks the profile already shows.
 export function skillTag({ skill, label = skill, missing = false, inferred = false }, actions) {
   const added = actions.has(skill);
-  const tag = (text, tone, button) =>
-    withChildren(el("li", text, { class: `tag ${tone}` }), ...(button ? [button] : []));
+  const tag = (text, tone, control) =>
+    withChildren(el("li", text, { class: `tag ${tone}` }), ...(control ? [control] : []));
   if (added || (!missing && !actions.removed(skill))) {
     const remove = actions.removable(skill)
       ? action("\u00d7", `Remove ${skill} from my skills`, () => actions.remove(skill))
@@ -28,10 +26,8 @@ export function skillTag({ skill, label = skill, missing = false, inferred = fal
 // Asked once, the first time + is pressed. A pop-up, because the tags can be
 // long enough to push anything below them out of sight.
 function confirmDialog(skill, actions) {
-  const add = el("button", "Add", { class: "primary", type: "button" });
-  add.addEventListener("click", actions.confirm);
-  const cancel = el("button", "Cancel", { type: "button" });
-  cancel.addEventListener("click", actions.cancel);
+  const add = button("Add", actions.confirm, { class: "primary" });
+  const cancel = button("Cancel", actions.cancel);
   const dialog = withChildren(
     el("dialog", "", { class: "confirm", "aria-labelledby": "confirm-h" }),
     el("p", `Add ${skill} to your skills?`, { class: "job", id: "confirm-h" }),
@@ -39,7 +35,7 @@ function confirmDialog(skill, actions) {
     withChildren(el("div", "", { class: "why-buttons" }), add, cancel),
     el("p", "You will see this once. Next time + adds it straight away.", { class: "note" }),
   );
-  dialog.addEventListener("cancel", actions.cancel); // Esc
+  dialog.addEventListener("cancel", actions.cancel);
   // It can only open once the card has been put on the page.
   Promise.resolve().then(() => dialog.isConnected && dialog.showModal());
   return dialog;
@@ -64,7 +60,6 @@ function skillTip(inferred, actions) {
   );
 }
 
-// A heading with its i button, then the tags.
 export function skillSection(title, tags, inferred, actions) {
   const info = el("button", "i", {
     class: "info",

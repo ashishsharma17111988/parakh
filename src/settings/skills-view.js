@@ -4,7 +4,7 @@
 
 import { modelField } from "../tools/model-choice.js";
 import { addSkills, experienceText, readProfile, removeSkill } from "../tools/profile.js";
-import { closeOnEscape, dots, el, withChildren } from "../ui/dom.js";
+import { button, closeOnEscape, dots, el, withChildren } from "../ui/dom.js";
 import { skillNames } from "../tools/skill-names.js";
 
 export function createSkillsView({ storage, server, guard }) {
@@ -13,10 +13,10 @@ export function createSkillsView({ storage, server, guard }) {
 
   function render(skills) {
     const chips = skills.map((skill) => {
-      const remove = el("button", "\u00d7", { type: "button", "aria-label": `Remove ${skill}` });
-      remove.addEventListener(
-        "click",
+      const remove = button(
+        "\u00d7",
         guard(() => removeSkill(storage, skill)),
+        { "aria-label": `Remove ${skill}` },
       );
       return withChildren(el("li", skill, { class: "chip" }), remove);
     });
@@ -33,9 +33,9 @@ export function createSkillsView({ storage, server, guard }) {
   async function find() {
     const profile = await readProfile(storage);
     if (!experienceText(profile)) return say("Save your resume or LinkedIn profile first.");
-    const button = $("skills-find");
-    button.disabled = true;
-    button.replaceChildren("Finding", dots());
+    const findAgain = $("skills-find");
+    findAgain.disabled = true;
+    findAgain.replaceChildren("Finding", dots());
     $("skills-status").replaceChildren("Finding skills with AI. A local model can take a minute", dots());
     try {
       const { skills = [] } = await server.findSkills({ profile, ...(await modelField(storage)) });
@@ -46,8 +46,8 @@ export function createSkillsView({ storage, server, guard }) {
     } catch (error) {
       say(error.message);
     } finally {
-      button.disabled = false;
-      button.textContent = "Find again";
+      findAgain.disabled = false;
+      findAgain.textContent = "Find again";
     }
   }
 

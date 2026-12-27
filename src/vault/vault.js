@@ -2,6 +2,7 @@
 // key lives in session storage while unlocked (memory only, gone when the
 // browser closes) and the vault locks itself after a period of no use.
 
+import { fail } from "../tools/result.js";
 import { createVault, decryptItem, encryptItem, rewrapVault, unlockVault } from "./crypto.js";
 
 export const VAULT_KEY = "vault";
@@ -19,7 +20,6 @@ export class VaultLockedError extends Error {
   }
 }
 
-const fail = (error) => ({ ok: false, error });
 const TOO_SHORT = `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few random words joined together works well.`;
 
 // The hint is stored in plain text so it can show while locked. It is optional.

@@ -2,7 +2,7 @@
 // cities as you type. Nothing is saved until the form is.
 
 import { canonicalPlace, placeDetail, placeLabel, suggestCities } from "../tools/cities.js";
-import { el, withChildren } from "../ui/dom.js";
+import { button, el, withChildren } from "../ui/dom.js";
 import { splitList } from "./profile-form.js";
 
 export function createLocationsView() {
@@ -17,12 +17,12 @@ export function createLocationsView() {
     $("location-chips").replaceChildren(
       ...places.map((place) => {
         const label = placeLabel(place);
-        const remove = el("button", "\u00d7", { type: "button", "aria-label": `Remove ${label}` });
-        remove.addEventListener("click", () => {
+        const drop = () => {
           places = places.filter((other) => other !== place);
           render();
           input.focus();
-        });
+        };
+        const remove = button("\u00d7", drop, { "aria-label": `Remove ${label}` });
         return withChildren(el("li", label, { class: "chip" }), remove);
       }),
     );

@@ -18,6 +18,8 @@ export function cleanUrl(raw) {
   }
 }
 
+export const jobName = ({ title, company }) => (company ? `${title} at ${company}` : title);
+
 const asList = (value) => (Array.isArray(value) ? value : []);
 export const sortByScore = (list) =>
   [...list].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.savedAt.localeCompare(a.savedAt));
@@ -66,7 +68,6 @@ export async function saveApplication(storage, { id, savedAt, url, ...fields }, 
   return { saved, replaced };
 }
 
-// New numbers for a job already listed. Its status and date stay as they were.
 export async function updateApplication(storage, { id, url }, fields) {
   await storage.update(APPLICATIONS_KEY, (current) =>
     asList(current).map((entry) => ((url ? entry.url === url : entry.id === id) ? { ...entry, ...fields } : entry)),

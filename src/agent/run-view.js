@@ -6,7 +6,7 @@
 import { cleanLink, createHider } from "../tools/privacy.js";
 
 export const RUN_KEY = "run";
-export const TRACE_KEY = "trace"; // the finished reviews the trace page lists
+export const TRACE_KEY = "trace";
 const MAX_TRACED = 10;
 // Room for the longest job text and a rating of the most skills. Only something odd is cut.
 const MAX_DETAIL = 24_000;
@@ -35,7 +35,6 @@ function hideField(key, value, hide) {
 const detailOf = (value, hide) =>
   clip(JSON.stringify(value, (key, item) => hideField(key, item, hide), 2) ?? "", MAX_DETAIL);
 
-// What a tool was asked, with the model's reason for asking taken out to be shown first.
 function readableCall(raw, hide) {
   let given = raw ?? {};
   try {

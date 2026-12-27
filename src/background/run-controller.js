@@ -2,11 +2,11 @@
 // the record in session storage lets a reopened popup show the steps so far.
 // The popup draws from that record, so this file never talks to the popup.
 
+import { fail } from "../tools/result.js";
 import { RUN_KEY, TRACE_KEY, applyEvent, finishRun, newRun, traceCopy, withRun } from "../agent/run-view.js";
 import { createHider } from "../tools/privacy.js";
 
 const INTERRUPTED = "The browser stopped the review before it finished. Start it again.";
-const fail = (error) => ({ ok: false, error });
 
 // runReview({ page, onStep, signal }) runs the agent and resolves to its result.
 // onFinished(run) gets the final record of a review that was not cancelled.
@@ -96,7 +96,6 @@ export function createRunController({
       return { ok: true };
     },
 
-    // Shows an earlier rating again. A review that is under way is left alone.
     async restore(run) {
       if (live) return false;
       await store.set(RUN_KEY, run);

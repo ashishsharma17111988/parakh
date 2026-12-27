@@ -2,10 +2,11 @@
 // text lives in word/document.xml. Zip entries are read from the central
 // directory and inflated with the browser's DecompressionStream.
 
+import { fail } from "../tools/result.js";
+
 const MAX_XML_BYTES = 20 * 1024 * 1024; // guards against zip bombs
 const ENTRY = "word/document.xml";
 
-const fail = (error) => ({ ok: false, error });
 const NOT_DOCX = "This does not look like a Word .docx file. Save it as .docx or PDF, or paste the text.";
 
 function findEndRecord(view) {

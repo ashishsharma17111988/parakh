@@ -2,27 +2,15 @@
 // chrome.runtime.onMessage; keeping the rules here makes them unit testable.
 // Every message is checked for sender and action before anything runs.
 
-export const ACTIONS = Object.freeze({
-  CAPTURE_LINKEDIN: "capture_linkedin",
-  START_RUN: "start_run",
-  CANCEL_RUN: "cancel_run",
-  GET_RUN: "get_run",
-  SAVE_JOB: "save_job",
-  SKIP_JOB: "skip_job",
-  APPLY_JOB: "apply_job",
-  SUGGEST_LINE: "suggest_line",
-  QUICK_CHECK: "quick_check",
-  OPEN_SAVED: "open_saved",
-  SET_SKILL: "set_skill",
-  FORM: "form",
-  OPEN_TAB: "tab",
-});
+import { ACTIONS, STEPS } from "../tools/actions.js";
+import { fail } from "../tools/result.js";
+
+export { ACTIONS };
 
 // The rating card's three buttons, and the status each one gives the job.
 const TRACKED_AS = { [ACTIONS.SAVE_JOB]: "saved", [ACTIONS.SKIP_JOB]: "skipped", [ACTIONS.APPLY_JOB]: "applying" };
 
 const allowedList = Object.values(ACTIONS).join(", ");
-const fail = (error) => ({ ok: false, error });
 
 // [{ id, label, value }] from the panel on the page, so checked before use.
 const isAnswers = (list, keys) =>
@@ -33,12 +21,13 @@ const isAnswers = (list, keys) =>
 
 // The applied check's steps travel with the form's, since both start at the page.
 const appliedSteps = {
-  applied_pending: (check) => check.pending(),
-  applied_here: (check) => check.here(),
+  [STEPS.APPLIED_PENDING]: (check) => check.pending(),
+  [STEPS.APPLIED_HERE]: (check) => check.here(),
   applied_undo: (check, _message, tabId) => check.undo(tabId),
-  unskip: (check, { jobId }) => (typeof jobId === "string" ? check.unskip(jobId) : fail("Unskip needs a job.")),
-  closed_undo: (check, { jobId }) => (typeof jobId === "string" ? check.reopen(jobId) : fail("Undo needs a job.")),
-  applied_answer: (check, { jobId, applied }) =>
+  [STEPS.UNSKIP]: (check, { jobId }) => (typeof jobId === "string" ? check.unskip(jobId) : fail("Unskip needs a job.")),
+  [STEPS.CLOSED_UNDO]: (check, { jobId }) =>
+    typeof jobId === "string" ? check.reopen(jobId) : fail("Undo needs a job."),
+  [STEPS.APPLIED_ANSWER]: (check, { jobId, applied }) =>
     typeof jobId === "string" && typeof applied === "boolean"
       ? check.answer(jobId, applied)
       : fail("An answer needs a job and yes or no."),
@@ -46,14 +35,14 @@ const appliedSteps = {
 
 async function formStep({ fillForm, appliedCheck, saveJob }, message, tabId) {
   const { step, answers } = message;
-  if (step === "applied_rated") return saveJob("applied", message.quickId); // "I already applied", on the rating
-  if (step === "closed_rated") return saveJob("closed", message.quickId); // "Job closed", on the rating
+  if (step === STEPS.APPLIED_RATED) return saveJob("applied", message.quickId); // "I already applied", on the rating
+  if (step === STEPS.CLOSED_RATED) return saveJob("closed", message.quickId); // "Job closed", on the rating
   if (Object.hasOwn(appliedSteps, step)) return appliedSteps[step](appliedCheck, message, tabId);
-  if (step === "detect") return fillForm.detect();
+  if (step === STEPS.DETECT) return fillForm.detect();
   if (step === "dismiss") return fillForm.dismiss(tabId);
   if (step === "draft" && isAnswers(answers, ["id", "label"])) return fillForm.draft(tabId, answers);
   if (step === "save" && isAnswers(answers, ["id", "label", "value"])) return fillForm.save(tabId, answers);
-  if (step !== "fill") return fail("A form message needs a step: detect, fill, draft, save or dismiss.");
+  if (step !== STEPS.FILL) return fail("A form message needs a step: detect, fill, draft, save or dismiss.");
   const { ok, error } = await fillForm.start(tabId);
   return ok ? { ok } : { ok, error };
 }

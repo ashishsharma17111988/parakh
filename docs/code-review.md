@@ -10,6 +10,15 @@ Every change is read against this list before its pull request is opened, and th
 - **SOLID.** Dependencies are passed in, a module is extended without rewriting its callers, and callers depend only on what they use.
 - **Pure core, thin shell.** Logic that can be pure is, with a unit test. Browser and server glue stays thin.
 
+- **Reuse.** A piece of screen or behaviour used more than once is one component or function.
+- **Errors.** Handling that repeats lives in one place, so the same catch is not written twice.
+- **Strings.** Text or a name used in more than one place is defined once. A label used once stays beside what it labels. A function injected into a page keeps its own.
+
+## Comments
+
+- A comment says why, never what. The code says what.
+- Write one only where the reason is not clear from the code, such as a browser quirk, a security choice or an odd rule. Delete the rest.
+
 ## Each language
 
 - **JavaScript.** Plain ES modules, `const` over `let`, no new runtime dependency without an ADR. Every promise is awaited or deliberately handled. A function injected into a page uses nothing from outside itself.

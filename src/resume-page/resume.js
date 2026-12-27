@@ -1,6 +1,7 @@
 // The resume page: one rated job, its missing skills, and the lines drafted for
 // them. Drafts live only while the page is open. Jobs come from the tracker.
 
+import { ACTIONS } from "../tools/actions.js";
 import { listApplications } from "../tools/applications.js";
 import { listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
 import { describeJob } from "../tracker/job-row.js";
@@ -49,7 +50,7 @@ async function show(job) {
     ),
   );
   const actions = {
-    draft: (skill, done) => send({ action: "suggest_line", jobId: job.id, skill, done }),
+    draft: (skill, done) => send({ action: ACTIONS.SUGGEST_LINE, jobId: job.id, skill, done }),
     forget: (skill) => removeSkillNote(storage, skill),
     onDrafted: (skill, data) => {
       if (data) drafts.set(skill, data);

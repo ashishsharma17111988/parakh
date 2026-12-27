@@ -2,7 +2,8 @@
 // own. This sets up what differs: the panel gets minimize, open in a tab and
 // close, and the page that holds it does the first and last.
 
-import { el, withChildren } from "../ui/dom.js";
+import { ACTIONS } from "../tools/actions.js";
+import { button, el, withChildren } from "../ui/dom.js";
 
 export function viewOf(win) {
   if (win.top !== win) return "framed";
@@ -17,15 +18,11 @@ export function createWindowBar({ win, chromeApi }) {
   // The browser blocks a new tab opened from inside a page's frame, so the
   // background opens it.
   async function openInTab() {
-    await chromeApi.runtime.sendMessage({ action: "tab" });
+    await chromeApi.runtime.sendMessage({ action: ACTIONS.OPEN_TAB });
     tell("parakh-minimize");
   }
 
-  const button = (text, label, onClick) => {
-    const node = el("button", text, { type: "button", "aria-label": label, title: label });
-    node.addEventListener("click", onClick);
-    return node;
-  };
+  const control = (text, label, onClick) => button(text, onClick, { "aria-label": label, title: label });
 
   return {
     view,
@@ -35,9 +32,9 @@ export function createWindowBar({ win, chromeApi }) {
       header.append(
         withChildren(
           el("div", "", { class: "window-bar" }),
-          button("\u2013", "Minimize", () => tell("parakh-minimize")),
-          button("\u2922", "Open in a new tab", openInTab),
-          button("\u00d7", "Close", () => tell("parakh-close-panel")),
+          control("\u2013", "Minimize", () => tell("parakh-minimize")),
+          control("\u2922", "Open in a new tab", openInTab),
+          control("\u00d7", "Close", () => tell("parakh-close-panel")),
         ),
       );
     },

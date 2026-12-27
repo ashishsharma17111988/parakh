@@ -1,11 +1,12 @@
 // The job text a check works on: the open tab, or what the user pasted when the
 // tab cannot be read. offerPaste tells the popup to show the box for that.
 
+import { fail } from "../tools/result.js";
+
 // The server refuses shorter pages for the same reason.
 export const MIN_PAGE_CHARS = 80;
 export const MAX_PASTED_CHARS = 50_000;
 
-const fail = (error) => ({ ok: false, error });
 const unreadable = (error) => ({ ok: false, error, offerPaste: true });
 
 function pastedPage(text) {

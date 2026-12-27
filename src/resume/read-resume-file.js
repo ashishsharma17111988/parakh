@@ -1,10 +1,11 @@
 // Turns a file the user picked into plain resume text. The three readers are
 // loaded only when needed. Everything stays on this machine.
 
+import { fail } from "../tools/result.js";
+
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const ACCEPT = ".pdf,.docx,.txt,.md";
 
-const fail = (error) => ({ ok: false, error });
 const extensionOf = (name) => (/\.([a-z0-9]+)$/i.exec(name)?.[1] ?? "").toLowerCase();
 
 export async function readResumeFile(file, readers = {}) {

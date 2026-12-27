@@ -2,7 +2,7 @@
 // a new tab. Off unless they granted access to all websites in settings, and
 // even then it only acts on a tab opened from a reviewed job (ADR 0017).
 
-import { cleanUrl, listApplications, setStatus } from "../tools/applications.js";
+import { cleanUrl, jobName, listApplications, setStatus } from "../tools/applications.js";
 
 export const FOLLOW_ORIGINS = ["http://*/*", "https://*/*"];
 export const FOLLOWED_KEY = "followed"; // session: { tabId: { jobId, from, shown, blankAt } }
@@ -33,7 +33,6 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
   let last = Promise.resolve();
   const inTurn = (work) => (last = last.then(work).catch(() => false)); // locked, or a page Chrome keeps closed
 
-  // The reviewed job the opener tab was showing.
   async function jobOn({ url, title }) {
     const jobs = await listApplications(storage);
     return (
@@ -79,15 +78,14 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
     const at = job.company ? `${job.company} · ` : "";
     let state = { mode: "follow", title: `Applying: ${job.title}`, note: `${at}opened from ${entry.from}` };
     if (job.status === "applied") {
-      const named = job.company ? `${job.title} at ${job.company}` : job.title;
-      state = { mode: "follow", title: "You already applied to this job", note: named, done: true };
+      state = { mode: "follow", title: "You already applied to this job", note: jobName(job), done: true };
     } else if (await appliedCheck.closed(tabId, job.id)) {
       await write({ ...followed, [tabId]: { ...entry, shown: true } });
       return true;
     } else {
       await setStatus(storage, job.id, "applying");
       await appliedCheck.watch(tabId, job.id);
-      await fillForm.watch(tabId); // later pages of this website get the Fill button
+      await fillForm.watch(tabId);
     }
     const [injection] = await chromeApi.scripting.executeScript({
       target: { tabId },
@@ -102,7 +100,6 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
 
   return {
     onCreated: (tab) => inTurn(() => note(tab)),
-    // True when this page got the notice.
     onUpdated: (tabId, change) => inTurn(async () => change.status === "complete" && arrive(tabId)),
   };
 }

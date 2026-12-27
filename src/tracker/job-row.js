@@ -1,8 +1,6 @@
-// One card in the tracker. All text goes in as text nodes.
-
 import { cleanUrl } from "../tools/applications.js";
 import { shortDate } from "../ui/dates.js";
-import { el, withChildren } from "../ui/dom.js";
+import { button, el, withChildren } from "../ui/dom.js";
 import { scoreRing } from "../ui/score-ring.js";
 import { matchBand } from "./summary.js";
 
@@ -38,11 +36,7 @@ function improveLink({ id, title, missingSkills = [] }) {
 
 // Asked of a job still at applying, since Parakh cannot always tell.
 function finishedQuestion({ id, title }, { onStatus, onNotYet }) {
-  const press = (text, work) => {
-    const button = el("button", text, { type: "button", "aria-label": `${text}: ${title}` });
-    button.addEventListener("click", () => work(id));
-    return button;
-  };
+  const press = (text, work) => button(text, () => work(id), { "aria-label": `${text}: ${title}` });
   return withChildren(
     el("div", "", { class: "finished" }),
     el("span", "Did you finish applying?"),
@@ -56,24 +50,21 @@ export function jobRow(job, actions) {
   const url = cleanUrl(job.url);
   const title = url ? el("a", job.title, { href: url, target: "_blank", rel: "noreferrer" }) : el("span", job.title);
 
-  const remove = el("button", "×", {
-    type: "button",
+  const remove = button("×", () => onRemove(job), {
     class: "remove",
     "aria-label": `Remove ${job.title}`,
     title: "Remove",
   });
-  remove.addEventListener("click", () => onRemove(job));
 
   const offered = ["applied", "closed"].includes(job.status)
     ? []
     : Object.keys(MOVES).filter((status) => status !== job.status && (status !== "applying" || url));
   const moves = offered.map((status) => {
-    const button = el("button", MOVES[status], { type: "button", "aria-label": `${MOVES[status]}: ${job.title}` });
-    button.addEventListener("click", () => {
+    const move = () => {
       if (status === "applying") window.open(url, "_blank", "noopener,noreferrer");
       onStatus(job.id, status);
-    });
-    return button;
+    };
+    return button(MOVES[status], move, { "aria-label": `${MOVES[status]}: ${job.title}` });
   });
   const state = el("p", capital(job.status), { class: `tag ${STATUS_TONES[job.status]}` });
 

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createFillForm, looksLikeApplication } from "../../../src/background/fill-form.js";
+import { createFillForm } from "../../../src/background/fill-form.js";
+import { looksLikeApplication } from "../../../src/tools/form-rules.js";
 import { handleMessage } from "../../../src/background/messages.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 

@@ -1,12 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import {
-  asksForNewPassword,
-  fillFormFields,
-  readFormFields,
-  showsClosed,
-  showsConfirmation,
-} from "../../src/ports/form-fields.js";
+import { fillFormFields, readFormFields } from "../../src/ports/form-fields.js";
+import { asksForNewPassword, showsClosed, showsConfirmation } from "../../src/ports/page-checks.js";
 
 const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
 

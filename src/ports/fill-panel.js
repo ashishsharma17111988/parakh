@@ -9,6 +9,7 @@
 // saved: what Save just did, said at the top.
 export function showFillPanel(state) {
   const HOST = "parakh-fill";
+  const NO_ANSWER = "Parakh did not answer.";
   const TYPED = ["number", "email", "tel", "url", "date", "month"];
   let host = document.querySelector(HOST);
   if (!host) {
@@ -145,7 +146,6 @@ export function showFillPanel(state) {
   // Asks for drafts and puts them in the boxes. Nothing reaches the page yet.
   async function draft(questions, pressed) {
     pressed.disabled = true;
-    status.textContent = "Drafting...";
     status.textContent = "";
     const reply = await send(
       "draft",
@@ -153,7 +153,7 @@ export function showFillPanel(state) {
     );
     pressed.disabled = false;
     status.textContent = "";
-    if (!reply?.ok) return void (status.textContent = reply?.error ?? "Parakh did not answer.");
+    if (!reply?.ok) return void (status.textContent = reply?.error ?? NO_ANSWER);
     for (const { id, value } of reply.drafts) {
       const box = boxes.get(id);
       if (!box) continue;
@@ -171,7 +171,7 @@ export function showFillPanel(state) {
     pressed.disabled = true;
     const reply = await send("save", answers);
     pressed.disabled = false;
-    if (!reply?.ok) return void (status.textContent = reply?.error ?? "Parakh did not answer.");
+    if (!reply?.ok) return void (status.textContent = reply?.error ?? NO_ANSWER);
     const typed = answers.filter(({ id }) => reply.filled.includes(id));
     const missed = answers.length - typed.length;
     const open = state.open.filter(({ id }) => !reply.filled.includes(id));

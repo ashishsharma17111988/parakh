@@ -35,7 +35,6 @@ export function createFloating({ chromeApi, store }) {
     if (on) await Promise.allSettled(tabs.filter((tab) => /^https?:/.test(tab.url ?? "")).map((tab) => inject(tab.id)));
   }
 
-  // Parakh in a tab of its own, for the job on this one.
   async function openTab(tabId) {
     await chromeApi.tabs.create({ url: chromeApi.runtime.getURL(TAB_VIEW + tabId) });
     return { ok: true };
@@ -53,7 +52,6 @@ export function createFloating({ chromeApi, store }) {
       if (change.status && (await allowed())) await pointAt(tab, true);
     },
 
-    // The toolbar icon was clicked on a web page.
     async open(tab) {
       const send = () => chromeApi.tabs.sendMessage(tab.id, { parakh: "open" });
       try {

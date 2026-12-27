@@ -1,5 +1,3 @@
-// What the trace page shows, worked out from run records. Pure.
-
 // The kept reviews plus the one on screen in the popup, newest first. Each is
 // numbered among the reviews of the same job.
 export function listReviews(history, current) {
@@ -24,7 +22,6 @@ export function titleOf({ card }) {
   return card.job?.title || "Job page";
 }
 
-// Each model call with the tool calls it asked for.
 export function toTree(steps) {
   const calls = [];
   for (const step of steps) {

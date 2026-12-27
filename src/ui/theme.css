@@ -328,7 +328,6 @@ label {
   white-space: nowrap;
 }
 
-/* The unlock form that the gate shows. */
 #gate,
 #unlock-host {
   max-width: 22rem;
@@ -354,7 +353,6 @@ label {
   margin-right: 0.3rem;
 }
 
-/* An on or off setting: its name, then a sliding switch. */
 .switch-row {
   display: flex;
   align-items: center;
@@ -363,7 +361,6 @@ label {
   font-weight: 600;
   cursor: pointer;
 }
-/* The switch before its words, as in the panel. */
 .switch-first {
   justify-content: flex-start;
 }

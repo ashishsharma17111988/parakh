@@ -1,6 +1,3 @@
-// The bar at the top of every page: logo, name, tagline and the way to the
-// other pages.
-
 import { el, withChildren } from "./dom.js";
 
 const PAGES = [

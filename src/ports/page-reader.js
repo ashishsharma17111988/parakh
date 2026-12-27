@@ -2,9 +2,9 @@
 // the user opened the extension on that tab (activeTab). It never throws; it
 // returns { ok, data } or { ok: false, error } like a tool.
 
+import { fail } from "../tools/result.js";
 import { extractPageText } from "./extract-page.js";
 
-const fail = (error) => ({ ok: false, error });
 const READABLE = /^https?:\/\//;
 const NO_TAB = "Could not find the current tab. Open the job page in a normal browser tab and try again.";
 

@@ -89,7 +89,6 @@ function mentions(text, group) {
   return forms.some((form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`).test(text));
 }
 
-// Whether a piece of text names a skill, under any of its names.
 export function showsSkill(text, skill) {
   const lower = text.toLowerCase();
   return groupOf(skill).some((form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`).test(lower));
