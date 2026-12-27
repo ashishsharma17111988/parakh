@@ -118,6 +118,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 
 - Never commit or push to `main`. Work on a branch and open a PR. Only the owner merges, with CI green.
 - Show a mockup and wait for a go-ahead before building UI changes.
+- Before opening a pull request, read the diff against `docs/code-review.md`.
 - Commit messages: imperative summary plus a short why. Keep unrelated changes out.
 - Update docs in the same PR as the change: README, `docs/architecture.md`, `docs/plan.md` and, for a design choice, an ADR in `docs/decisions/`.
 
