@@ -36,6 +36,9 @@ export function showFillPanel(state) {
     .primary{background:#0f766e;color:#fff}
     .outline{border-color:#0f766e;color:#0f766e}
     .quiet{color:#0f766e}
+    .ticks{display:flex;flex-direction:column;gap:8px}
+    .tick{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+    .tick input{width:auto;margin-top:4px}
     .wrap{position:relative}
     .wrap.pencil input,.wrap.pencil textarea{padding-right:38px}
     svg{width:17px;height:17px;vertical-align:-3px}
@@ -162,7 +165,7 @@ export function showFillPanel(state) {
   // Fills the page with what was typed here and keeps it for next time.
   async function save(pressed) {
     const answers = state.open
-      .map(({ id, label }) => ({ id, label, value: boxes.get(id).input.value.trim() }))
+      .map(({ id, label }) => ({ id, label, value: boxes.get(id).value() }))
       .filter((answer) => answer.value);
     if (answers.length === 0) return void (status.textContent = "Type an answer first.");
     pressed.disabled = true;
@@ -179,6 +182,31 @@ export function showFillPanel(state) {
     showFillPanel({ mode: "done", values: [...state.values, ...typed], open, left: state.left, saved });
   }
 
+  // Nothing is ticked until the person ticks it.
+  function ticks({ id, options }, name, wrap) {
+    const group = make("div", "", "ticks");
+    group.setAttribute("role", "group");
+    name.id = `q-${id}`;
+    group.setAttribute("aria-labelledby", name.id);
+    const all = options.map((option) => {
+      const box = make("input");
+      box.type = "checkbox";
+      box.value = option;
+      const row = make("label", "", "tick");
+      row.append(box, option);
+      group.append(row);
+      return box;
+    });
+    const value = () =>
+      all
+        .filter((box) => box.checked)
+        .map((box) => box.value)
+        .join("\n");
+    boxes.set(id, { value });
+    wrap.append(name, group);
+    return wrap;
+  }
+
   function field(question) {
     const { id, label, type, options, required } = question;
     const wrap = make("div", "", "field");
@@ -191,6 +219,7 @@ export function showFillPanel(state) {
     }
     // The star is already drawn, so the form's own one is left out.
     name.append(required ? label.replace(/\s*\*$/, "") : label);
+    if (type === "checkboxes") return ticks(question, name, wrap);
     let input;
     if (options?.length) {
       input = make("select");
@@ -210,7 +239,7 @@ export function showFillPanel(state) {
     input.id = `q-${id}`;
     input.required = required;
     const mark = make("p", "", "warn hint");
-    boxes.set(id, { input, mark });
+    boxes.set(id, { input, mark, value: () => input.value.trim() });
     const holder = make("div", "", question.draft ? "wrap pencil" : "wrap");
     holder.append(input);
     if (question.draft) {

@@ -250,3 +250,64 @@ test("finds the file box hidden behind a site's own upload button", async ({ pag
   expect(result.filled).toEqual([fields[0].id]);
   expect(await page.locator("#f1").evaluate((box) => box.files[0].name)).toBe("cv.pdf");
 });
+
+// The shape of a react-select dropdown: a text box whose options exist only
+// while it is open, and whose choice is kept beside the box.
+const dropdown = `
+  <label id="q">Are you legally authorized to work here?</label>
+  <div class="select__control"><div class="shown"></div>
+    <input role="combobox" aria-labelledby="q" aria-required="true"></div>
+  <ul id="list"></ul>
+  <script>
+    const box = document.querySelector("input"), list = document.getElementById("list");
+    box.addEventListener("mousedown", () => setTimeout(() => {
+      box.setAttribute("aria-controls", "list");
+      for (const text of ["Yes", "No"]) {
+        const option = document.createElement("li");
+        option.setAttribute("role", "option");
+        option.textContent = text;
+        option.onmousedown = (event) => event.preventDefault();
+        option.onclick = () => {
+          document.querySelector(".shown").innerHTML = '<div class="select__single-value">' + text + "</div>";
+          list.replaceChildren();
+        };
+        list.append(option);
+      }
+    }, 50));
+    box.addEventListener("blur", () => list.replaceChildren());
+  </script>`;
+
+test("reads what a site's own dropdown offers and picks the answer", async ({ page }) => {
+  await page.setContent(dropdown);
+  const [field] = await page.evaluate(readFormFields);
+  expect(field).toMatchObject({ combo: true, filled: false, required: true });
+  const read = await page.evaluate(fillFormFields, [{ id: field.id, read: true }]);
+  expect(read.choices[field.id]).toEqual(["Yes", "No"]);
+  const result = await page.evaluate(fillFormFields, [{ id: field.id, value: "yes" }]);
+  expect(result.filled).toEqual([field.id]);
+  await expect(page.locator(".shown")).toHaveText("Yes");
+  expect((await page.evaluate(readFormFields))[0].filled).toBe(true);
+});
+
+test("asks a tick-all question as one, and ticks only what was picked", async ({ page }) => {
+  await page.setContent(`<form>
+    <fieldset><legend>Do any of these apply? *</legend>
+      <label><input type="checkbox" name="s[]"> Lives in Syria</label>
+      <label><input type="checkbox" name="s[]"> Lives in Cuba</label>
+      <label><input type="checkbox" name="s[]"> None of the above</label></fieldset>
+    <label><input type="checkbox" name="terms"> I agree to the terms</label></form>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map(({ type, label, options }) => [type, label, options])).toEqual([
+    ["checkboxes", "Do any of these apply? *", ["Lives in Syria", "Lives in Cuba", "None of the above"]],
+    ["checkbox", "I agree to the terms", []],
+  ]);
+  const [group, terms] = fields;
+  const result = await page.evaluate(fillFormFields, [
+    { id: group.id, value: "None of the above" },
+    { id: terms.id, value: "I agree to the terms" },
+  ]);
+  expect(result.filled).toEqual([group.id]);
+  await expect(page.getByLabel("None of the above")).toBeChecked();
+  await expect(page.getByLabel("Lives in Cuba")).not.toBeChecked();
+  await expect(page.getByLabel("I agree")).not.toBeChecked();
+});

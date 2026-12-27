@@ -36,6 +36,8 @@ function setup({
   blocked = false,
   frames = [],
   newAccount = false,
+  takes = ["p0", "p1"],
+  choices,
   at = () => "https://careers.example/apply",
 } = {}) {
   const seen = { panels: [], sent: [], alive: 0 };
@@ -50,7 +52,8 @@ function setup({
         if (func === page.asksForNewPassword) return [{ result: newAccount }];
         if (func === page.fillFields) {
           seen.typed = args[0];
-          return [{ result: { filled: ["p0", "p1"], failed: ["p3"] } }];
+          (seen.calls ??= []).push(args[0]);
+          return [{ result: { filled: takes, failed: ["p3"], choices } }];
         }
         return [{}];
       },
@@ -444,4 +447,38 @@ test("a framed sign-up box, with no resume to attach, gets nothing typed", async
     await fillForm.start()
   ).done;
   assert.equal(seen.typed, undefined);
+});
+
+test("a site's own dropdown is opened for its options, and tick boxes stay with the person", async () => {
+  const fields = [
+    field("p0", "Full name"),
+    field("p1", "Authorized to work?", { combo: true }),
+    field("p2", "City", { combo: true }),
+    field("p3", "Do any apply?", { type: "checkboxes", options: ["Yes", "None"] }),
+  ];
+  const sent = [];
+  const server = {
+    fillForm: async (body) => (sent.push(body), { plan: [], left: ["p1", "p2"], asked: [], note: null }),
+  };
+  const choices = { p1: ["Yes", "No"], p2: [] };
+  const { fillForm, seen } = setup({ fields, server, takes: [], choices });
+  await (
+    await fillForm.start(7)
+  ).done;
+  assert.deepEqual(seen.calls[0], [
+    { id: "p1", read: true },
+    { id: "p2", read: true },
+  ]);
+  assert.deepEqual(
+    sent[0].fields.map(({ id, type, options }) => [id, type, options]),
+    [
+      ["p0", "text", []],
+      ["p1", "select", ["Yes", "No"]],
+      ["p2", "text", []],
+    ],
+  );
+  assert.deepEqual(
+    seen.panels.at(-1).open.map(({ id }) => id),
+    ["p1", "p2", "p3"],
+  );
 });
