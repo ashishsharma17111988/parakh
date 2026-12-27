@@ -50,23 +50,66 @@ export function assignEntries(blocks, entries) {
 }
 
 const sameOption = (value) => (option) => option.trim().toLowerCase() === value.trim().toLowerCase();
+// What a box can take of a saved value: a dropdown only one of its own options.
+const fits = (field, value) => (field.options?.length ? field.options.find(sameOption(value ?? "")) : value);
+// The name box belongs to its block like the rest.
+const inBlock = ({ box, slots }) => [[SECTIONS.education.key, box], ...slots];
 
-// What the saved entries fill, what is left to ask, and each block field's title.
+// The colleges a block Parakh chose for may take: any not already on the form.
+function choicesFor(blocks, entries) {
+  const { key } = SECTIONS.education;
+  const written = blocks.filter(({ box }) => box.filled).map(({ entry }) => entry);
+  return entries.filter((entry) => !written.includes(entry)).map((entry) => entry[key]);
+}
+
+// What the saved entries fill, what is left to ask, and the block each field is
+// in. A block Parakh named itself also lists the colleges it could have instead.
 export function planBlocks(fields, entries) {
   const plan = [];
   const open = [];
-  const titles = new Map();
-  for (const { box, slots, entry, title } of assignEntries(findBlocks(fields), entries)) {
-    for (const [name, field] of [[SECTIONS.education.key, box], ...slots]) {
-      titles.set(field.id, title);
+  const blockOf = new Map();
+  const assigned = assignEntries(findBlocks(fields), entries);
+  const choices = choicesFor(assigned, entries);
+  const blocks = assigned.map((block) => {
+    const { box, entry, title } = block;
+    const view = { id: box.id, label: box.label, title };
+    for (const [name, field] of inBlock(block)) {
+      blockOf.set(field.id, view);
       if (field.filled) continue;
-      const value = entry?.[name];
-      const offered = field.options?.length ? field.options.find(sameOption(value ?? "")) : value;
+      const offered = fits(field, entry?.[name]);
       if (offered) plan.push({ id: field.id, value: offered, by: "code" });
       else open.push(field.id);
     }
+    const chosen = !box.filled && plan.some(({ id }) => id === box.id);
+    return chosen && choices.length > 1 ? { ...view, choices } : view;
+  });
+  return { plan, open, blockOf, blocks };
+}
+
+// The person picks another college for some blocks: [{ id, school }], by the
+// name box's id. Each box Parakh typed (`was`) takes the new college's value or
+// is emptied. The page leaves alone whatever no longer reads as `was`.
+export function swapBlocks(fields, entries, picks) {
+  const { key } = SECTIONS.education;
+  const named = (name) => entries.find((entry) => sameName(entry[key], name));
+  const plan = [];
+  const open = [];
+  const blockOf = new Map();
+  for (const block of findBlocks(fields)) {
+    const pick = picks.find(({ id }) => id === block.box.id);
+    const next = pick && named(pick.school);
+    if (!next) continue;
+    const view = { id: block.box.id, title: next[key] };
+    const old = named(block.box.held);
+    for (const [name, field] of inBlock(block)) {
+      blockOf.set(field.id, view);
+      const value = fits(field, next[name]) ?? "";
+      const was = fits(field, old?.[name]) ?? "";
+      if (value || was) plan.push({ id: field.id, value, was });
+      if (!value && (was || !field.filled)) open.push(field.id);
+    }
   }
-  return { plan, open, titles };
+  return { plan, open, blockOf };
 }
 
 // What the person saved in the blocks, one entry per college, to remember.

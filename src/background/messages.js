@@ -41,8 +41,9 @@ async function formStep({ fillForm, appliedCheck, saveJob }, message, tabId) {
   if (step === STEPS.DETECT) return fillForm.detect();
   if (step === "dismiss") return fillForm.dismiss(tabId);
   if (step === "draft" && isAnswers(answers, ["id", "label"])) return fillForm.draft(tabId, answers);
+  if (step === "swap" && isAnswers(answers, ["id", "label", "value"])) return fillForm.swap(tabId, answers);
   if (step === "save" && isAnswers(answers, ["id", "label", "value"])) return fillForm.save(tabId, answers);
-  if (step !== STEPS.FILL) return fail("A form message needs a step: detect, fill, draft, save or dismiss.");
+  if (step !== STEPS.FILL) return fail("A form message needs a step: detect, fill, draft, save, swap or dismiss.");
   const { ok, error } = await fillForm.start(tabId);
   return ok ? { ok } : { ok, error };
 }

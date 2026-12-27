@@ -241,7 +241,8 @@ export function readFormFields(nameBoxes) {
 // and a choice is made only when an option reads the same as the value. A file
 // ({ name, type, data }) goes only into a file box that accepts it. An item with
 // read: true only opens a dropdown and returns what it offers. The value of a
-// tick-all question is the ticked labels, one per line.
+// tick-all question is the ticked labels, one per line. was: what Parakh typed
+// there before, the only thing it may replace, with an empty value to clear it.
 export async function fillFormFields(plan) {
   const same = (a, b) => (a ?? "").replace(/\s+/g, " ").trim().toLowerCase() === String(b).trim().toLowerCase();
   const changed = (element) => {
@@ -337,7 +338,24 @@ export async function fillFormFields(plan) {
     return element.closest('[class*="control"]')?.querySelector('[class*="single-value"]')?.textContent ?? "";
   }
 
-  async function fill(elements, { value, file, agreed }) {
+  function write(element, value) {
+    if (element.tagName === "SELECT") {
+      const unpicked = (o) => !o.value || o.dataset.parakhPrompt !== undefined;
+      const option = [...element.options].find((o) =>
+        value === "" ? unpicked(o) : o.value && same(o.textContent, value),
+      );
+      if (!option) return false;
+      setValue(element, option.value);
+    } else {
+      if (element.maxLength > -1 && String(value).length > element.maxLength) return false;
+      setValue(element, String(value));
+      if (value !== "" && element.value === "") return false; // the field refused it, such as words in a number
+    }
+    changed(element);
+    return true;
+  }
+
+  async function fill(elements, { value, file, agreed, was }) {
     const [element] = elements;
     if (!element || element.disabled || element.readOnly) return false;
     if (element.type === "radio" || element.tagName === "BUTTON") return choose(elements, value);
@@ -347,22 +365,13 @@ export async function fillFormFields(plan) {
     if (element.type === "checkbox") return agreed === true && clickAll([element]);
     // What is already there stays. The same answer needs no typing.
     const shown = heldBy(element);
-    if (shown !== "") return same(shown, value);
+    if (shown !== "" && !(was && same(shown, was))) return same(shown, value);
     if (element.getAttribute("role") === "combobox") {
+      if (value === "") return false; // a dropdown the site draws cannot be emptied
       const picked = await pick(element, value);
       if (picked !== undefined) return picked;
     }
-    if (element.tagName === "SELECT") {
-      const option = [...element.options].find((o) => o.value && same(o.textContent, value));
-      if (!option) return false;
-      setValue(element, option.value);
-    } else {
-      if (element.maxLength > -1 && String(value).length > element.maxLength) return false;
-      setValue(element, String(value));
-      if (element.value === "") return false; // the field refused it, such as words in a number
-    }
-    changed(element);
-    return true;
+    return write(element, value);
   }
 
   const filled = [];

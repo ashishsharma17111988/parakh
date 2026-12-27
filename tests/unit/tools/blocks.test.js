@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assignEntries, findBlocks, learnedEntries, planBlocks } from "../../../src/tools/blocks.js";
+import { assignEntries, findBlocks, learnedEntries, planBlocks, swapBlocks } from "../../../src/tools/blocks.js";
 import { isApproved, learnEntries, readDetails } from "../../../src/tools/details.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
@@ -45,14 +45,14 @@ test("no empty block is guessed while a college on the form is not recognised", 
 
 test("plans what is saved and asks for the rest, under each college's name", () => {
   const fields = [...block(1), ...block(2)];
-  const { plan, open, titles } = planBlocks(fields, [USF]);
+  const { plan, open, blockOf } = planBlocks(fields, [USF]);
   assert.deepEqual(plan, [
     { id: "s1", value: USF.school, by: "code" },
     { id: "d1", value: "MS", by: "code" },
   ]);
   assert.deepEqual(open, ["g1", "s2", "d2", "g2"]);
-  assert.equal(titles.get("g1"), USF.school);
-  assert.equal(titles.get("d2"), "College 2");
+  assert.equal(blockOf.get("g1").title, USF.school);
+  assert.equal(blockOf.get("d2").title, "College 2");
 });
 
 test("a dropdown takes a saved value only as one of its own options", () => {
@@ -83,4 +83,28 @@ test("learning a college adds to it and does not count as approving the details"
   const saved = await readDetails(storage);
   assert.deepEqual(saved.education, [{ school: "MIT", degree: "BTech", gpa: "8" }]);
   assert.equal(isApproved(saved), false);
+});
+
+test("choices are offered only for a block Parakh names, and never a college already written", () => {
+  const names = (fields, entries) => planBlocks(fields, entries).blocks.map(({ choices }) => choices);
+  assert.deepEqual(names([...block(1), ...block(2)], [MIT, USF]), [
+    ["MIT", USF.school],
+    ["MIT", USF.school],
+  ]);
+  assert.deepEqual(names([...block(1, "MIT"), ...block(2)], [MIT, USF]), [undefined, undefined]);
+  assert.deepEqual(names(block(1), [USF]), [undefined]);
+});
+
+test("a swap replaces only what Parakh typed, and empties what the new college lacks", () => {
+  const fields = [...block(1, "MIT")];
+  const entries = [{ ...MIT, gpa: "8" }, USF];
+  const swapped = swapBlocks(fields, entries, [{ id: "s1", school: USF.school }]);
+  assert.deepEqual(swapped.plan, [
+    { id: "s1", value: USF.school, was: "MIT" },
+    { id: "d1", value: "MS", was: "BTech" },
+    { id: "g1", value: "", was: "8" },
+  ]);
+  assert.deepEqual(swapped.open, ["g1"]);
+  assert.equal(swapped.blockOf.get("d1").title, USF.school);
+  assert.deepEqual(swapBlocks(fields, entries, [{ id: "s1", school: "Nowhere" }]).plan, []);
 });

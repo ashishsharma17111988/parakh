@@ -3,10 +3,12 @@
 // so it must stay self contained: no imports and no outside variables. All text
 // goes in as text, and only a real click of the person counts.
 
-// state: { mode: "button" | "busy" | "done" | "error" | "applied" | "follow" | "closed", values, open, left, note }
+// state: { mode: "button" | "busy" | "done" | "error" | "applied" | "follow" | "closed", values, open, blocks, left, note }
 // values: what was typed. open: [{ id, label, type, options, required, draft }]
 // for the person to answer here. left: names of what only they can do.
-// saved: what Save just did, said at the top.
+// blocks: [{ id, label, title, choices }], one per college on the form. A question
+// names its block, and choices are offered where Parakh chose the college.
+// saved: what Save or a swap just did, said at the top.
 export function showFillPanel(state) {
   const HOST = "parakh-fill";
   const NO_ANSWER = "Parakh did not answer.";
@@ -242,6 +244,56 @@ export function showFillPanel(state) {
     }
   }
 
+  const plural = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
+  // What is typed here and not yet saved survives a redraw.
+  const asTyped = (questions) => questions.map((question) => ({ ...question, value: boxes.get(question.id).value() }));
+
+  // Another college for a block. One that had it takes this block's in return.
+  async function swap(block, school, select) {
+    const other = state.blocks.find((one) => one !== block && one.choices && one.title === school);
+    const picks = [{ id: block.id, label: block.label, value: school }];
+    if (other) picks.push({ id: other.id, label: other.label, value: block.title });
+    select.disabled = true;
+    const reply = await send("swap", picks);
+    select.disabled = false;
+    if (!reply?.ok) return void (status.textContent = reply?.error ?? NO_ANSWER);
+    const swapped = (item) => picks.some(({ id }) => id === item.block);
+    showFillPanel({
+      ...state,
+      values: [...state.values.filter((value) => !swapped(value)), ...reply.values],
+      open: [...asTyped(state.open).filter((question) => !swapped(question)), ...reply.open],
+      blocks: state.blocks.map((one) => ({ ...one, title: picks.find(({ id }) => id === one.id)?.value ?? one.title })),
+      saved: reply.missed ? `${plural(reply.missed, "field")} did not change, so check the form.` : "",
+    });
+  }
+
+  function picker(block) {
+    const wrap = make("div", "", "field");
+    const name = make("label", "College picked for this block");
+    const input = make("select");
+    input.id = name.htmlFor = `pick-${block.id}`;
+    for (const school of block.choices) {
+      const option = make("option", school);
+      option.value = school;
+      input.append(option);
+    }
+    input.value = block.title;
+    input.addEventListener("change", (event) => {
+      if (event.isTrusted) swap(block, input.value, input);
+    });
+    wrap.append(name, input);
+    return wrap;
+  }
+
+  // Boxes under one college sit together under its name.
+  function collegeParts(questions) {
+    return (state.blocks ?? []).flatMap((block) => {
+      const own = questions.filter((question) => question.block === block.id);
+      if (own.length === 0 && !block.choices) return [];
+      return [make("p", block.title, "group"), ...(block.choices ? [picker(block)] : []), ...own.map(field)];
+    });
+  }
+
   // Fills the page with what was typed here and keeps it for next time.
   async function save(pressed) {
     const answers = state.open
@@ -255,19 +307,17 @@ export function showFillPanel(state) {
     const typed = answers.filter(({ id }) => reply.filled.includes(id));
     const missed = answers.length - typed.length;
     // What did not go in stays in its box.
-    const open = state.open
-      .filter(({ id }) => !reply.filled.includes(id))
-      .map((question) => ({ ...question, value: boxes.get(question.id).value() }));
-    const count = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
+    const open = asTyped(state.open.filter(({ id }) => !reply.filled.includes(id)));
     let saved = reply.saved
-      ? `\u2713 ${count(reply.saved, "answer")} saved.`
-      : `\u2713 ${count(typed.length, "field")} filled.`;
+      ? `\u2713 ${plural(reply.saved, "answer")} saved.`
+      : `\u2713 ${plural(typed.length, "field")} filled.`;
     if (missed) saved += ` ${missed} did not fit the form, so check there.`;
     else {
       const unanswered = open.filter(({ type }) => type !== "checkbox").length;
-      if (unanswered) saved += ` ${count(unanswered, "question")} still open.`;
+      if (unanswered) saved += ` ${plural(unanswered, "question")} still open.`;
     }
-    showFillPanel({ mode: "done", values: [...state.values, ...typed], open, left: state.left, saved });
+    const { left: theirs, blocks } = state;
+    showFillPanel({ mode: "done", values: [...state.values, ...typed], open, blocks, left: theirs, saved });
   }
 
   // Nothing is ticked until the person ticks it.
@@ -387,14 +437,9 @@ export function showFillPanel(state) {
         all.append(aiPencil(), "Draft all with AI");
         parts.push(all);
       }
-      let group;
-      for (const question of questions) {
-        // Boxes under one college sit together under its name.
-        if (question.group && question.group !== group) parts.push(make("p", question.group, "group"));
-        group = question.group;
-        parts.push(field(question));
-      }
+      parts.push(...questions.filter((question) => question.block === undefined).map(field));
     }
+    parts.push(...collegeParts(questions));
     if (agreements.length) {
       parts.push(make("strong", `For you to agree to (${agreements.length})`));
       parts.push(...agreements.map(agreement));

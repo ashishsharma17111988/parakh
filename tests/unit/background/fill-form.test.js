@@ -28,7 +28,6 @@ const open = (id, label) => ({
   options: [],
   required: undefined,
   draft: false,
-  group: undefined,
 });
 const page = {
   readFields: () => {},
@@ -98,6 +97,7 @@ test("fills the page and lists every value typed, marks AI, and says what is lef
     mode: "done",
     values: VALUES,
     open: [open("p2", "Salary"), open("p3", "Phone")],
+    blocks: [],
     left: [],
     note: null,
   });
@@ -614,10 +614,10 @@ test("a college's boxes are filled from its saved entry and never sent to the se
   ).done;
   assert.deepEqual(seen.typed, [{ id: "p1", value: "B.Tech", by: "code" }]);
   const panel = seen.panels.at(-1);
-  assert.deepEqual(panel.values, [{ label: "Degree \u00b7 MIT", value: "B.Tech", ai: false }]);
+  assert.deepEqual(panel.values, [{ label: "Degree \u00b7 MIT", value: "B.Tech", ai: false, block: "p0" }]);
   assert.deepEqual(
-    panel.open.map(({ label, group }) => [label, group]),
-    [["Field of study", "MIT"]],
+    panel.open.map(({ label, block }) => [label, block]),
+    [["Field of study", "p0"]],
   );
 });
 
@@ -650,4 +650,33 @@ test("a lone box is offered to the person, ticked on their Save and never rememb
   const reply = await fillForm.save(7, [{ id: "p0", label: "I consent", value: "yes" }]);
   assert.deepEqual(seen.typed, [{ id: "p0", value: "yes", agreed: true }]);
   assert.equal(reply.saved, 0);
+});
+
+test("the person swaps the colleges Parakh chose for two empty blocks", async () => {
+  const fields = [
+    field("p0", "School", { held: "Stanford", filled: true }),
+    field("p1", "Degree"),
+    field("p2", "School", { held: "MIT", filled: true }),
+    field("p3", "Degree"),
+  ];
+  const education = [
+    { school: "Stanford", degree: "MS" },
+    { school: "MIT", degree: "BTech" },
+  ];
+  const saved = { details: { details: {}, answers: {}, education } };
+  const { fillForm, seen } = setup({ fields, saved, takes: ["p0", "p1", "p2", "p3"] });
+  const reply = await fillForm.swap(7, [
+    { id: "p0", label: "School", value: "MIT" },
+    { id: "p2", label: "School", value: "Stanford" },
+  ]);
+  assert.deepEqual(seen.typed.slice(0, 2), [
+    { id: "p0", value: "MIT", was: "Stanford" },
+    { id: "p1", value: "BTech", was: "MS" },
+  ]);
+  assert.deepEqual(reply.values.map(({ label, value, block }) => [label, value, block]).slice(2), [
+    ["School \u00b7 Stanford", "Stanford", "p2"],
+    ["Degree \u00b7 Stanford", "MS", "p2"],
+  ]);
+  assert.equal((await fillForm.swap(7, [{ id: "p9", label: "Gone", value: "MIT" }])).ok, false);
+  assert.equal((await fillForm.swap(7, [{ id: "p0", label: "School", value: "Nowhere" }])).ok, false);
 });
