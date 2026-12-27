@@ -68,7 +68,10 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await popup.goto(extension.popupUrl);
   await site.bringToFront(); // the popup runs in a tab here, so the form must be in front
   await popup.reload();
-  await expect(popup.getByRole("heading", { name: "Application form found" })).toBeVisible();
+  await expect(popup.getByRole("heading", { name: "Application form" })).toBeVisible();
+  await expect(popup.getByText(/Only you can do:/)).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Review this job" })).toBeHidden();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/popup-form.png` });
   if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/apply.png` });
   await popup.getByRole("button", { name: "Fill this form" }).evaluate((button) => button.click());
 
