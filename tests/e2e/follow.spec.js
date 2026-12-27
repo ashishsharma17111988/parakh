@@ -169,3 +169,43 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   expect(popup).toBe("");
   await expect.poll(panel).toBeTruthy();
 });
+
+test("the icon can be dragged out of the way, and stays there", async () => {
+  const site = await extension.context.newPage();
+  await site.setViewportSize({ width: 1000, height: 700 });
+  await site.goto("http://careers.test/move");
+  await expect(site.locator("parakh-float")).toHaveCount(1);
+  const panel = () => site.frames().find((frame) => frame.url().endsWith("/popup/popup.html"));
+  const corner = { x: 1000 - 40, y: 700 - 48 }; // the shadow root is closed
+  const there = { x: 100, y: 200 };
+
+  await site.waitForTimeout(300); // the icon is drawn once its saved place is read
+  await site.mouse.move(corner.x, corner.y);
+  await site.mouse.down();
+  await site.mouse.move(there.x, there.y, { steps: 8 });
+  await site.mouse.up();
+  expect(panel()).toBeFalsy(); // a drag is not a click
+
+  await site.reload();
+  await expect(site.locator("parakh-float")).toHaveCount(1);
+  await site.waitForTimeout(300);
+  await site.mouse.click(corner.x, corner.y);
+  await site.waitForTimeout(300);
+  expect(panel()).toBeFalsy(); // no longer in the corner
+  await site.mouse.click(there.x, there.y);
+  await expect.poll(panel).toBeTruthy();
+  const box = await (await panel().frameElement()).boundingBox();
+  expect(box.x).toBeLessThan(20); // opens on the icon's side
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/moved.png` });
+
+  // The arrow keys move it too, and it never leaves the window.
+  await panel().getByRole("button", { name: "Minimize" }).click();
+  await site.mouse.move(there.x, there.y);
+  await site.mouse.down();
+  await site.mouse.move(2000, 2000, { steps: 4 });
+  await site.mouse.up();
+  await site.keyboard.press("ArrowUp");
+  await site.mouse.click(1000 - 24, 700 - 40);
+  await expect.poll(async () => (await panel().frameElement()).isVisible()).toBe(true);
+  await site.close();
+});
