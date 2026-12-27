@@ -174,6 +174,42 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   await expect.poll(panel).toBeTruthy();
 });
 
+test("closed stays closed on that address, until the toolbar icon opens it", async () => {
+  const { context } = extension;
+  await context.route("https://careers.test/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>A job</h1>" }),
+  );
+  const site = await context.newPage();
+  await site.setViewportSize({ width: 1000, height: 700 });
+  await site.goto("https://careers.test/closed");
+  const float = site.locator("parakh-float");
+  await expect(float).toHaveCount(1);
+  await site.waitForTimeout(300);
+  await site.mouse.move(1000 - 40, 700 - 48); // the shadow root is closed
+  await site.mouse.click(1000 - 21, 700 - 67);
+  await expect(float).toHaveCount(0);
+  await site.reload();
+  await site.waitForTimeout(500);
+  await expect(float).toHaveCount(0);
+
+  // Another address still has it.
+  await site.goto("https://careers.test/other");
+  await expect(float).toHaveCount(1);
+
+  await site.goto("https://careers.test/closed");
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "https://careers.test/closed" });
+    await chrome.tabs.sendMessage(tab.id, { parakh: "open" });
+  });
+  await expect(float).toHaveCount(1);
+  await site.reload();
+  await expect(float).toHaveCount(1);
+  await site.close();
+  await settings.close();
+});
+
 test("fills a form that another site holds in a frame", async () => {
   const { context } = extension;
   await context.route("http://forms.test/**", (route) =>

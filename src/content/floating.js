@@ -13,6 +13,8 @@
 
   const KEY = "floatingIcon";
   const SPOT = "floatingSpot"; // local: where the person dragged the icon to
+  const CLOSED = "floatingClosed"; // local: the pages it was closed on, as fingerprints
+  const MOST_CLOSED = 200;
   const CORNER = { right: 16, bottom: 24 };
   const SIZE = 48;
   const BADGE = 14;
@@ -65,6 +67,31 @@
     } catch {
       // Nothing to do: the icon has moved on this page all the same.
     }
+  }
+
+  // Only a fingerprint of the address is kept, so storage holds no readable list
+  // of pages the person saw. An http page cannot make one, so there a close lasts
+  // until the page loads again.
+  async function fingerprint() {
+    if (!crypto.subtle) return null;
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(location.href));
+    return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function rememberClosed(closed) {
+    const page = await fingerprint();
+    if (!page) return;
+    const others = ((await chrome.storage.local.get(CLOSED))[CLOSED] ?? []).filter((one) => one !== page);
+    await chrome.storage.local.set({ [CLOSED]: closed ? [...others, page].slice(-MOST_CLOSED) : others });
+  }
+  // After the extension is reloaded an old page can no longer save, which is fine.
+  const remember = (closed) => rememberClosed(closed).catch(() => {});
+
+  // Closed by the person, so it stays away from this address until they open it
+  // from the toolbar.
+  function closeHere() {
+    show(false);
+    remember(true);
   }
 
   const shownAt = (icon) => ({ right: parseFloat(icon.style.right), bottom: parseFloat(icon.style.bottom) });
@@ -161,7 +188,7 @@
     logo.draggable = false;
     open.append(logo);
     draggable(open);
-    closer = button("x", "Close Parakh on this page", () => show(false));
+    closer = button("x", "Close Parakh on this page", closeHere);
     closer.append(cross());
     place(open);
     hideFill.remove();
@@ -222,10 +249,10 @@
   }
 
   // The popup cannot act on its own frame, so it asks. Close takes the icon
-  // away too, until the toolbar icon is clicked.
+  // away too.
   const asked = {
     "parakh-minimize": minimize,
-    "parakh-close-panel": () => show(false),
+    "parakh-close-panel": closeHere,
     // What it showed is out of date once the page has been filled.
     "parakh-close": () => {
       discard();
@@ -237,10 +264,17 @@
   });
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (sender.id !== chrome.runtime.id || message?.parakh !== "open") return;
+    remember(false);
     show(true);
     if (!frame || frame.hidden) showPanel();
     reply(true);
   });
+  // Follow me shows it on every page but the ones it was closed on.
+  async function restore() {
+    const [saved, page] = await Promise.all([chrome.storage.local.get([KEY, SPOT, CLOSED]), fingerprint()]);
+    spot = saved[SPOT] ?? CORNER;
+    if (saved[KEY] === true && !saved[CLOSED]?.includes(page)) show(true);
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     if (changes[SPOT]) {
@@ -248,14 +282,13 @@
       const icon = root?.querySelector(".open");
       if (icon) place(icon);
     }
-    if (changes[KEY]) show(changes[KEY].newValue === true);
+    if (!changes[KEY]) return;
+    if (changes[KEY].newValue === true) restore();
+    else show(false);
   });
   window.addEventListener("resize", () => {
     const icon = root?.querySelector(".open");
     if (icon) place(icon);
   });
-  chrome.storage.local.get([KEY, SPOT]).then((saved) => {
-    spot = saved[SPOT] ?? CORNER;
-    show(saved[KEY] === true);
-  });
+  restore();
 })();
