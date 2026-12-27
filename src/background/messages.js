@@ -45,8 +45,8 @@ const appliedSteps = {
 
 async function formStep({ fillForm, appliedCheck, saveJob }, message, tabId) {
   const { step, answers } = message;
-  if (step === "applied_rated") return saveJob("applied"); // "I already applied", on the rating
-  if (step === "closed_rated") return saveJob("closed"); // "Job closed", on the rating
+  if (step === "applied_rated") return saveJob("applied", message.quickId); // "I already applied", on the rating
+  if (step === "closed_rated") return saveJob("closed", message.quickId); // "Job closed", on the rating
   if (Object.hasOwn(appliedSteps, step)) return appliedSteps[step](appliedCheck, message, tabId);
   if (step === "detect") return fillForm.detect();
   if (step === "dismiss") return fillForm.dismiss(tabId);
@@ -83,7 +83,7 @@ async function route(message, sender, selfId, deps) {
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
   }
-  if (Object.hasOwn(TRACKED_AS, message.action)) return saveJob(TRACKED_AS[message.action]);
+  if (Object.hasOwn(TRACKED_AS, message.action)) return saveJob(TRACKED_AS[message.action], message.quickId);
   switch (message.action) {
     case ACTIONS.CAPTURE_LINKEDIN:
       return captureLinkedIn();

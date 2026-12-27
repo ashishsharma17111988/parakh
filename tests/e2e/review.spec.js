@@ -536,3 +536,24 @@ test("the tracker lists several jobs best match first, with the totals above", a
   await expect(rows.getByRole("button", { name: /^(Apply|Save|Skip):/ })).toHaveCount(0);
   await tracker.close();
 });
+
+test("the quick check offers Apply, Save and Skip, with no model call", async () => {
+  const popup = await openPopup();
+  const job = await context.newPage();
+  await job.goto(JOB_URL);
+  await popup.reload();
+  await job.bringToFront();
+  const asked = sent.length;
+  await popup
+    .locator("#start, #again")
+    .filter({ visible: true })
+    .first()
+    .evaluate((button) => button.click());
+  await popup.getByRole("region", { name: "Quick check" }).waitFor();
+  await popup.getByRole("button", { name: "Save", exact: true }).evaluate((button) => button.click());
+  await expect(popup.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
+  await expect(popup.getByRole("button", { name: "I already applied" })).toBeVisible();
+  expect(sent).toHaveLength(asked);
+  await job.close();
+  await popup.close();
+});

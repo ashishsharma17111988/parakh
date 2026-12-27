@@ -17,3 +17,8 @@ test("counts by status and averages the scores", () => {
   assert.deepEqual([total, average, counts.applied, counts.saved, counts.skipped], [2, 59, 1, 1, 0]);
   assert.equal(summarize([]).average, 0);
 });
+
+test("a job with no score is left out of the average and says so", () => {
+  assert.equal(summarize([{ status: "saved", score: 80 }, { status: "saved" }]).average, 80);
+  assert.equal(matchBand(undefined).label, "Not scored");
+});

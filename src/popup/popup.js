@@ -239,7 +239,11 @@ $("start-form").addEventListener("submit", async (event) => {
   const reply = await ask("quick_check");
   $("start").disabled = false;
   if (!reply.ok) return;
-  for (const id of ["card", "job-actions", "already-mark", "closed-mark", "apply-note", "improve"]) $(id).hidden = true;
+  for (const id of ["card", "apply-note", "improve"]) $(id).hidden = true;
+  for (const id of ["job-actions", "already-mark", "closed-mark"]) $(id).hidden = false;
+  shownId = null; // another job, so the buttons start fresh
+  markClosed(false);
+  markButtons(null);
   say("");
   showBusy(false);
   onScreen = { quick: reply.data };
@@ -253,10 +257,13 @@ $("saved-again").addEventListener("click", () => reviewWithAi($("saved-again")))
 $("again").addEventListener("click", () => $("start-form").requestSubmit());
 $("cancel").addEventListener("click", () => send({ action: "cancel_run" }));
 
+// Says which job the buttons are for when only the quick check is on screen.
+const quickJob = () => (onScreen.quick ? { quickId: onScreen.quick.id } : {});
+
 for (const { button, action } of jobButtons()) {
   button.addEventListener("click", async () => {
     button.disabled = true;
-    const reply = await send({ action });
+    const reply = await send({ action, ...quickJob() });
     if (!reply.ok) {
       button.disabled = false;
       say(reply.error);
@@ -369,7 +376,7 @@ $("closed-reopen").addEventListener("click", async (event) => {
 });
 
 $("already-mark").addEventListener("click", async () => {
-  const reply = await send({ action: "form", step: "applied_rated" });
+  const reply = await send({ action: "form", step: "applied_rated", ...quickJob() });
   if (!reply.ok) return say(reply.error);
   markButtons(null);
   sayApplied({ ...reply.data.saved, appliedAt: new Date().toISOString() });
@@ -378,7 +385,8 @@ $("already-mark").addEventListener("click", async () => {
 $("closed-mark").addEventListener("click", async () => {
   const undo = $("closed-mark").dataset.closed === "yes";
   // Undo puts the job back as merely rated.
-  const reply = await send(undo ? { action: "skip_job" } : { action: "form", step: "closed_rated" });
+  const what = undo ? { action: "skip_job" } : { action: "form", step: "closed_rated" };
+  const reply = await send({ ...what, ...quickJob() });
   if (!reply.ok) return say(reply.error);
   markButtons(null);
   const closed = reply.data.saved.status === "closed";
