@@ -35,7 +35,7 @@ const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
 const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
 
 const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
-// Ticking a box is consent, a file is theirs to attach, a secret is never asked for here,
+// Ticking a lone box is consent, a file is theirs to attach, a secret is never asked for here,
 // and a button pair still listed as buttons would send the form.
 const answerable = ({ type, label }) => !["checkbox", "file", "buttons"].includes(type) && !neverSave(label);
 // What the popup says about the form: how much is in, and what Fill cannot do.
@@ -134,6 +134,18 @@ export function createFillForm({
   const typeIn = async (tabId, plan, frameId) =>
     (await inject(tabId, page.fillFields, [plan], frameId)) ?? { filled: [], failed: [] };
 
+  // Opens each empty dropdown the site draws itself, to learn what it offers.
+  // One that offers nothing until typed in stays a box to type in.
+  async function withChoices(tabId, fields, frameId) {
+    const combos = fields.filter((field) => field.combo && !field.filled);
+    if (combos.length === 0) return fields;
+    const read = combos.map(({ id }) => ({ id, read: true }));
+    const { choices = {} } = await typeIn(tabId, read, frameId);
+    return fields.map(({ combo, ...field }) =>
+      combo && choices[field.id]?.length ? { ...field, type: "select", options: choices[field.id] } : field,
+    );
+  }
+
   // A short create-account page gets the saved email and nothing else. Nothing
   // is sent to the server, and the password boxes are never read or filled.
   const isSignUp = async (tabId, fields) =>
@@ -158,20 +170,23 @@ export function createFillForm({
   async function fill(tabId, profile) {
     const stopKeepAlive = keepAlive();
     try {
-      const { frameId, fields } = await readForm(tabId);
+      const { frameId, fields: seen } = await readForm(tabId);
+      const fields = await withChoices(tabId, seen, frameId);
       if (await isSignUp(tabId, fields)) return await fillEmail(tabId, fields);
       const empty = fields.filter((field) => !field.filled);
       if (empty.length === 0) {
         await show(tabId, { mode: "done", note: "There is nothing empty to fill on this page." });
         return;
       }
-      // The server has nothing to plan for a pair of buttons.
-      const pairs = empty.filter((field) => field.type === "buttons").map((field) => field.id);
+      // The server has nothing to plan for a pair of buttons, and tick boxes are
+      // only ever the person's pick.
+      const unplanned = (field) => ["buttons", "checkboxes"].includes(field.type);
+      const theirs = empty.filter(unplanned).map((field) => field.id);
       // The resume goes into the first box that asks for it, without the server.
       const file = await readKeptResume(storage);
       const box = file && empty.find((field) => field.resume);
       const asked = empty
-        .filter((field) => field !== box && field.type !== "buttons")
+        .filter((field) => field !== box && !unplanned(field))
         .map((field) => ({ ...field, resume: undefined }));
       const { plan, left, askable, note } = await planFor(tabId, asked, profile, false);
       if (box) plan.push({ id: box.id, value: file.name, file, by: "code" });
@@ -183,7 +198,7 @@ export function createFillForm({
           value: item.value,
           ai: item.by !== "code",
         }));
-      const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || pairs.includes(id));
+      const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || theirs.includes(id));
       await show(tabId, {
         mode: "done",
         values,
@@ -304,7 +319,9 @@ export function createFillForm({
           .filter((entry) => entry.id && answerable(entry));
         if (entries.length === 0) return fail("The page has changed. Press Fill this page again.");
         const { url = "" } = await chromeApi.tabs.get(target);
-        const saved = await rememberAnswers(storage, entries, url);
+        // What was ticked is said once and never kept.
+        const kept = entries.filter(({ type }) => type !== "checkboxes");
+        const saved = await rememberAnswers(storage, kept, url);
         const { filled } = await typeIn(
           target,
           entries.map(({ id, value }) => ({ id, value })),
