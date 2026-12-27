@@ -23,7 +23,8 @@ test.beforeAll(async () => {
     if (!route.request().url().endsWith("/forms")) return route.fulfill({ json: { skills: [] } });
     const body = route.request().postDataJSON();
     asked.push(body);
-    const id = (label) => body.fields.find((field) => field.label.startsWith(label)).id;
+    // A page filled again asks only what is still empty, so a box may be missing.
+    const id = (label) => body.fields.find((field) => field.label.startsWith(label))?.id;
     const why = id("Why should");
     const degree = id("Highest qualification");
     if (body.useAi) {
@@ -37,7 +38,7 @@ test.beforeAll(async () => {
     const plan = [{ id: id("Full name"), value: "Asha Rao", by: "code" }].filter(() =>
       body.fields.some((field) => field.label === "Full name"),
     );
-    if (salary) plan.push({ id: id("Expected salary"), value: salary, by: "code" });
+    if (salary && id("Expected salary")) plan.push({ id: id("Expected salary"), value: salary, by: "code" });
     const askable = body.fields.filter((field) => [why, degree].includes(field.id)).map((field) => field.id);
     const left = body.fields.map((field) => field.id).filter((one) => !plan.some((item) => item.id === one));
     await route.fulfill({ json: { plan, left, askable, asked: [], note: null } });
@@ -448,6 +449,31 @@ test("each job is filled from its saved entry, with its own tick box to agree", 
   await expect(onPage("I currently work here").first()).toBeChecked();
   await expect(onPage("I currently work here").last()).not.toBeChecked();
   await expect(onPage("Location").first()).toHaveValue("Remote");
+  await site.close();
+  await settings.close();
+});
+
+test("Fill this form keeps what was picked in the box, and Save fills the rest", async () => {
+  pages["/pick"] = `<fieldset><label>School or University <input value="State College"></label>
+    <label>Degree <select required><option value="0">Please Select</option>
+      <option value="m">Master of Science</option></select></label></fieldset>
+    <label>Full name <input></label><label>Why should we hire you? <textarea></textarea></label>
+    <label>Highest qualification <input></label>`;
+  const site = await context.newPage();
+  await site.goto("http://careers.test/pick");
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/pick" });
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.runtime.sendMessage({ action: "form", step: "fill" });
+  });
+  const panel = site.locator("parakh-fill");
+  await panel.getByLabel("Degree").selectOption("Master of Science");
+  await panel.getByRole("button", { name: "Fill this form" }).click();
+  await expect(site.locator("fieldset select")).toHaveValue("m");
+  await expect(panel.getByText("1 answer saved.")).toBeVisible();
+  await expect(panel.getByText("Filled answers")).toBeVisible();
   await site.close();
   await settings.close();
 });
