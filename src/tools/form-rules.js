@@ -14,6 +14,7 @@ export const framedApplication = (fields) =>
   looksLikeApplication(fields) &&
   (fields.some(({ resume }) => resume) || WHO_YOU_ARE.every((asks) => fields.some(asks)));
 
+export const isTick = ({ type }) => type === "checkbox" || type === "checkboxes";
 export const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
 // Ticking a lone box is consent, a file is theirs to attach, a secret is never asked for here,
 // and a button pair still listed as buttons would send the form.

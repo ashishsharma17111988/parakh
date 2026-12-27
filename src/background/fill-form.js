@@ -16,6 +16,7 @@ import {
   answerable,
   framedApplication,
   isEmail,
+  isTick,
   labelsOf,
   looksLikeApplication,
   progressOf,
@@ -226,9 +227,11 @@ export function createFillForm({
   }
 
   // A later step of an application may ask only its own questions, so in a tab
-  // that was filled, any short form on the same website counts.
+  // that was filled, a short form on the same website counts, and so does a
+  // consent page with a box or two to tick.
+  const laterStep = (fields) => fields.length >= 3 || (fields.length > 0 && fields.every(isTick));
   const isForm = async (tabId, fields) =>
-    looksLikeApplication(fields) || (fields.length >= 3 && (await siteOf(tabId)) === (await readSites())[tabId]);
+    looksLikeApplication(fields) || (laterStep(fields) && (await siteOf(tabId)) === (await readSites())[tabId]);
 
   async function worthAButton(tabId) {
     const fields = await readFields(tabId);
