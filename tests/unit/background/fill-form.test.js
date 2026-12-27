@@ -680,3 +680,28 @@ test("the person swaps the colleges Parakh chose for two empty blocks", async ()
   assert.equal((await fillForm.swap(7, [{ id: "p9", label: "Gone", from: "MIT", value: "MIT" }])).ok, false);
   assert.equal((await fillForm.swap(7, [{ id: "p0", label: "School", from: "MIT", value: "Nowhere" }])).ok, false);
 });
+
+test("a tick in a job's block is shown with the job and never counted as saved", async () => {
+  const fields = [
+    field("p0", "Company", { held: "Acme", filled: true }),
+    field("p1", "Location"),
+    field("p2", "I currently work here", { type: "checkbox" }),
+  ];
+  const saved = { details: { details: {}, answers: {}, experience: [{ company: "Acme" }] } };
+  const { fillForm, seen } = setup({ fields, saved, takes: ["p1", "p2"] });
+  await (
+    await fillForm.start()
+  ).done;
+  assert.deepEqual(
+    seen.panels.at(-1).open.map(({ id, block }) => [id, block]),
+    [
+      ["p1", "p0"],
+      ["p2", "p0"],
+    ],
+  );
+  const reply = await fillForm.save(7, [
+    { id: "p1", label: "Location", value: "Pune" },
+    { id: "p2", label: "I currently work here", value: "yes" },
+  ]);
+  assert.equal(reply.saved, 1);
+});

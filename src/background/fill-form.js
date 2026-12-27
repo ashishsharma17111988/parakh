@@ -356,7 +356,7 @@ export function createFillForm({
           frameId,
         );
         const typed = entries.filter(({ id }) => filled.includes(id));
-        const inBlocks = typed.filter(({ id }) => blocks.has(id)).length;
+        const inBlocks = typed.filter(({ id, type }) => blocks.has(id) && type !== "checkbox").length;
         return {
           ok: true,
           filled: typed.map(({ panelId }) => panelId),
