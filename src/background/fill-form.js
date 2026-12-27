@@ -27,6 +27,9 @@ export const looksLikeApplication = (fields) =>
   fields.length >= 3 &&
   (fields.some(({ resume }) => resume) || WHO_YOU_ARE.filter((asks) => fields.some(asks)).length >= 2);
 
+// A site that reads an attached resume redraws its form, wiping what was typed
+// meanwhile. The form has settled once it looks the same this many times over.
+const SETTLE = { every: 1500, same: 3, most: 8 };
 // A form drawn by script can appear after the page says it has loaded.
 const LOOKS = [0, 1500];
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -146,6 +149,30 @@ export function createFillForm({
     );
   }
 
+  async function settled(tabId) {
+    let last = "";
+    for (let look = 0, same = 0; look < SETTLE.most && same < SETTLE.same; look++) {
+      await wait(SETTLE.every);
+      const now = JSON.stringify((await readFields(tabId)).map(({ label, filled }) => [label, filled]));
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }
+  }
+
+  // The resume goes into the first box that asks for it, without the server, and
+  // before anything else is typed. Returns the form as it is afterwards, and
+  // what to list for the file if the box took it.
+  async function attachResume(tabId, form) {
+    const file = await readKeptResume(storage);
+    const box = file && form.fields.find((field) => field.resume && !field.filled);
+    if (!box) return { ...form, attached: [] };
+    const { filled } = await typeIn(tabId, [{ id: box.id, value: file.name, file }], form.frameId);
+    if (!filled.includes(box.id)) return { ...form, attached: [] };
+    await settled(tabId);
+    const attached = [{ label: box.label || "Resume", value: file.name, ai: false }];
+    return { ...(await readForm(tabId)), attached };
+  }
+
   // A short create-account page gets the saved email and nothing else. Nothing
   // is sent to the server, and the password boxes are never read or filled.
   const isSignUp = async (tabId, fields) =>
@@ -170,11 +197,13 @@ export function createFillForm({
   async function fill(tabId, profile) {
     const stopKeepAlive = keepAlive();
     try {
-      const { frameId, fields: seen } = await readForm(tabId);
+      const form = await readForm(tabId);
+      if (await isSignUp(tabId, form.fields)) return await fillEmail(tabId, form.fields);
+      const { frameId, fields: seen, attached } = await attachResume(tabId, form);
       const fields = await withChoices(tabId, seen, frameId);
-      if (await isSignUp(tabId, fields)) return await fillEmail(tabId, fields);
-      const empty = fields.filter((field) => !field.filled);
-      if (empty.length === 0) {
+      // A site may empty its file box once it has the file.
+      const empty = fields.filter((field) => !field.filled && !(field.resume && attached.length));
+      if (empty.length === 0 && attached.length === 0) {
         await show(tabId, { mode: "done", note: "There is nothing empty to fill on this page." });
         return;
       }
@@ -182,22 +211,13 @@ export function createFillForm({
       // only ever the person's pick.
       const unplanned = (field) => ["buttons", "checkboxes"].includes(field.type);
       const theirs = empty.filter(unplanned).map((field) => field.id);
-      // The resume goes into the first box that asks for it, without the server.
-      const file = await readKeptResume(storage);
-      const box = file && empty.find((field) => field.resume);
-      const asked = empty
-        .filter((field) => field !== box && !unplanned(field))
-        .map((field) => ({ ...field, resume: undefined }));
+      const asked = empty.filter((field) => !unplanned(field)).map((field) => ({ ...field, resume: undefined }));
       const { plan, left, askable, note } = await planFor(tabId, asked, profile, false);
-      if (box) plan.push({ id: box.id, value: file.name, file, by: "code" });
       const { filled, failed } = await typeIn(tabId, plan, frameId);
-      const values = plan
+      const typed = plan
         .filter((item) => filled.includes(item.id))
-        .map((item) => ({
-          label: labelsOf(fields, [item.id])[0] || "Resume",
-          value: item.value,
-          ai: item.by !== "code",
-        }));
+        .map((item) => ({ label: labelsOf(fields, [item.id])[0], value: item.value, ai: item.by !== "code" }));
+      const values = [...attached, ...typed];
       const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || theirs.includes(id));
       await show(tabId, {
         mode: "done",
