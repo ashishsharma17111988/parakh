@@ -90,6 +90,17 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await expect(panel.getByRole("button", { name: /^Draft with AI/ })).toHaveCount(2);
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/filled.png` });
 
+  // The box can be dragged out of the way by its header.
+  const bar = await panel.locator(".brand").boundingBox();
+  await site.mouse.move(bar.x + 90, bar.y + 20);
+  await site.mouse.down();
+  await site.mouse.move(120, 80, { steps: 5 });
+  await site.mouse.up();
+  const moved = await panel.locator(".brand").boundingBox();
+  expect(moved.x).toBeLessThan(bar.x - 100);
+  await panel.locator(".brand").press("ArrowLeft");
+  await expect.poll(async () => (await panel.locator(".brand").boundingBox()).x).toBeLessThan(moved.x);
+
   // A script on the page cannot press a button for the person.
   const all = panel.getByRole("button", { name: "Draft all with AI" });
   await all.evaluate((button) => button.click());
@@ -117,6 +128,8 @@ test("fills from the popup, leaves a button for the next page and never submits"
 
   // The next form gets what was saved, with no AI.
   await site.goto(`${FORM_URL}?again`);
+  // And the box is where it was left.
+  await expect.poll(async () => (await panel.locator(".box, .pill").boundingBox()).x).toBeLessThan(bar.x - 100);
   await panel.getByRole("button", { name: "Fill this page" }).click();
   await expect(panel).toContainText("Parakh filled 2 fields");
   await expect(panel.getByRole("button", { name: "Draft all with AI" })).toBeVisible();

@@ -64,8 +64,26 @@ export function readFormFields() {
     nearLabel(radio) ||
     clean(radio.name);
 
+  // "Attach" says what the button does, not what the file is. The block round it does.
+  const fileLabel = (element) => {
+    const own = ownLabel(element);
+    if (!/^(attach|upload|browse|choose|select)( a)?( file)?$/i.test(own)) return own;
+    const set = element.closest("[role='group'], fieldset");
+    return (
+      clean(byIds(set?.getAttribute("aria-labelledby"))) ||
+      clean(set?.querySelector("legend")?.textContent) ||
+      clean(element.id.replace(/[_-]+/g, " ")) ||
+      own
+    );
+  };
+
   // A field nobody can see may be there to collect what the person did not mean to give.
   const visible = (element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  // A dropdown a site draws itself fades its box out once something is chosen.
+  const fadedChoice = (element) => {
+    const control = element.getAttribute("role") === "combobox" && element.closest('[class*="control"]');
+    return Boolean(control) && visible(control);
+  };
   // Sites often hide a radio button or tick box and draw their own round it.
   const drawnOver = (element) => {
     if (!["radio", "checkbox"].includes(element.type)) return false;
@@ -94,6 +112,7 @@ export function readFormFields() {
   const shown = (element) =>
     visible(element) ||
     drawnOver(element) ||
+    fadedChoice(element) ||
     (element.type === "file" &&
       ([element.labels?.[0], element.parentElement].some((near) => near && visible(near)) ||
         resumeAskedRound(element)));
@@ -162,8 +181,8 @@ export function readFormFields() {
     let type = element.type;
     if (isSelect) type = "select";
     if (element.tagName === "TEXTAREA") type = "textarea";
-    const label = ownLabel(element);
     const file = type === "file";
+    const label = file ? fileLabel(element) : ownLabel(element);
     const combo = element.tagName === "INPUT" && element.getAttribute("role") === "combobox";
     fields.push({
       id,
@@ -227,11 +246,18 @@ export async function fillFormFields(plan) {
     return true;
   }
 
+  const marked = (button) =>
+    button.matches("[aria-pressed='true'], [aria-checked='true']") ||
+    /selected|active|checked|pressed/i.test(button.className);
+
   function choose(elements, value) {
     const pair = elements[0].tagName === "BUTTON";
     const reads = (one) => (pair ? one.textContent : (one.labels?.[0]?.textContent ?? one.value));
     const choice = elements.find((one) => same(reads(one), value));
-    if (!choice || elements.some((one) => one.checked)) return false;
+    if (!choice) return false;
+    // The answer they already gave counts. A second press could take it back.
+    if (pair && marked(choice)) return true;
+    if (elements.some((one) => one.checked)) return choice.checked;
     if (pair && (choice.disabled || (choice.form && choice.type !== "button"))) return false;
     // React and others only notice a choice that is clicked. Neither kind can submit.
     choice.click();
@@ -243,7 +269,8 @@ export async function fillFormFields(plan) {
     const reads = (box) => (box.labels?.[0]?.textContent ?? box.value).replace(/\s+/g, " ").trim().slice(0, 200);
     const wanted = String(value).split("\n");
     const picked = elements.filter((box) => wanted.some((one) => same(reads(box), one)));
-    if (picked.length !== wanted.length || elements.some((box) => box.checked)) return false;
+    if (picked.length !== wanted.length) return false;
+    if (elements.some((box) => box.checked)) return elements.every((box) => box.checked === picked.includes(box));
     for (const box of picked) box.click();
     return picked.every((box) => box.checked);
   }
@@ -252,7 +279,9 @@ export async function fillFormFields(plan) {
   // its options a moment later.
   const pause = () => new Promise((done) => setTimeout(done, 30));
   async function openList(element) {
-    element.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    // Some open on the press and some on the release.
+    for (const name of ["mousedown", "mouseup"])
+      element.dispatchEvent(new window.MouseEvent(name, { bubbles: true, button: 0 }));
     for (let look = 0; look < 15; look++) {
       const list = element.getAttribute("aria-controls") || element.getAttribute("aria-owns");
       const options = [...(document.getElementById(list)?.querySelectorAll("[role='option']") ?? [])];
@@ -270,6 +299,14 @@ export async function fillFormFields(plan) {
     return options.length ? Boolean(option) : undefined;
   }
 
+  // What the person sees in the box. A dropdown a site draws itself keeps the
+  // choice beside it.
+  function heldBy(element) {
+    if (element.tagName === "SELECT") return element.value && element.selectedOptions[0].textContent;
+    if (element.value !== "" || element.getAttribute("role") !== "combobox") return element.value;
+    return element.closest('[class*="control"]')?.querySelector('[class*="single-value"]')?.textContent ?? "";
+  }
+
   async function fill(elements, value, file) {
     const [element] = elements;
     if (!element || element.disabled || element.readOnly) return false;
@@ -279,7 +316,8 @@ export async function fillFormFields(plan) {
     // Ticking a box is consent.
     if (element.type === "checkbox") return false;
     // What is already there stays. The same answer needs no typing.
-    if (element.value !== "") return element.tagName !== "SELECT" && same(element.value, value);
+    const shown = heldBy(element);
+    if (shown !== "") return same(shown, value);
     if (element.getAttribute("role") === "combobox") {
       const picked = await pick(element, value);
       if (picked !== undefined) return picked;
