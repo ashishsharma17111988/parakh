@@ -87,3 +87,18 @@ def test_refining_sends_the_current_answers_and_keeps_their_numbers():
     assert "7 years" in found["answers"]["Why should we hire you?"]
     request = llm.calls[0][1]["content"]
     assert "7 years of Node.js" in request and "ignored" not in request
+
+
+def job(**values):
+    names = ["company", "title", "location", "from", "to", "description"]
+    return call_tool("save_experience", {name: values.get(name, "") for name in names})
+
+
+def test_keeps_each_job_and_two_roles_at_one_company():
+    profile = {"resumeText": "Lead at Acme, 2021 to Present. Engineer at Acme, 2018 to 2021, ran 3 services."}
+    lead = job(company="Acme", title="Lead", to="Present")
+    engineer = job(company="Acme", title="Engineer", description="Ran 3 services.")
+    wrong = job(company="Acme", title="Engineer", description="Ran 9 services.")
+    found, llm = draft(lead, lead, engineer, wrong, profile=profile)
+    assert [one["title"] for one in found["experience"]] == ["Lead", "Engineer"]
+    assert "description" in last_result(llm)["error"]

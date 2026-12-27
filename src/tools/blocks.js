@@ -1,110 +1,180 @@
-// A form asks for each college as its own block of boxes under the same names.
-// Code tells the blocks apart by the name box and gives each one its own saved
-// entry, so one college's degree never lands under another.
+// A form asks for each college or job as its own block of boxes under the same
+// names. Code tells the blocks apart by the name box and gives each one its own
+// saved entry, so one college's degree never lands under another.
 
 import { SECTIONS, sameName } from "./details.js";
 
-// The boxes that open a block. The page function takes this as text.
-export const NAME_BOXES =
-  "^(name of (the )?)?(school|university|college|institution|institute)" +
-  "(\\s*(or|/|&)\\s*(university|college|institution))?(\\s+name)?[\\s*:]*$";
-const NAME_BOX = new RegExp(NAME_BOXES, "i");
-
-const SLOTS = [
-  ["degree", /^(degree|degree type|qualification)[\s*:]*$/i],
-  ["field", /^(field of study|major|area of study|discipline|speciali[sz]ation)\b/i],
-  ["gpa", /\bgpa\b|overall result|grade point/i],
+const DATES = [
   ["from", /^(from|start (date|year))\b/i],
   ["to", /^(to|end (date|year)|graduation (date|year))\b/i],
 ];
-const slotOf = ({ label }) => SLOTS.find(([, said]) => said.test(label))?.[0];
 
-// [{ box, slots: [[name, field]] }]. A tick box inside a block is left to the
-// person, and any other question ends the block.
-export function findBlocks(fields) {
+// name: the box that names a block, as the text the page function takes.
+// lead: a box some sites put before the name box.
+const KINDS = {
+  education: {
+    name:
+      "^(name of (the )?)?(school|university|college|institution|institute)" +
+      "(\\s*(or|/|&)\\s*(university|college|institution))?(\\s+name)?[\\s*:]*$",
+    slots: [
+      ["degree", /^(degree|degree type|qualification)[\s*:]*$/i],
+      ["field", /^(field of study|major|area of study|discipline|speciali[sz]ation)\b/i],
+      ["gpa", /\bgpa\b|overall result|grade point/i],
+      ...DATES,
+    ],
+    tick: /currently (attend|study)/i,
+    pick: "College picked for this block",
+    none: "College",
+  },
+  experience: {
+    name: "^(company|employer|organi[sz]ation)(\\s+name)?[\\s*:]*$",
+    slots: [
+      ["title", /^(job title|position( title)?|role|designation)[\s*:]*$/i],
+      ["location", /^((job|work) )?location\b/i],
+      ["description", /^((role|job) )?(description|responsibilities|duties)\b/i],
+      ...DATES,
+    ],
+    tick: /currently (work|employed)/i,
+    lead: "title",
+    pick: "Company picked for this block",
+    none: "Job",
+  },
+};
+
+export const NAME_BOXES = Object.values(KINDS)
+  .map(({ name }) => name)
+  .join("|");
+
+const slotOf = (kind, { label }) => kind.slots.find(([, said]) => said.test(label))?.[0];
+
+// Blocks of one kind: [{ box, slots: [[name, field]], ticks: [field] }]. A tick
+// box inside a block is left to the person, and any other question ends it.
+function blocksOfKind(fields, kind) {
+  const names = new RegExp(kind.name, "i");
+  const isLead = (field) => Boolean(field && kind.lead && slotOf(kind, field) === kind.lead);
+  const leadFirst = isLead(fields[fields.findIndex(({ label }) => names.test(label)) - 1]);
   const blocks = [];
   let open = null;
-  for (const field of fields) {
-    const slot = slotOf(field);
-    if (NAME_BOX.test(field.label)) blocks.push((open = { box: field, slots: [] }));
-    else if (open && slot) open.slots.push([slot, field]);
+  fields.forEach((field, at) => {
+    const slot = slotOf(kind, field);
+    if (names.test(field.label)) {
+      const before = leadFirst && isLead(fields[at - 1]) ? fields[at - 1] : null;
+      if (before && open) open.slots = open.slots.filter(([, one]) => one !== before);
+      open = { box: field, slots: before ? [[kind.lead, before]] : [], ticks: [] };
+      blocks.push(open);
+    } else if (open && slot) open.slots.push([slot, field]);
+    else if (open && field.type === "checkbox" && kind.tick.test(field.label)) open.ticks.push(field);
     else if (field.type !== "checkbox") open = null;
-  }
+  });
   return blocks.filter((block) => block.slots.length > 0);
 }
 
-const year = (entry) => Number(/\d{4}/.exec(entry.to ?? "")?.[0] ?? 0);
+export const findBlocks = (fields) =>
+  Object.entries(KINDS).flatMap(([name, kind]) =>
+    blocksOfKind(fields, kind).map((block) => ({ ...block, kind: name })),
+  );
 
-// A block that names its college gets that entry. Empty blocks get the others,
-// the latest first, but only when every named block was recognised: a college
-// spelled another way must not be entered a second time.
-export function assignEntries(blocks, entries) {
-  const { key } = SECTIONS.education;
-  const named = blocks.map(({ box }) => (box.held ? entries.find((entry) => sameName(entry[key], box.held)) : null));
+const CURRENT = /present|current|now|till date/i;
+const year = ({ to = "" }) => (CURRENT.test(to) ? Infinity : Number(/\d{4}/.exec(to)?.[0] ?? 0));
+
+// How one saved entry is told from the others: two jobs at one company need
+// their titles too.
+function nameOf(entry, entries, kind) {
+  const { key, also } = SECTIONS[kind];
+  const twice = entries.filter((one) => sameName(one[key], entry[key])).length > 1;
+  return twice && also && entry[also] ? `${entry[key]}, ${entry[also]}` : entry[key];
+}
+
+// A block that names its entry gets it. Empty blocks get the others, the latest
+// first, but only when every named block was recognised: a college spelled
+// another way must not be entered a second time.
+export function assignEntries(blocks, entries, kind = "education") {
+  const { key } = SECTIONS[kind];
+  const used = new Set();
+  const named = blocks.map(({ box }) => {
+    if (!box.held) return null;
+    const same = entries.filter((entry) => sameName(entry[key], box.held));
+    const entry = same.find((one) => !used.has(one)) ?? same[0];
+    used.add(entry);
+    return entry;
+  });
   const strangers = blocks.some(({ box }, at) => box.held && !named[at]);
-  const spare = strangers ? [] : entries.filter((entry) => !named.includes(entry)).sort((a, b) => year(b) - year(a));
+  const spare = strangers ? [] : entries.filter((entry) => !used.has(entry)).sort((a, b) => year(b) - year(a));
   return blocks.map((block, at) => {
     const entry = named[at] ?? (block.box.held ? null : (spare.shift() ?? null));
-    return { ...block, entry, title: block.box.held || entry?.[key] || `College ${at + 1}` };
+    const title = block.box.held || (entry ? nameOf(entry, entries, kind) : `${KINDS[kind].none} ${at + 1}`);
+    return { ...block, entry, title };
   });
 }
 
 const sameOption = (value) => (option) => option.trim().toLowerCase() === value.trim().toLowerCase();
 // What a box can take of a saved value: a dropdown only one of its own options.
-const fits = (field, value) => (field.options?.length ? field.options.find(sameOption(value ?? "")) : value);
+// "Present" is no date: the site has its own tick box for that.
+function fits(field, value, name) {
+  if (name === "to" && CURRENT.test(value ?? "")) return undefined;
+  return field.options?.length ? field.options.find(sameOption(value ?? "")) : value;
+}
 // The name box belongs to its block like the rest.
-const inBlock = ({ box, slots }) => [[SECTIONS.education.key, box], ...slots];
+const inBlock = ({ box, slots, kind }) => [[SECTIONS[kind].key, box], ...slots];
 
-// The colleges a block Parakh chose for may take: any not already on the form.
-function choicesFor(blocks, entries) {
-  const { key } = SECTIONS.education;
-  const written = blocks.filter(({ box }) => box.filled).map(({ entry }) => entry);
-  return entries.filter((entry) => !written.includes(entry)).map((entry) => entry[key]);
+// The blocks to handle here, each kind with its saved entries. A lone "Company"
+// with a title is an ordinary question until there is a job history to use.
+function assigned(fields, saved) {
+  return Object.keys(KINDS).flatMap((kind) => {
+    const entries = saved?.[kind] ?? [];
+    const found = findBlocks(fields).filter((block) => block.kind === kind);
+    if (kind === "experience" && entries.length === 0 && found.length < 2) return [];
+    // What Parakh wrote in a box can be swapped for any entry not already written.
+    const blocks = assignEntries(found, entries, kind);
+    const written = new Set(blocks.filter(({ box }) => box.filled).map(({ entry }) => entry));
+    const choices = entries.filter((entry) => !written.has(entry)).map((entry) => nameOf(entry, entries, kind));
+    return blocks.map((block) => ({ ...block, choices }));
+  });
 }
 
 // What the saved entries fill, what is left to ask, and the block each field is
-// in. A block Parakh named itself also lists the colleges it could have instead.
-export function planBlocks(fields, entries) {
+// in. A block Parakh named itself also lists the entries it could have instead.
+export function planBlocks(fields, saved) {
   const plan = [];
   const open = [];
   const blockOf = new Map();
-  const assigned = assignEntries(findBlocks(fields), entries);
-  const choices = choicesFor(assigned, entries);
-  const blocks = assigned.map((block) => {
-    const { box, entry, title } = block;
+  const blocks = assigned(fields, saved).map((block) => {
+    const { box, entry, title, choices, kind, ticks } = block;
     const view = { id: box.id, label: box.label, title };
+    for (const field of ticks) blockOf.set(field.id, view);
     for (const [name, field] of inBlock(block)) {
       blockOf.set(field.id, view);
       if (field.filled) continue;
-      const offered = fits(field, entry?.[name]);
+      const offered = fits(field, entry?.[name], name);
       if (offered) plan.push({ id: field.id, value: offered, by: "code" });
       else open.push(field.id);
     }
     const chosen = !box.filled && plan.some(({ id }) => id === box.id);
-    return chosen && choices.length > 1 ? { ...view, choices } : view;
+    return chosen && choices.length > 1 ? { ...view, choices, pick: KINDS[kind].pick } : view;
   });
   return { plan, open, blockOf, blocks };
 }
 
-// The person picks another college for some blocks: [{ id, school }], by the
-// name box's id. Each box Parakh typed (`was`) takes the new college's value or
-// is emptied. The page leaves alone whatever no longer reads as `was`.
-export function swapBlocks(fields, entries, picks) {
-  const { key } = SECTIONS.education;
-  const named = (name) => entries.find((entry) => sameName(entry[key], name));
+// The person picks another entry for some blocks: [{ id, from, to }], by the
+// name box's id and the entries' names. Each box Parakh typed (`was`) takes the
+// new entry's value or is emptied. The page leaves alone whatever no longer
+// reads as `was`.
+export function swapBlocks(fields, saved, picks) {
   const plan = [];
   const open = [];
   const blockOf = new Map();
   for (const block of findBlocks(fields)) {
     const pick = picks.find(({ id }) => id === block.box.id);
-    const next = pick && named(pick.school);
+    const entries = saved?.[block.kind] ?? [];
+    const named = (name) => entries.find((entry) => nameOf(entry, entries, block.kind) === name);
+    const next = pick && named(pick.to);
     if (!next) continue;
-    const view = { id: block.box.id, title: next[key] };
-    const old = named(block.box.held);
+    const view = { id: block.box.id, title: pick.to };
+    const old = named(pick.from);
     for (const [name, field] of inBlock(block)) {
       blockOf.set(field.id, view);
-      const value = fits(field, next[name]) ?? "";
-      const was = fits(field, old?.[name]) ?? "";
+      const value = fits(field, next[name], name) ?? "";
+      const was = fits(field, old?.[name], name) ?? "";
       if (value || was) plan.push({ id: field.id, value, was });
       if (!value && (was || !field.filled)) open.push(field.id);
     }
@@ -112,12 +182,15 @@ export function swapBlocks(fields, entries, picks) {
   return { plan, open, blockOf };
 }
 
-// What the person saved in the blocks, one entry per college, to remember.
+// What the person saved in the blocks, one entry per college or job, to
+// remember: { education: [], experience: [] }.
 export function learnedEntries(fields, answers) {
   const given = new Map(answers.map(({ id, value }) => [id, value]));
-  return findBlocks(fields).flatMap(({ box, slots }) => {
-    const school = given.get(box.id) || box.held;
-    const values = slots.filter(([, field]) => given.has(field.id)).map(([name, field]) => [name, given.get(field.id)]);
-    return school && values.length > 0 ? [{ [SECTIONS.education.key]: school, ...Object.fromEntries(values) }] : [];
-  });
+  const learned = Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, []]));
+  for (const { box, slots, kind } of findBlocks(fields)) {
+    const name = given.get(box.id) || box.held;
+    const values = slots.filter(([, field]) => given.has(field.id)).map(([slot, field]) => [slot, given.get(field.id)]);
+    if (name && values.length > 0) learned[kind].push({ [SECTIONS[kind].key]: name, ...Object.fromEntries(values) });
+  }
+  return learned;
 }

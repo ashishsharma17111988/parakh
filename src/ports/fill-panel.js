@@ -6,8 +6,8 @@
 // state: { mode: "button" | "busy" | "done" | "error" | "applied" | "follow" | "closed", values, open, blocks, left, note }
 // values: what was typed. open: [{ id, label, type, options, required, draft }]
 // for the person to answer here. left: names of what only they can do.
-// blocks: [{ id, label, title, choices }], one per college on the form. A question
-// names its block, and choices are offered where Parakh chose the college.
+// blocks: [{ id, label, title, choices, pick }], one per college or job on the
+// form. A question names its block, and choices are offered where Parakh chose.
 // saved: what Save or a swap just did, said at the top.
 export function showFillPanel(state) {
   const HOST = "parakh-fill";
@@ -248,11 +248,11 @@ export function showFillPanel(state) {
   // What is typed here and not yet saved survives a redraw.
   const asTyped = (questions) => questions.map((question) => ({ ...question, value: boxes.get(question.id).value() }));
 
-  // Another college for a block. One that had it takes this block's in return.
-  async function swap(block, school, select) {
-    const other = state.blocks.find((one) => one !== block && one.choices && one.title === school);
-    const picks = [{ id: block.id, label: block.label, value: school }];
-    if (other) picks.push({ id: other.id, label: other.label, value: block.title });
+  // Another entry for a block. One that had it takes this block's in return.
+  async function swap(block, chosen, select) {
+    const other = state.blocks.find((one) => one !== block && one.choices && one.title === chosen);
+    const pick = ({ id, label, title }, value) => ({ id, label, from: title, value });
+    const picks = [pick(block, chosen), ...(other ? [pick(other, block.title)] : [])];
     select.disabled = true;
     const reply = await send("swap", picks);
     select.disabled = false;
@@ -269,12 +269,12 @@ export function showFillPanel(state) {
 
   function picker(block) {
     const wrap = make("div", "", "field");
-    const name = make("label", "College picked for this block");
+    const name = make("label", block.pick);
     const input = make("select");
     input.id = name.htmlFor = `pick-${block.id}`;
-    for (const school of block.choices) {
-      const option = make("option", school);
-      option.value = school;
+    for (const choice of block.choices) {
+      const option = make("option", choice);
+      option.value = choice;
       input.append(option);
     }
     input.value = block.title;
@@ -285,12 +285,13 @@ export function showFillPanel(state) {
     return wrap;
   }
 
-  // Boxes under one college sit together under its name.
-  function collegeParts(questions) {
+  // Boxes under one college or job sit together under its name.
+  function blockParts(open) {
     return (state.blocks ?? []).flatMap((block) => {
-      const own = questions.filter((question) => question.block === block.id);
+      const own = open.filter((question) => question.block === block.id);
       if (own.length === 0 && !block.choices) return [];
-      return [make("p", block.title, "group"), ...(block.choices ? [picker(block)] : []), ...own.map(field)];
+      const rows = own.map((question) => (question.type === "checkbox" ? agreement(question) : field(question)));
+      return [make("p", block.title, "group"), ...(block.choices ? [picker(block)] : []), ...rows];
     });
   }
 
@@ -426,7 +427,7 @@ export function showFillPanel(state) {
     const { values = [], open = [], left = [] } = state;
     const parts = [];
     if (values.length) parts.push(filledList(values));
-    const agreements = open.filter(({ type }) => type === "checkbox");
+    const agreements = open.filter(({ type, block }) => type === "checkbox" && block === undefined);
     const questions = open.filter(({ type }) => type !== "checkbox");
     if (questions.length) {
       parts.push(make("strong", `Not filled yet (${questions.length})`));
@@ -439,7 +440,7 @@ export function showFillPanel(state) {
       }
       parts.push(...questions.filter((question) => question.block === undefined).map(field));
     }
-    parts.push(...collegeParts(questions));
+    parts.push(...blockParts(open));
     if (agreements.length) {
       parts.push(make("strong", `For you to agree to (${agreements.length})`));
       parts.push(...agreements.map(agreement));

@@ -43,7 +43,7 @@ const MAX_SENT_OPTIONS = 2000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
 
-const NOT_SAVED = "That college is no longer in Your details.";
+const NOT_SAVED = "That entry is no longer in Your details.";
 const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
 
 // A locked vault goes on to the message handler, which shows the unlock screen.
@@ -119,7 +119,6 @@ export function createFillForm({
     return held ? { frameId: held.frameId, fields: held.result } : { frameId: 0, fields: top };
   }
   const readFields = async (tabId) => (await readForm(tabId)).fields;
-  const readEducation = async () => (await readDetails(storage))?.education ?? [];
   const typeIn = async (tabId, plan, frameId) =>
     (await run(tabId, page.fillFields, [plan], frameId)) ?? { filled: [], failed: [] };
 
@@ -197,8 +196,8 @@ export function createFillForm({
       // only ever the person's pick.
       const unplanned = (field) => ["buttons", "checkbox", "checkboxes"].includes(field.type);
       const theirs = empty.filter(unplanned).map((field) => field.id);
-      // College blocks are filled here from the saved list. The server never sees them.
-      const blocks = planBlocks(fields, await readEducation());
+      // College and job blocks are filled here from the saved lists. The server never sees them.
+      const blocks = planBlocks(fields, await readDetails(storage));
       const asked = empty
         .filter((field) => !unplanned(field) && !blocks.blockOf.has(field.id))
         .map((field) => ({ ...field, resume: undefined }));
@@ -222,7 +221,7 @@ export function createFillForm({
         open: open
           .filter(offerable)
           .map((field) => asQuestion(field, askable.includes(field.id), blocks.blockOf.get(field.id))),
-        // A college's name can be swapped only if Parakh typed it.
+        // A block's name can be swapped only if Parakh typed it.
         blocks: blocks.blocks.map(({ choices, ...block }) =>
           choices && filled.includes(block.id) ? { ...block, choices } : block,
         ),
@@ -341,14 +340,15 @@ export function createFillForm({
         // Nor is an answer to one of several boxes with the same name, such as two
         // degrees: it would be typed into all of them next time.
         const namedOnce = ({ label }) => fields.filter((field) => field.label === label).length === 1;
-        const blocks = planBlocks(fields, []).blockOf;
+        const details = await readDetails(storage);
+        const blocks = planBlocks(fields, details).blockOf;
         const ticked = ["checkbox", "checkboxes"];
         const kept = entries.filter(
           (entry) => !ticked.includes(entry.type) && !blocks.has(entry.id) && namedOnce(entry),
         );
-        // A college's boxes are remembered with that college instead.
+        // A block's boxes are remembered with its college or job instead.
         const learned = learnedEntries(fields, entries);
-        await learnEntries(storage, learned);
+        for (const [name, list] of Object.entries(learned)) await learnEntries(storage, list, name);
         const saved = await rememberAnswers(storage, kept, url);
         const { filled } = await typeIn(
           target,
@@ -360,23 +360,23 @@ export function createFillForm({
         return {
           ok: true,
           filled: typed.map(({ panelId }) => panelId),
-          saved: saved + (learned.length ? inBlocks : 0),
+          saved: saved + (Object.values(learned).flat().length ? inBlocks : 0),
         };
       });
     },
 
-    // Gives college blocks Parakh chose for another saved college.
+    // Gives blocks Parakh chose for another saved college or job.
     async swap(tabId, answers) {
       const target = tabId ?? (await activeTabId(chromeApi));
       return alone(target, async () => {
         const { frameId, fields } = await readForm(target);
-        const entries = await readEducation();
+        const details = await readDetails(storage);
         const picks = answers.flatMap((answer) => {
           const box = stillThere(fields, answer);
-          return box ? [{ id: box.id, school: answer.value, panelId: answer.id }] : [];
+          return box ? [{ id: box.id, from: answer.from, to: answer.value, panelId: answer.id }] : [];
         });
         if (picks.length !== answers.length) return fail(PAGE_CHANGED);
-        const { plan, open, blockOf } = swapBlocks(fields, entries, picks);
+        const { plan, open, blockOf } = swapBlocks(fields, details, picks);
         if (plan.length === 0) return fail(NOT_SAVED);
         const { filled, failed } = await typeIn(target, plan, frameId);
         // The panel goes on knowing each block by the id it already has.

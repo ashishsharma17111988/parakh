@@ -12,13 +12,14 @@ function row({ group, name, label, value, tag, area }) {
 
 let cards = 0; // so every box has its own id, however many are added
 
-// One college, closed to its name until opened.
-function entryCard(name, { key, one, fields }, entry, profile) {
+// One college or job, closed to its name until opened.
+function entryCard(name, { key, one, fields, long = [] }, entry, profile) {
   const card = el("details", "", { class: "entry", "data-section": name });
   const number = cards++;
   const boxes = Object.entries(fields).map(([field, label]) => {
     const id = `${name}-${number}-${field}`;
-    const input = el("input", "", { id, "data-field": field });
+    const input = el(long.includes(field) ? "textarea" : "input", "", { id, "data-field": field });
+    if (long.includes(field)) input.rows = 3;
     input.value = entry[field] ?? "";
     const tag = sourceOf(input.value, profile);
     const title = withChildren(el("div", "", { class: "entry-label" }), el("label", label, { for: id }));

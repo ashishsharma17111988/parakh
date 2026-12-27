@@ -666,8 +666,8 @@ test("the person swaps the colleges Parakh chose for two empty blocks", async ()
   const saved = { details: { details: {}, answers: {}, education } };
   const { fillForm, seen } = setup({ fields, saved, takes: ["p0", "p1", "p2", "p3"] });
   const reply = await fillForm.swap(7, [
-    { id: "p0", label: "School", value: "MIT" },
-    { id: "p2", label: "School", value: "Stanford" },
+    { id: "p0", label: "School", from: "Stanford", value: "MIT" },
+    { id: "p2", label: "School", from: "MIT", value: "Stanford" },
   ]);
   assert.deepEqual(seen.typed.slice(0, 2), [
     { id: "p0", value: "MIT", was: "Stanford" },
@@ -677,6 +677,6 @@ test("the person swaps the colleges Parakh chose for two empty blocks", async ()
     ["School \u00b7 Stanford", "Stanford", "p2"],
     ["Degree \u00b7 Stanford", "MS", "p2"],
   ]);
-  assert.equal((await fillForm.swap(7, [{ id: "p9", label: "Gone", value: "MIT" }])).ok, false);
-  assert.equal((await fillForm.swap(7, [{ id: "p0", label: "School", value: "Nowhere" }])).ok, false);
+  assert.equal((await fillForm.swap(7, [{ id: "p9", label: "Gone", from: "MIT", value: "MIT" }])).ok, false);
+  assert.equal((await fillForm.swap(7, [{ id: "p0", label: "School", from: "MIT", value: "Nowhere" }])).ok, false);
 });
