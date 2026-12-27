@@ -48,7 +48,14 @@ def _tools(profile, found):
         "type": "object",
         "required": ["skills"],
         "additionalProperties": False,
-        "properties": {"skills": {"type": "array", "minItems": 1, "items": {"type": "string"}}},
+        "properties": {
+            "skills": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "string"},
+                "description": "Every skill the text names, each written exactly as the text writes it.",
+            }
+        },
     }
     # Without the saved skills, or the model may say they are all listed and save nothing.
     return [

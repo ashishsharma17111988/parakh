@@ -132,6 +132,7 @@ test("one click gives a rating from code, traces every step, and survives reopen
     "calculate_experience",
     "check_dealbreakers",
   ]);
+  await expect(trace.locator(".tree ul .why").first()).toHaveText("I need to read the job before I can judge it.");
   const last = trace.locator(".tree > li").last().locator("summary");
   await last.click();
   await expect(trace.getByText(WRONG_CLAIM)).toBeVisible();

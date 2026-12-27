@@ -53,6 +53,7 @@ details[open] > summary::before {
 .what > * {
   display: block;
 }
+.what .why,
 .what .note,
 .what .good,
 .what .low {

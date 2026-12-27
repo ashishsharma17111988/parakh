@@ -4,6 +4,7 @@ call. Code checks the draft, because a resume line must not invent anything."""
 import json
 import re
 
+from .registry import with_reason
 from .tools.skills import skill_forms
 from .tools.text import contains_term, text_norm
 
@@ -24,15 +25,17 @@ TOOL = {
     "function": {
         "name": "resume_line",
         "description": "Return the drafted resume line.",
-        "parameters": {
-            "type": "object",
-            "required": ["line"],
-            "additionalProperties": False,
-            "properties": {
-                "line": {"type": "string", "description": "The resume line."},
-                "employer": {"type": "string", "description": "The employer the user named, if any."},
-            },
-        },
+        "parameters": with_reason(
+            {
+                "type": "object",
+                "required": ["line"],
+                "additionalProperties": False,
+                "properties": {
+                    "line": {"type": "string", "description": "The resume line."},
+                    "employer": {"type": "string", "description": "The employer the user named, if any."},
+                },
+            }
+        ),
     },
 }
 

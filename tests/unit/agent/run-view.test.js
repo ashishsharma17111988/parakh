@@ -30,6 +30,29 @@ test("a tool step runs, then shows its result", () => {
   assert.equal(running.steps[0].status, "running", "the earlier record is not changed");
 });
 
+test("the reason for a tool call is shown apart from its input, with personal words hidden", () => {
+  const args = JSON.stringify({ reason: "Checking for me@mail.com.", roles: [] });
+  const [step] = play([call("a", "calculate_experience", args)]).steps;
+  assert.equal(step.reason, "Checking for [email hidden].");
+  assert.deepEqual(JSON.parse(step.input), { roles: [] });
+  assert.equal(play([call("a", "get_job_page")]).steps[0].reason, "", "a model may leave it out");
+  assert.equal(play([call("a", "get_job_page", null)]).steps[0].input, "{}");
+});
+
+test("a long result is kept whole", () => {
+  const missing = Array.from({ length: 40 }, (_, i) => ({ skill: `Skill ${i}`, evidence: "x".repeat(200) }));
+  const run = play([call("a", "match_skills"), result("a", "match_skills", ok({ ...match(0).data, missing }))]);
+  assert.equal(JSON.parse(run.steps[0].output).data.missing.length, 40);
+});
+
+test("a resume with no dated jobs reads as unknown experience", () => {
+  const run = play([
+    call("a", "calculate_experience"),
+    result("a", "calculate_experience", ok({ years: null, months: 0, ranges: [] })),
+  ]);
+  assert.equal(run.steps[0].summary, "No dated jobs, so experience is unknown");
+});
+
 test("resume text never enters the record, and the job text is shown", () => {
   const run = play([
     call("a", "get_job_page"),

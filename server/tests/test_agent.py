@@ -7,7 +7,9 @@ from parakh.config import Settings
 from parakh.debug import main
 from parakh.details import FIELDS, QUESTIONS
 from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE, SAMPLE_SCORE, ScriptedLlm, call_tool, sample_replies
+from parakh.registry import Registry
 from parakh.review import run_review
+from parakh.tools import RunState, create_tools
 
 
 def review(replies, **changes):
@@ -53,6 +55,23 @@ def test_bad_tool_calls_come_back_as_errors_the_model_can_read():
     assert "Invalid arguments" in errors[1]
     assert "at least one" in errors[2]
     assert result["status"] == "done"
+
+
+def test_every_tool_asks_for_the_reason_first():
+    tools = Registry(create_tools(page={}, profile=None, now=None, state=RunState())).descriptors()
+    for tool in tools:
+        parameters = tool["function"]["parameters"]
+        assert next(iter(parameters["properties"])) == parameters["required"][0] == "reason"
+
+
+def test_the_reason_is_shown_and_sent_back_but_never_reaches_the_tool():
+    llm, _, events = review(
+        [call_tool("get_job_page", {}, "To read the job."), {"role": "assistant", "content": "done"}]
+    )
+    call = next(event for event in events if event["type"] == "tool_call")
+    assert json.loads(call["arguments"]) == {"reason": "To read the job."}
+    assert results_of(events)["get_job_page"]["ok"]  # its own schema allows no arguments
+    assert "To read the job." in json.dumps(llm.calls[-1])
 
 
 def test_too_many_tool_calls_at_once_are_refused_one_by_one():

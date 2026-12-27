@@ -69,8 +69,13 @@ def _tools(profile, current, found):
             "save_detail",
             "Save one detail the profile states, copied exactly.",
             schema(
-                field={"type": "string", "enum": list(FIELDS)},
-                value={"type": "string", "minLength": 2, "maxLength": 200},
+                field={"type": "string", "enum": list(FIELDS), "description": "Which detail this is."},
+                value={
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 200,
+                    "description": "The detail, copied exactly from the profile.",
+                },
             ),
             save_detail,
         ),
@@ -78,8 +83,13 @@ def _tools(profile, current, found):
             "save_answer",
             "Save a drafted answer to one of the given questions, in first person.",
             schema(
-                question={"type": "string", "enum": QUESTIONS},
-                answer={"type": "string", "minLength": 20, "maxLength": MAX_ANSWER},
+                question={"type": "string", "enum": QUESTIONS, "description": "The question this answers."},
+                answer={
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": MAX_ANSWER,
+                    "description": "Two to four plain sentences in first person, using only facts from the profile.",
+                },
             ),
             save_answer,
         ),
