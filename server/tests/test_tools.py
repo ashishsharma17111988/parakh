@@ -117,3 +117,28 @@ def test_matching_needs_the_job_text_and_at_least_one_real_quote():
     skills = {"skills": [{"skill": "Rust", "evidence": "Five years of Rust", "importance": "required"}]}
     assert "get_job_page" in tools(page=None)["match_skills"](skills)["error"]
     assert "None of the skills could be verified" in tools()["match_skills"](skills)["error"]
+
+
+def test_skills_the_model_left_out_are_added_back():
+    state = RunState(page_text=PAGE + "\nWe use Kubernetes and Terraform.")
+    built = create_tools(
+        page={"title": "", "url": "", "text": "", "spotted": ["node.js", "kubernetes", "terraform", "golang"]},
+        profile=normalize_profile(PROFILE),
+        now=lambda: datetime(2026, 6, 15, tzinfo=UTC),
+        state=state,
+    )
+    match = next(tool for tool in built if tool.name == "match_skills")
+    data = match.run(
+        {
+            "skills": [
+                {"skill": "Node", "evidence": "Strong Node.js and TypeScript required"},
+                {"skill": "Terraform", "evidence": "Deep Terraform knowledge"},
+            ]
+        }
+    )["data"]
+    # Listed once, not on the page, or added from the page line that names it.
+    assert [item["skill"] for item in data["matched"]] == ["node.js", "kubernetes"]
+    assert [(item["skill"], item["importance"]) for item in data["missing"]] == [("terraform", "unstated")]
+    assert data["missing"][0]["evidence"] == "We use Kubernetes and Terraform."
+    assert data["unverified"] == []
+    assert data["score"] == 75
