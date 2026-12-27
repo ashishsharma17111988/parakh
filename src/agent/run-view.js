@@ -8,8 +8,10 @@ import { cleanLink, createHider } from "../tools/privacy.js";
 export const RUN_KEY = "run";
 export const TRACE_KEY = "trace"; // the finished reviews the trace page lists
 const MAX_TRACED = 10;
-const MAX_DETAIL = 1500;
+// Room for the longest job text and a rating of the most skills. Only something odd is cut.
+const MAX_DETAIL = 24_000;
 const MAX_TEXT = 4000;
+const MAX_REASON = 300;
 
 const clip = (text, max) => (text.length > max ? `${text.slice(0, max)}...` : text);
 const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
@@ -30,16 +32,22 @@ function hideField(key, value, hide) {
   return typeof value === "string" ? hide.job(value) : value;
 }
 
-const detailOf = (value, hide, max = MAX_DETAIL) =>
-  clip(JSON.stringify(value, (key, item) => hideField(key, item, hide), 2) ?? "", max);
+const detailOf = (value, hide) =>
+  clip(JSON.stringify(value, (key, item) => hideField(key, item, hide), 2) ?? "", MAX_DETAIL);
 
-function readableArguments(raw, hide) {
-  if (typeof raw !== "string") return detailOf(raw ?? {}, hide);
+// What a tool was asked, with the model's reason for asking taken out to be shown first.
+function readableCall(raw, hide) {
+  let given = raw ?? {};
   try {
-    return detailOf(JSON.parse(raw), hide);
+    if (typeof raw === "string") given = JSON.parse(raw);
   } catch {
-    return clip(hide.words(raw), MAX_DETAIL);
+    return { reason: "", input: clip(hide.words(raw), MAX_DETAIL) };
   }
+  const { reason, ...input } = given ?? {};
+  return {
+    reason: typeof reason === "string" ? clip(hide.words(reason), MAX_REASON) : "",
+    input: detailOf(input, hide),
+  };
 }
 
 const SUMMARIES = {
@@ -48,7 +56,8 @@ const SUMMARIES = {
     `Read your profile: ${plural(data.skills.length, "saved skill")}, ${data.resumeText.length} characters of resume`,
   match_skills: (data) =>
     `Score ${data.score}: ${data.matched.length} matched, ${data.missing.length} missing, ${data.unverified.length} not verified`,
-  calculate_experience: (data) => `${plural(data.years, "year")} of experience`,
+  calculate_experience: ({ years }) =>
+    years === null ? "No dated jobs, so experience is unknown" : `${plural(years, "year")} of experience`,
   check_dealbreakers: ({ results }) =>
     `${countOf(results, "pass")} met, ${countOf(results, "fail")} not met, ${results.length - countOf(results, "pass") - countOf(results, "fail")} not checked`,
 };
@@ -117,7 +126,7 @@ export function applyEvent(run, event, given) {
         name: String(event.name),
         status: "running",
         summary: "Running",
-        input: readableArguments(event.arguments, hide),
+        ...readableCall(event.arguments, hide),
         output: "",
       };
       return { ...run, steps: [...run.steps, step] };
@@ -127,8 +136,7 @@ export function applyEvent(run, event, given) {
       const done = {
         status: result.ok ? "ok" : "error",
         summary: summaryOf(event.name, result, hide),
-        // The job text is what people open the trace to read, so it gets more room.
-        output: detailOf(result, hide, event.name === "get_job_page" ? MAX_TEXT : MAX_DETAIL),
+        output: detailOf(result, hide),
         ...timed(event),
       };
       const index = run.steps.findLastIndex((step) => step.kind === "tool" && step.id === event.id);

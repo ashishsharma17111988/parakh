@@ -14,7 +14,7 @@ def get_my_profile_tool(profile):
     return (
         "get_my_profile",
         "Read the user's saved resume text, LinkedIn profile text (if they saved it), skills list and job preferences "
-        "(locations, work modes, notice period). Call this to know what the user can do. It takes no arguments.",
+        "(locations, work modes, notice period). Call this to know what the user can do. It takes only the reason.",
         {"type": "object", "properties": {}, "additionalProperties": False},
         run,
     )

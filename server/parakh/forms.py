@@ -202,7 +202,24 @@ def _tools(*, questions, profile, details, answers, now, found):
     def schema(properties):
         return {"type": "object", "required": list(properties), "additionalProperties": False, "properties": properties}
 
-    answer = schema({"id": {"type": "string"}, "value": {"type": "string", "minLength": 1, "maxLength": MAX_ANSWER}})
+    answer = schema(
+        {
+            "id": {"type": "string", "description": "The question's id, as get_form_questions gave it."},
+            "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": MAX_ANSWER,
+                "description": "The answer to type, supported by the profile.",
+            },
+        }
+    )
+    offered_answers = {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 40,
+        "items": answer,
+        "description": "One entry for each question the profile can answer.",
+    }
     return [
         Tool("get_form_questions", "Read the questions still empty on the form.", schema({}), get_form_questions),
         Tool(*get_my_profile_tool(profile)),
@@ -211,7 +228,7 @@ def _tools(*, questions, profile, details, answers, now, found):
         Tool(
             "fill_application_form",
             "Give the answers to type into the form, all in one call. It never submits the form.",
-            schema({"answers": {"type": "array", "minItems": 1, "maxItems": 40, "items": answer}}),
+            schema({"answers": offered_answers}),
             fill_application_form,
         ),
     ]

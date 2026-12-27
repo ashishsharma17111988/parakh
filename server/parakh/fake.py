@@ -18,7 +18,9 @@ SAMPLE_PROFILE = {
 SAMPLE_SCORE = 40
 
 
-def call_tool(name, arguments):
+def call_tool(name, arguments, reason=None):
+    if reason:
+        arguments = {"reason": reason, **arguments}
     return {
         "role": "assistant",
         "content": None,
@@ -31,8 +33,8 @@ def call_tool(name, arguments):
 def sample_replies():
     required = "Strong Node.js and TypeScript required"
     return [
-        call_tool("get_job_page", {}),
-        call_tool("get_my_profile", {}),
+        call_tool("get_job_page", {}, "I need to read the job before I can judge it."),
+        call_tool("get_my_profile", {}, "I need your skills and preferences to compare with the job."),
         call_tool(
             "match_skills",
             {
@@ -49,14 +51,20 @@ def sample_replies():
                     {"skill": "Rust", "evidence": "Rust is required for this role"},
                 ],
             },
+            "The job names its skills, so I can compare them with yours.",
         ),
-        call_tool("calculate_experience", {"roles": [{"start": "2018-01", "end": "2023-12"}]}),
+        call_tool(
+            "calculate_experience",
+            {"roles": [{"start": "2018-01", "end": "2023-12"}]},
+            "The job asks for 5 years, so I need your total.",
+        ),
         call_tool(
             "check_dealbreakers",
             {
                 "experience": {"minYears": 5, "evidence": "We need 5+ years of experience"},
                 "noticePeriod": {"maxDays": 30, "evidence": "Notice period up to 30 days"},
             },
+            "The job sets a minimum experience and a notice period, so I am checking both.",
         ),
         {"role": "assistant", "content": "Scripted reply: score 100. This is wrong on purpose."},
     ]

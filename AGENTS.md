@@ -32,7 +32,7 @@ The extension sends the job page and profile to the Python server in `server/`. 
 
 The model reads `server/parakh/SKILL.md` with every review, so change it in the same commit as a tool.
 
-The tools run on the server. The extension itself saves rated jobs to the tracker. Each tool has a name, a described JSON schema, and an error message that says what went wrong and what to try next.
+The tools run on the server. The extension itself saves rated jobs to the tracker. Each tool has a name, a described JSON schema, and an error message that says what went wrong and what to try next. The registry adds a `reason` to every tool, which the model fills first and the trace shows (ADR 0023).
 
 ## Commands
 

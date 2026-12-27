@@ -27,11 +27,16 @@ function section(key, className, summary, ...body) {
   return withChildren(details, withChildren(el("summary"), ...summary), ...body);
 }
 
-function row({ key, name, note, ms, longest }, body) {
+function row({ key, name, why, note, ms, longest }, body) {
   const bar = el("i");
   bar.style.width = `${longest ? Math.max(2, ((ms ?? 0) / longest) * 100) : 0}%`;
   const summary = [
-    withChildren(el("span", "", { class: "what" }), name, note),
+    withChildren(
+      el("span", "", { class: "what" }),
+      name,
+      ...(why ? [marked("span", why, { class: "why" })] : []),
+      note,
+    ),
     withChildren(el("span", "", { class: "bar-track", "aria-hidden": "true" }), bar),
     el("span", formatMs(ms), { class: "time" }),
   ];
@@ -46,12 +51,13 @@ function modelRow(key, { step, sent, text, asked, ms }, longest) {
   return row({ key, name, note: el("span", decision, { class: "note" }), ms, longest }, inside);
 }
 
-function toolRow(key, { name, status, summary, input, output, ms }, longest) {
+// The model's reason comes before what the tool answered, as it did in the run.
+function toolRow(key, { name, status, reason, summary, input, output, ms }, longest) {
   const title = withChildren(el("strong", "Tool "), el("code", name));
   const note = marked("span", summary, { class: TOOL_TONE[status] ?? "note" });
   const inside = [el("p", "Input", { class: "note" }), marked("pre", input)];
   if (output) inside.push(el("p", "Result", { class: "note" }), marked("pre", output));
-  return row({ key, name: title, note, ms, longest }, inside);
+  return row({ key, name: title, why: reason, note, ms, longest }, inside);
 }
 
 function review({ run, number }) {

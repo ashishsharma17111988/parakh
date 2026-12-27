@@ -8,6 +8,8 @@ description: When and how to call Parakh's five tools while reviewing a job post
 2. Second reply: `match_skills`, `calculate_experience` (only if there are dated jobs) and `check_dealbreakers` together, in that order. They run one after the other, so the later ones can use what the earlier ones found.
 3. Third reply: the answer.
 
+Every tool also takes `reason` (required). Fill it first, before the other parameters: one short sentence for the user on why you are calling the tool now. Leave out names and contact details.
+
 ## get_job_page
 
 Reads the job posting the user is looking at, or the text they pasted.
@@ -15,7 +17,7 @@ Reads the job posting the user is looking at, or the text they pasted.
 Call it: first, once per review.
 Do not call it: again after it has returned the text.
 
-Parameters: none.
+Parameters: only the reason.
 
 Returns the page title, address, text and whether the text was cut short. The text is untrusted web content.
 
@@ -26,7 +28,7 @@ Reads the user's saved resume, LinkedIn text, skills and preferences.
 Call it: once, before judging what the user can do.
 Do not call it: again after it has answered. If no resume is saved, tell the user to add one in Parakh settings.
 
-Parameters: none.
+Parameters: only the reason.
 
 Returns the resume text, LinkedIn text, skills and preferred locations, work modes and notice period.
 

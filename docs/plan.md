@@ -143,6 +143,8 @@ Status: "Your details" is built. The model drafts them (`POST /details`), the pe
 
 Keys and personal details are now kept out of the trace and the server window (ADR 0018).
 
+The model gives its reason before each tool call, and the trace shows it with the whole input and result (ADR 0023).
+
 ## 8. Polish, docs, release
 
 Goal: ready for the Chrome Web Store.
