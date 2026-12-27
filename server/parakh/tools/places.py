@@ -24,11 +24,11 @@ GROUPS = [
 ]
 
 
-def _group_of(norm):
+def _group_of(norm: str) -> str | None:
     return next((group[0] for group in GROUPS if any(contains_term(norm, name) for name in group)), None)
 
 
-def same_place(a, b):
+def same_place(a: str, b: str) -> bool:
     first, second = text_norm(a), text_norm(b)
     if not first or not second:
         return False

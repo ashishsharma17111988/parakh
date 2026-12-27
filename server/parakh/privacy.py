@@ -30,7 +30,7 @@ _NOT_A_NAME = re.compile(
 )
 
 
-def _phone(found):
+def _phone(found: re.Match[str]) -> str:
     text = found[0]
     digits = len(re.sub(r"\D", "", text))
     # A date range or a salary must not pass for a phone number.
@@ -38,13 +38,13 @@ def _phone(found):
     return "[phone hidden]" if looks else text
 
 
-def mask(text):
+def mask(text: str) -> str:
     for pattern, label in _PATTERNS:
         text = pattern.sub(label, text)
     return _PHONE.sub(_phone, text)
 
 
-def _clean_link(raw):
+def _clean_link(raw: str) -> str:
     parts = urlsplit(raw)
     query = [
         (name, value)
@@ -55,14 +55,14 @@ def _clean_link(raw):
     return mask_link_text(urlunsplit((parts.scheme, host, parts.path, urlencode(query), "")))
 
 
-def mask_link_text(url):
+def mask_link_text(url: str) -> str:
     # Only emails and profile names: a job's number in the path is not a phone number.
     for pattern, label in _PATTERNS[4:6]:
         url = pattern.sub(label, url)
     return url
 
 
-def _name_in(resume):
+def _name_in(resume: str) -> str:
     """A resume usually opens with the person's name."""
     first = next(iter(resume.strip().splitlines()), "").strip()
     words = first.split()
@@ -70,7 +70,7 @@ def _name_in(resume):
     return first if looks and not _NOT_A_NAME.search(first) else ""
 
 
-def _data(message):
+def _data(message: dict) -> dict:
     """The data a tool answered with, if the message is a tool's answer."""
     if message.get("role") != "tool":
         return {}
@@ -81,7 +81,7 @@ def _data(message):
     return data if isinstance(data, dict) else {}
 
 
-def _describe(message, names):
+def _describe(message: dict, names: list[str]) -> str:
     role = message.get("role")
     content = message.get("content") or ""
     size = f"{len(content):,} characters"
@@ -98,14 +98,14 @@ def _describe(message, names):
     return f"{role:<10} the job:\n{mask_link_text(mask(text))}"
 
 
-def describe(messages, history=None):
+def describe(messages: list[dict], history: list[dict] | None = None) -> str:
     """One line for each message. history is where to look for the person's name."""
     resumes = (_data(message).get("resumeText") for message in history or messages)
     names = [name for name in (_name_in(resume) for resume in resumes if isinstance(resume, str)) if name]
     return "\n".join(f"  {_describe(message, names)}" for message in messages)
 
 
-def where(error):
+def where(error: BaseException) -> str:
     """An error's kind and where it happened, without its message, which may quote what was being read."""
     frames = traceback.extract_tb(error.__traceback__)
     steps = [f"  {Path(frame.filename).name}:{frame.lineno} in {frame.name}" for frame in frames]

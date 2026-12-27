@@ -1,9 +1,11 @@
+from collections.abc import Callable
+
 from .profile import MAX_RESUME_CHARS, NO_PROFILE_ERROR
 from .result import fail, ok
 
 
-def get_my_profile_tool(profile):
-    def run(_arguments):
+def get_my_profile_tool(profile: dict | None) -> tuple[str, str, dict, Callable]:
+    def run(_arguments: dict) -> dict:
         if profile is None:
             return fail(NO_PROFILE_ERROR)
         resume = profile["resumeText"]

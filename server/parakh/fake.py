@@ -18,7 +18,7 @@ SAMPLE_PROFILE = {
 SAMPLE_SCORE = 40
 
 
-def call_tool(name, arguments, reason=None):
+def call_tool(name: str, arguments: dict, reason: str | None = None) -> dict:
     if reason:
         arguments = {"reason": reason, **arguments}
     return {
@@ -30,7 +30,7 @@ def call_tool(name, arguments, reason=None):
     }
 
 
-def sample_replies():
+def sample_replies() -> list[dict]:
     required = "Strong Node.js and TypeScript required"
     return [
         call_tool("get_job_page", {}, "I need to read the job before I can judge it."),
@@ -71,11 +71,11 @@ def sample_replies():
 
 
 class ScriptedLlm:
-    def __init__(self, replies):
-        self.calls = []
+    def __init__(self, replies: list[dict]) -> None:
+        self.calls: list[list] = []
         self._replies = list(replies)
 
-    async def chat(self, messages, tools):
+    async def chat(self, messages: list, tools: list) -> dict:
         self.calls.append(copy.deepcopy(messages))
         if not self._replies:
             raise RuntimeError("Script ran out of replies")

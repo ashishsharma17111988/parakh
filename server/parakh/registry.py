@@ -7,6 +7,7 @@ import logging
 from jsonschema import Draft202012Validator
 
 from .privacy import where
+from .tools import Tool
 from .tools.result import fail
 
 log = logging.getLogger("parakh")
@@ -19,7 +20,7 @@ REASON = {
 }
 
 
-def with_reason(parameters):
+def with_reason(parameters: dict) -> dict:
     return {
         **parameters,
         "properties": {"reason": REASON, **parameters["properties"]},
@@ -27,7 +28,7 @@ def with_reason(parameters):
     }
 
 
-def _parse(raw):
+def _parse(raw: str | None) -> dict | None:
     if raw in (None, ""):
         return {}
     try:
@@ -38,10 +39,10 @@ def _parse(raw):
 
 
 class Registry:
-    def __init__(self, tools):
+    def __init__(self, tools: list[Tool]) -> None:
         self._tools = {tool.name: tool for tool in tools}
 
-    def descriptors(self):
+    def descriptors(self) -> list[dict]:
         return [
             {
                 "type": "function",
@@ -54,8 +55,8 @@ class Registry:
             for tool in self._tools.values()
         ]
 
-    def run(self, name, raw_arguments):
-        tool = self._tools.get(name)
+    def run(self, name: str | None, raw_arguments: str | None) -> dict:
+        tool = self._tools.get(name or "")
         if tool is None:
             return fail(f'Unknown tool "{str(name)[:60]}". Available tools: {", ".join(self._tools)}.')
 

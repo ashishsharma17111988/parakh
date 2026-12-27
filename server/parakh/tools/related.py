@@ -22,5 +22,5 @@ FOLLOWS_FROM = {
 _BY_KEY = {canonical_skill(skill)[0]: sources for skill, sources in FOLLOWS_FROM.items()}
 
 
-def sources_of(skill):
+def sources_of(skill: str) -> list[str]:
     return _BY_KEY.get(canonical_skill(skill)[0], [])

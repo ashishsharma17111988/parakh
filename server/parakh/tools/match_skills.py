@@ -3,6 +3,8 @@ skills with a quote for each. Every quote is checked against the page text, then
 the verified skills are compared with the profile."""
 
 import math
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from .profile import NO_PROFILE_ERROR
 from .related import sources_of
@@ -59,7 +61,7 @@ PARAMETERS = {
 }
 
 
-def _dedupe(items):
+def _dedupe(items: list[dict]) -> list[dict]:
     """If the model lists a skill twice, keep one entry and let "required" win."""
     by_key = {}
     for item in items:
@@ -69,7 +71,7 @@ def _dedupe(items):
     return list(by_key.values())
 
 
-def _found_in_profile(skill, profile, resume_norm):
+def _found_in_profile(skill: str, profile: dict, resume_norm: str) -> str | None:
     key = canonical_skill(skill)[0]
     if any(canonical_skill(own)[0] == key for own in profile["skills"]):
         return "profile skills"
@@ -78,7 +80,7 @@ def _found_in_profile(skill, profile, resume_norm):
     return None
 
 
-def _hint(item, profile, resume_norm):
+def _hint(item: dict, profile: dict, resume_norm: str) -> str | None:
     """What in the profile suggests the person has a skill they did not name."""
     for source in [item.get("relatedTo", "").strip(), *sources_of(item["skill"])]:
         if source and _found_in_profile(source, profile, resume_norm):
@@ -86,7 +88,7 @@ def _hint(item, profile, resume_norm):
     return None
 
 
-def _classify(item, page_text, profile, resume_norm):
+def _classify(item: dict, page_text: str, profile: dict, resume_norm: str) -> dict:
     base = {
         "skill": canonical_skill(item["skill"])[1],
         "importance": item.get("importance", "required"),
@@ -109,14 +111,14 @@ def _classify(item, page_text, profile, resume_norm):
     return {**base, "status": "missing"}
 
 
-def _from_page(page_text, value):
+def _from_page(page_text: str, value: str) -> str:
     """Kept only when the words really are in the job text, like any other quote."""
     wanted = text_norm(value)
     return value.strip() if wanted and contains_term(text_norm(page_text), wanted) else ""
 
 
-def match_skills_tool(profile, state):
-    def run(arguments):
+def match_skills_tool(profile: dict | None, state: "RunState") -> tuple[str, str, dict, Callable]:
+    def run(arguments: dict) -> dict:
         if not state.page_text:
             return fail(
                 "No job text has been read in this run. Call get_job_page first, then pass skills with quotes from it."
@@ -165,3 +167,7 @@ def match_skills_tool(profile, state):
         PARAMETERS,
         run,
     )
+
+
+if TYPE_CHECKING:
+    from . import RunState

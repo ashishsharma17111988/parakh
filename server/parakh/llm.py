@@ -4,6 +4,8 @@ Authorization header and never put into an error message or a log."""
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 import httpx
 
@@ -36,7 +38,7 @@ class LlmError(Exception):
     pass
 
 
-def _retry_delay(response):
+def _retry_delay(response: httpx.Response) -> float:
     try:
         seconds = float(response.headers.get("retry-after", ""))
     except ValueError:
@@ -51,7 +53,15 @@ class OpenAiClient:
     timeout = TIMEOUT_SECONDS
     status_messages = STATUS_MESSAGES
 
-    def __init__(self, api_key, *, model=None, log_messages=False, transport=None, sleep=asyncio.sleep):
+    def __init__(
+        self,
+        api_key: str | None,
+        *,
+        model: str | None = None,
+        log_messages: bool = False,
+        transport: httpx.AsyncBaseTransport | None = None,
+        sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+    ) -> None:
         if model:  # the person's own choice, so the messages name it
             self.model = model
             self.status_messages = {
@@ -68,7 +78,7 @@ class OpenAiClient:
         self._sleep = sleep
         self._calls = 0
 
-    async def _post(self, body):
+    async def _post(self, body: dict) -> httpx.Response:
         headers = {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
         try:
             async with httpx.AsyncClient(transport=self._transport, timeout=self.timeout) as http:
@@ -80,13 +90,13 @@ class OpenAiClient:
                 f"{self.service} could not be reached. Check that it is running and the server's connection."
             ) from None
 
-    def _check_key(self):
+    def _check_key(self) -> None:
         if not self._api_key:
             raise LlmError(
                 "No OpenAI key is set. Add it in Parakh settings, or OPENAI_API_KEY in the server's .env file."
             )
 
-    async def chat(self, messages, tools):
+    async def chat(self, messages: list, tools: list) -> dict:
         self._check_key()
         self._calls += 1
         log.info("Model call %d: sending %d messages", self._calls, len(messages))
@@ -136,7 +146,9 @@ class HostedClient(OpenAiClient):
 
     timeout = HOSTED_TIMEOUT_SECONDS
 
-    def __init__(self, api_key, *, service, base_url, model, extra_body, **options):
+    def __init__(
+        self, api_key: str | None, *, service: str, base_url: str, model: str, extra_body: dict, **options: Any
+    ) -> None:
         super().__init__(api_key, **options)
         self.service = service
         self.base_url = base_url
@@ -152,7 +164,7 @@ class HostedClient(OpenAiClient):
             429: f"{service} says the key is out of quota or sending too fast. Check your billing and try again in a minute.",
         }
 
-    def _check_key(self):
+    def _check_key(self) -> None:
         if not self._api_key:
             raise LlmError(
                 f"No {self.service} key is set. Add it in Parakh settings, or PARAKH_API_KEY in the server's .env file."
@@ -166,7 +178,7 @@ class CompatibleClient(OpenAiClient):
     service = "The model service"
     timeout = COMPATIBLE_TIMEOUT_SECONDS
 
-    def __init__(self, api_key, *, base_url, model, **options):
+    def __init__(self, api_key: str | None, *, base_url: str, model: str, **options: Any) -> None:
         super().__init__(api_key, **options)
         self.base_url = base_url.rstrip("/")
         self.model = model
@@ -179,5 +191,5 @@ class CompatibleClient(OpenAiClient):
             429: "The model service says requests are too fast or the key is out of quota. Try again in a minute.",
         }
 
-    def _check_key(self):
+    def _check_key(self) -> None:
         pass

@@ -3,6 +3,7 @@ nothing leaks between reviews."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from .dealbreakers import check_dealbreakers_tool
 from .experience import calculate_experience_tool
@@ -29,7 +30,7 @@ class RunState:
     match: dict | None = None
 
 
-def create_tools(*, page, profile, now, state):
+def create_tools(*, page: dict, profile: dict | None, now: Callable[[], datetime], state: RunState) -> list[Tool]:
     factories = [
         get_job_page_tool(page, state),
         get_my_profile_tool(profile),

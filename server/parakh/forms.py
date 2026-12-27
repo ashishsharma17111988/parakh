@@ -5,17 +5,21 @@ the like never reach the model. Nothing here submits anything (ADR 0005)."""
 
 import json
 import re
+from collections.abc import Callable
+from datetime import datetime
+from typing import cast
 
 from .agent import run_agent
 from .details import MAX_ANSWER
+from .ports import LanguageModel
 from .registry import Registry
-from .suggest import numbers
 from .tools import RunState, Tool
 from .tools.experience import calculate_experience_tool
 from .tools.my_profile import get_my_profile_tool
 from .tools.profile import normalize_profile
 from .tools.result import ok
-from .tools.text import text_norm
+from .tools.schema import object_schema
+from .tools.text import numbers, text_norm
 
 MIN_DRAFT = 20
 MAX_CALLS = 6
@@ -100,20 +104,20 @@ SYSTEM_PROMPT = "\n".join(
 )
 
 
-def _label(field):
+def _label(field: dict) -> str:
     return text_norm(re.sub(r"\((required|optional)\)|\*", " ", field["label"], flags=re.IGNORECASE))
 
 
-def _plain(text):
+def _plain(text: str) -> str:
     return text_norm(text).rstrip(" ?.:")
 
 
-def _option(field, value):
+def _option(field: dict, value: str) -> str | None:
     """The option that reads the same as the value, or None."""
     return next((option for option in field["options"] if text_norm(option) == text_norm(value)), None)
 
 
-def _notice(field, days):
+def _notice(field: dict, days: int | None) -> str | None:
     """The notice period in the unit the question asks, when it comes out whole."""
     asked = text_norm(" ".join([field["label"], *field["options"]]))
     units = [unit for unit in UNIT_DAYS if re.search(rf"\b{unit}s?\b", asked)]
@@ -131,7 +135,7 @@ def _notice(field, days):
     return None
 
 
-def _saved(label, answers):
+def _saved(label: str, answers: dict[str, str]) -> str | None:
     """The answer the person saved for this question, or for another wording of it."""
     by_question = {_plain(question): answer for question, answer in answers.items()}
     wording = _plain(label)
@@ -141,7 +145,7 @@ def _saved(label, answers):
     return next((by_question[other] for other in group if other in by_question), None)
 
 
-def _known(field, details, answers, days):
+def _known(field: dict, details: dict[str, str], answers: dict[str, str], days: int | None) -> str | None:
     """What code alone can put in this field, or None."""
     label = _label(field)
     saved = _saved(label, answers)
@@ -160,7 +164,7 @@ def _known(field, details, answers, days):
     return saved or None
 
 
-def _check(value, source, years, shortest):
+def _check(value: str, source: str, years: float | None, shortest: int) -> str | None:
     """Why a written answer is refused, or None."""
     experience = "" if years is None else f"{years:g}"
     if numbers(value) - numbers(source) - numbers(experience):
@@ -170,7 +174,15 @@ def _check(value, source, years, shortest):
     return None
 
 
-def _tools(*, questions, profile, details, answers, now, found):
+def _tools(
+    *,
+    questions: list[dict],
+    profile: dict,
+    details: dict[str, str],
+    answers: dict[str, str],
+    now: Callable[[], datetime],
+    found: dict[str, str],
+) -> list[Tool]:
     state = RunState()
     # Salary, visa and the like are the person's to give. The model never reads them.
     shared = {q: a for q, a in answers.items() if not SENSITIVE.search(text_norm(q))}
@@ -178,14 +190,14 @@ def _tools(*, questions, profile, details, answers, now, found):
     by_id = {field["id"]: field for field in questions}
     source = "\n".join([profile["resumeText"], profile["linkedinText"], *details.values(), *answers.values()])
 
-    def get_form_questions(_arguments):
+    def get_form_questions(_arguments: dict) -> dict:
         keys = ("id", "label", "type")
         return ok({"untrustedQuestions": [{key: field[key] for key in keys} for field in questions]})
 
-    def get_saved_answers(_arguments):
+    def get_saved_answers(_arguments: dict) -> dict:
         return ok({"details": details, "answers": answers})
 
-    def fill_application_form(arguments):
+    def fill_application_form(arguments: dict) -> dict:
         refused = {}
         for offered in arguments["answers"]:
             field = by_id.get(offered["id"])
@@ -199,10 +211,7 @@ def _tools(*, questions, profile, details, answers, now, found):
                 found[field["id"]] = value
         return ok({"accepted": sorted(found), "refused": refused})
 
-    def schema(properties):
-        return {"type": "object", "required": list(properties), "additionalProperties": False, "properties": properties}
-
-    answer = schema(
+    answer = object_schema(
         {
             "id": {"type": "string", "description": "The question's id, as get_form_questions gave it."},
             "value": {
@@ -221,26 +230,43 @@ def _tools(*, questions, profile, details, answers, now, found):
         "description": "One entry for each question the profile can answer.",
     }
     return [
-        Tool("get_form_questions", "Read the questions still empty on the form.", schema({}), get_form_questions),
+        Tool(
+            "get_form_questions", "Read the questions still empty on the form.", object_schema({}), get_form_questions
+        ),
         Tool(*get_my_profile_tool(profile)),
-        Tool("get_saved_answers", "Read the details and answers the person approved.", schema({}), get_saved_answers),
+        Tool(
+            "get_saved_answers",
+            "Read the details and answers the person approved.",
+            object_schema({}),
+            get_saved_answers,
+        ),
         Tool(*calculate_experience_tool(now, state)),
         Tool(
             "fill_application_form",
             "Give the answers to type into the form, all in one call. It never submits the form.",
-            schema({"answers": offered_answers}),
+            object_schema({"answers": offered_answers}),
             fill_application_form,
         ),
     ]
 
 
-async def fill_form(*, fields, profile, details, answers, make_llm, now, use_ai=False):
+async def fill_form(
+    *,
+    fields: list[dict],
+    profile: dict,
+    details: dict[str, str],
+    answers: dict[str, str],
+    make_llm: Callable[[], LanguageModel],
+    now: Callable[[], datetime],
+    use_ai: bool = False,
+) -> dict:
     """Returns {"plan": [{id, value, by}], "left": [ids], "askable": [ids the model could write],
     "asked": [ids the model considered], "note": str or None}."""
     address = str(profile.get("linkedinUrl") or "").strip()
     if address:
         details = {**details, "linkedinUrl": address}
-    profile = normalize_profile(profile) or normalize_profile({"skills": ["none"]})
+    # Something is always listed, so the fallback is never empty.
+    profile = cast(dict, normalize_profile(profile) or normalize_profile({"skills": ["none"]}))
     days = profile["preferences"]["noticePeriodDays"]
     plan, questions = [], []
     for field in fields:

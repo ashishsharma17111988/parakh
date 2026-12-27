@@ -6,13 +6,14 @@ the profile does not support. Salary, visa and notice period have no field."""
 import json
 
 from .agent import run_agent
+from .ports import LanguageModel
 from .registry import Registry
-from .suggest import numbers
 from .tools import Tool
 from .tools.my_profile import get_my_profile_tool
 from .tools.profile import normalize_profile
 from .tools.result import fail, ok
-from .tools.text import contains_term, text_norm
+from .tools.schema import object_schema
+from .tools.text import contains_term, numbers, text_norm
 
 FIELDS = {
     "fullName": "Full name",
@@ -42,61 +43,62 @@ class DetailsError(Exception):
     pass
 
 
-def _tools(profile, current, found):
+def _tools(profile: dict, current: dict[str, str], found: dict) -> list[Tool]:
     # A number the person typed into an answer is theirs to keep.
     source = "\n".join([profile["resumeText"], profile["linkedinText"], *current.values()])
 
-    def save_detail(arguments):
+    def save_detail(arguments: dict) -> dict:
         field, value = arguments["field"], arguments["value"].strip()
         if not contains_term(text_norm(source), text_norm(value)):
             return fail(f"That {field} is not in the profile. Copy it exactly, or skip this field.")
         found["details"][field] = value
         return ok({"saved": field})
 
-    def save_answer(arguments):
+    def save_answer(arguments: dict) -> dict:
         question, answer = arguments["question"], arguments["answer"].strip()
         if numbers(answer) - numbers(source):
             return fail("The answer has a number the profile does not have. Write it again without it.")
         found["answers"][question] = answer
         return ok({"saved": question})
 
-    def schema(**properties):
-        return {"type": "object", "required": list(properties), "additionalProperties": False, "properties": properties}
-
     return [
         Tool(*get_my_profile_tool(profile)),
         Tool(
             "save_detail",
             "Save one detail the profile states, copied exactly.",
-            schema(
-                field={"type": "string", "enum": list(FIELDS), "description": "Which detail this is."},
-                value={
-                    "type": "string",
-                    "minLength": 2,
-                    "maxLength": 200,
-                    "description": "The detail, copied exactly from the profile.",
-                },
+            object_schema(
+                {
+                    "field": {"type": "string", "enum": list(FIELDS), "description": "Which detail this is."},
+                    "value": {
+                        "type": "string",
+                        "minLength": 2,
+                        "maxLength": 200,
+                        "description": "The detail, copied exactly from the profile.",
+                    },
+                }
             ),
             save_detail,
         ),
         Tool(
             "save_answer",
             "Save a drafted answer to one of the given questions, in first person.",
-            schema(
-                question={"type": "string", "enum": QUESTIONS, "description": "The question this answers."},
-                answer={
-                    "type": "string",
-                    "minLength": 20,
-                    "maxLength": MAX_ANSWER,
-                    "description": "Two to four plain sentences in first person, using only facts from the profile.",
-                },
+            object_schema(
+                {
+                    "question": {"type": "string", "enum": QUESTIONS, "description": "The question this answers."},
+                    "answer": {
+                        "type": "string",
+                        "minLength": 20,
+                        "maxLength": MAX_ANSWER,
+                        "description": "Two to four plain sentences in first person, using only facts from the profile.",
+                    },
+                }
             ),
             save_answer,
         ),
     ]
 
 
-async def draft_details(*, profile, llm, answers=None):
+async def draft_details(*, profile: dict | None, llm: LanguageModel, answers: dict[str, str] | None = None) -> dict:
     profile = normalize_profile(profile)
     if profile is None:
         raise DetailsError("Save your resume first.")

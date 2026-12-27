@@ -23,7 +23,7 @@ class Settings:
     max_waiting: int = 20
 
 
-def load_settings():
+def load_settings() -> Settings:
     load_dotenv()
     return Settings(
         openai_api_key=os.environ.get("OPENAI_API_KEY"),
