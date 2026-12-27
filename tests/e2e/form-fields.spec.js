@@ -202,3 +202,20 @@ test("presses the Yes or No button picked, and never one that would send the for
   expect(result).toEqual({ filled: [fields[0].id, fields[1].id], failed: [fields[2].id] });
   expect(await page.evaluate(() => window.pressed)).toEqual(["No", "No"]);
 });
+
+test("reading again forgets the numbers from last time", async ({ page }) => {
+  await page.setContent(`<label>Middle name <input id="gone"></label><label>Nickname <input id="stays"></label>`);
+  await page.evaluate(readFormFields);
+  await page.locator("#gone").evaluate((box) => box.closest("label").setAttribute("hidden", ""));
+  const [field] = await page.evaluate(readFormFields);
+  await page.evaluate(fillFormFields, [{ id: field.id, value: "Ash" }]);
+  await expect(page.locator("#stays")).toHaveValue("Ash");
+});
+
+test("names a box from the page's own code in plain words", async ({ page }) => {
+  await page.setContent(`<div><label>Mobile Phone</label><div>
+    <select name="mobilePhone.countryCode"><option value="">Select</option><option value="91">+91</option></select>
+    <input name="mobilePhone.number" aria-label="Mobile Phone"></div></div>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => field.label)).toEqual(["Mobile phone country code", "Mobile Phone"]);
+});
