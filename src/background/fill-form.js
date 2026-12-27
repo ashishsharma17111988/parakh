@@ -12,7 +12,15 @@ import { activeTabId, inject } from "../ports/inject.js";
 import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
 import { readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
-import { answerable, isEmail, labelsOf, looksLikeApplication, progressOf, stillThere } from "../tools/form-rules.js";
+import {
+  answerable,
+  framedApplication,
+  isEmail,
+  labelsOf,
+  looksLikeApplication,
+  progressOf,
+  stillThere,
+} from "../tools/form-rules.js";
 import { modelField } from "../tools/model-choice.js";
 import { readProfile } from "../tools/profile.js";
 import { readKeptResume } from "../tools/resume-file.js";
@@ -93,16 +101,13 @@ export function createFillForm({
     };
   }
 
-  // Many career pages hold the form in a frame from the hiring system. Only a
-  // frame that asks for a resume counts, so an advert's sign-up box is left alone.
+  // Many career pages hold the form in a frame from the hiring system.
   async function readForm(tabId) {
     const top = (await run(tabId, page.readFields)) ?? [];
     if (looksLikeApplication(top)) return { frameId: 0, fields: top };
     const target = { tabId, allFrames: true };
     const frames = await chromeApi.scripting.executeScript({ target, func: page.readFields }).catch(() => []);
-    const held = frames.find(
-      ({ frameId, result }) => frameId && result?.some(({ resume }) => resume) && looksLikeApplication(result),
-    );
+    const held = frames.find(({ frameId, result }) => frameId && result && framedApplication(result));
     return held ? { frameId: held.frameId, fields: held.result } : { frameId: 0, fields: top };
   }
   const readFields = async (tabId) => (await readForm(tabId)).fields;
