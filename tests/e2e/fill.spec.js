@@ -251,7 +251,9 @@ test("a confirmation page marks the job applied, and otherwise the popup asks", 
 test("the uploaded resume file is attached, and can be removed again", async () => {
   const settings = await context.newPage();
   await settings.goto(`${extension.settingsUrl}#resume`);
-  const file = { name: "asha-cv.txt", mimeType: "text/plain", buffer: Buffer.from("Asha Rao, backend engineer.") };
+  // A real resume file runs to hundreds of kilobytes, which the vault must cope with.
+  const content = `Asha Rao, backend engineer.${"\n".repeat(400_000)}`;
+  const file = { name: "asha-cv.txt", mimeType: "text/plain", buffer: Buffer.from(content) };
   await settings.locator("#resume-file").setInputFiles(file);
   await expect(settings.getByText("asha-cv.txt is kept, encrypted")).toBeVisible();
   if (process.env.PARAKH_SHOTS) await settings.screenshot({ path: `${process.env.PARAKH_SHOTS}/kept.png` });
@@ -269,7 +271,7 @@ test("the uploaded resume file is attached, and can be removed again", async () 
   const attached = await site
     .locator('input[type="file"]')
     .evaluate(async (box) => [box.files[0].name, await box.files[0].text()]);
-  expect(attached).toEqual(["asha-cv.txt", "Asha Rao, backend engineer."]);
+  expect(attached).toEqual(["asha-cv.txt", content]);
   expect(JSON.stringify(asked.at(-1))).not.toContain("asha-cv");
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/attached.png` });
 

@@ -7,12 +7,13 @@
 // item is bound in as additional authenticated data, so a blob copied from one
 // item to another fails to decrypt.
 
+import { toBase64 as toB64 } from "../tools/base64.js";
+
 export const ITERATIONS = 600_000;
 const subtle = globalThis.crypto.subtle;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-const toB64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
 const fromB64 = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 const random = (length) => globalThis.crypto.getRandomValues(new Uint8Array(length));
 

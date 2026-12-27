@@ -49,3 +49,9 @@ test("isBlob rejects other shapes", () => {
   for (const value of [null, undefined, "x", {}, { v: 2, iv: "a", ct: "b" }, { v: 1, iv: 1, ct: "b" }])
     assert.equal(isBlob(value), false);
 });
+
+test("a large item, such as a kept resume file, can be saved and read back", async () => {
+  const { dek } = await createVault("correct horse battery", { iterations: 1000 });
+  const value = { data: "x".repeat(1_000_000) };
+  assert.deepEqual(await decryptItem(dek, "resumeFile", await encryptItem(dek, "resumeFile", value)), value);
+});
