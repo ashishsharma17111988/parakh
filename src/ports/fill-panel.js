@@ -13,28 +13,57 @@ export function showFillPanel(given) {
   const HOST = "parakh-fill";
   const NO_ANSWER = "Parakh did not answer.";
   const TYPED = ["number", "email", "tel", "url", "date", "month"];
-  const SPOT = "fillSpot"; // local: where the person dragged the box to
-  const HANDLE = ".brand, .pill";
+  // local: where the person dragged the icon to. The box comes out of the icon,
+  // so it and content/floating.js share the place.
+  const SPOT = "floatingSpot";
+  const CORNER = { right: 16, bottom: 24 };
+  const ICON = 48;
+  const GAP = 12;
+  const HANDLE = ".brand, .pill, .anchor";
   const STEP = 16;
-  const ARROWS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; // as the screen runs
 
-  // Held inside the window. It has to beat the rule that lifts it over the icon.
-  function place(box, { right, bottom }) {
-    const { width, height } = box.getBoundingClientRect();
-    const within = (value, room) => Math.min(Math.max(value, 0), Math.max(room, 0));
-    const spot = {
-      right: within(right, document.documentElement.clientWidth - width),
-      bottom: within(bottom, window.innerHeight - height),
+  const pageWidth = () => document.documentElement.clientWidth;
+  const within = (value, room) => Math.min(Math.max(value, 0), Math.max(room, 0));
+  const inside = ({ right, bottom }) => ({
+    right: within(right, pageWidth() - ICON),
+    bottom: within(bottom, window.innerHeight - ICON),
+  });
+  // Toward where there is room: above or below the icon, lined up with its left or right.
+  const sides = ({ right, bottom }) => ({
+    up: bottom + ICON / 2 <= window.innerHeight / 2,
+    left: right + ICON / 2 > pageWidth() / 2,
+  });
+
+  // Puts the box, its tail and the icon where the icon's place says.
+  function layout(host) {
+    const root = host.shadowRoot;
+    const box = root.querySelector(".box, .pill");
+    if (!box) return;
+    const spot = inside(host.spot ?? CORNER);
+    const { up, left } = host.side ?? sides(spot);
+    const height = window.innerHeight;
+    const room = up ? height - spot.bottom - ICON - GAP - 8 : spot.bottom - GAP - 8;
+    box.style.maxHeight = `${Math.min(height * 0.7, room)}px`;
+    const set = (node, edges) => {
+      for (const edge of ["top", "right", "bottom", "left"]) {
+        const value = edge in edges ? `${edges[edge]}px` : "auto";
+        node.style.setProperty(edge, value, "important");
+      }
     };
-    box.style.setProperty("right", `${spot.right}px`, "important");
-    box.style.setProperty("bottom", `${spot.bottom}px`, "important");
-    box.dataset.moved = "yes";
-    return spot;
+    const across = (value) => within(value, pageWidth() - box.getBoundingClientRect().width);
+    const along = up ? { bottom: spot.bottom + ICON + GAP } : { top: height - spot.bottom + GAP };
+    set(host, {
+      ...along,
+      ...(left ? { left: across(pageWidth() - spot.right - ICON) } : { right: across(spot.right) }),
+    });
+    const tail = root.querySelector(".tail");
+    const tip = up ? { bottom: spot.bottom + ICON + GAP - 7 } : { top: height - spot.bottom + GAP - 7 };
+    set(tail, { ...tip, right: spot.right + ICON / 2 - 7 });
+    const anchor = root.querySelector(".anchor");
+    if (anchor) set(anchor, { right: spot.right, bottom: spot.bottom });
   }
-  const shownAt = (box) => {
-    const { right, bottom } = box.getBoundingClientRect();
-    return { right: document.documentElement.clientWidth - right, bottom: window.innerHeight - bottom };
-  };
+
   // After the extension is reloaded an old page can no longer read or save.
   const local = async (work) => {
     try {
@@ -45,15 +74,20 @@ export function showFillPanel(given) {
   };
   const keep = (spot) => local((store) => store.set({ [SPOT]: spot }));
 
-  // Dragged by its header, or by the small button, and by the arrow keys.
-  function makeMovable(box) {
+  // Dragged by its header, the small button or the icon, and by the arrow keys.
+  // Box and icon move together.
+  function makeMovable(host) {
     let start = null;
     let dragged = false;
-    const root = box.shadowRoot;
+    const root = host.shadowRoot;
+    const move = (from, x, y) => {
+      host.spot = inside({ right: from.right - x, bottom: from.bottom - y });
+      layout(host);
+    };
     root.addEventListener("pointerdown", (event) => {
       if (!event.isTrusted || event.button !== 0 || !event.target.closest(HANDLE)) return;
       dragged = false;
-      start = { x: event.clientX, y: event.clientY, from: shownAt(box) };
+      start = { x: event.clientX, y: event.clientY, from: inside(host.spot ?? CORNER) };
       // The pointer outruns the box, so its moves must keep coming here.
       event.target.setPointerCapture(event.pointerId);
     });
@@ -64,10 +98,16 @@ export function showFillPanel(given) {
       // A shaky click is still a click.
       if (!dragged && Math.hypot(x, y) <= 5) return;
       dragged = true;
-      place(box, { right: start.from.right - x, bottom: start.from.bottom - y });
+      // The box must not jump to the other side of the icon under the pointer.
+      host.side ??= sides(start.from);
+      move(start.from, x, y);
     });
     const drop = () => {
-      if (start && dragged) keep(shownAt(box));
+      if (start && dragged) {
+        host.side = null;
+        layout(host);
+        keep(host.spot);
+      }
       start = null;
     };
     root.addEventListener("pointerup", drop);
@@ -79,8 +119,8 @@ export function showFillPanel(given) {
       if (!event.isTrusted || !Object.hasOwn(ARROWS, event.key) || !event.target.closest(HANDLE)) return;
       event.preventDefault();
       const [x, y] = ARROWS[event.key];
-      const { right, bottom } = shownAt(box);
-      keep(place(box, { right: right + x * STEP, bottom: bottom + y * STEP }));
+      move(inside(host.spot ?? CORNER), x * STEP, y * STEP);
+      keep(host.spot);
     });
   }
 
@@ -91,7 +131,13 @@ export function showFillPanel(given) {
     makeMovable(host);
     document.documentElement.append(host);
     const made = host;
-    local((store) => store.get(SPOT)).then((saved) => saved?.[SPOT] && place(made, saved[SPOT]));
+    const movedTo = (spot) => {
+      made.spot = spot;
+      layout(made);
+    };
+    local((store) => store.get(SPOT)).then((saved) => saved?.[SPOT] && movedTo(saved[SPOT]));
+    local((store) => store.onChanged.addListener((changes) => changes[SPOT] && movedTo(changes[SPOT].newValue)));
+    window.addEventListener("resize", () => made.isConnected && layout(made));
   }
 
   // Kept on the box between two draws, where the page cannot see it.
@@ -127,8 +173,15 @@ export function showFillPanel(given) {
   };
   const style = make(
     "style",
-    `:host{all:initial;position:fixed;right:16px;bottom:16px;z-index:2147483647;font:14px/1.5 system-ui,sans-serif;color:#141824}
-    .box{display:flex;flex-direction:column;gap:12px;width:300px;max-height:70vh;overflow:auto;padding:0 0 16px;background:#fff;border:1px solid #d5d8e0;border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/20%)}
+    `:host{all:initial;position:fixed;right:16px;bottom:84px;z-index:2147483647;font:14px/1.5 system-ui,sans-serif;color:#141824}
+    [hidden]{display:none!important}
+    .box{display:flex;flex-direction:column;gap:12px;width:300px;overflow:auto;padding:0 0 16px;background:#fff;border:2px solid #0f766e;border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/20%)}
+    .tail{position:fixed;width:14px;height:14px;background:#0f766e;transform:rotate(45deg);pointer-events:none}
+    .anchor{position:fixed;touch-action:none;display:grid;place-items:center;box-sizing:border-box;width:48px;height:48px;padding:0;background:#fff;border:3px solid #0f766e;box-shadow:0 4px 14px rgb(0 0 0/28%)}
+    .anchor svg{width:32px;height:32px;pointer-events:none}
+    .grow{animation:grow .18s ease-out}
+    @keyframes grow{from{opacity:0;transform:scale(.7)}}
+    @media (prefers-reduced-motion:reduce){.grow{animation:none}}
     .box>*{flex-shrink:0}
     .box>:not(.brand){margin-inline:16px}
     .pill{cursor:move;touch-action:none;display:flex;gap:4px;padding:4px;background:#0f766e;border-radius:999px;box-shadow:0 6px 18px rgb(0 0 0/25%)}
@@ -200,17 +253,17 @@ export function showFillPanel(given) {
     draw("M18.500 13l.9 2.600 2.600.9-2.600.9-.9 2.600-.9-2.600-2.600-.9 2.600-.9z", true);
     return svg;
   };
-  // The same mark and words as the header of the extension's own pages.
-  const brandBar = () => {
+  // Parakh's mark, as the extension's own pages draw it.
+  const logo = () => {
     const SVG = "http://www.w3.org/2000/svg";
     const shape = (tag, attributes) => {
       const node = document.createElementNS(SVG, tag);
       for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
       return node;
     };
-    const logo = shape("svg", { viewBox: "0 0 36 36", "aria-hidden": "true" });
+    const mark = shape("svg", { viewBox: "0 0 36 36", "aria-hidden": "true" });
     const line = { fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" };
-    logo.append(
+    mark.append(
       shape("rect", { width: 36, height: 36, rx: 9, fill: "#0b5d57" }),
       shape("circle", {
         cx: 18,
@@ -224,6 +277,10 @@ export function showFillPanel(given) {
       shape("path", { ...line, d: "M18 7a11 11 0 1 1-10.5 14", stroke: "#fbbf24", "stroke-width": 3.5 }),
       shape("path", { ...line, d: "M13 18l4 4 6-7", stroke: "#fff", "stroke-width": 3 }),
     );
+    return mark;
+  };
+  // The same mark and words as the header of the extension's own pages.
+  const brandBar = () => {
     const words = make("span");
     words.append(make("b", "Parakh"), make("small", "Know your fit before you apply"));
     const bar = make("div", "", "brand");
@@ -231,7 +288,7 @@ export function showFillPanel(given) {
     bar.title = "Drag to move, or use the arrow keys";
     const grip = make("span", "\u283f", "grip");
     grip.setAttribute("aria-hidden", "true");
-    bar.append(grip, logo, words, close());
+    bar.append(grip, logo(), words, close());
     return bar;
   };
   const press = (text, step, className) =>
@@ -531,7 +588,28 @@ export function showFillPanel(given) {
     if (state.mode === "applied" || state.mode === "closed") box.append(press("Undo", "applied_undo", "outline"));
     if (state.mode === "error") box.append(press("Fill this page", "fill", "primary"));
   }
-  host.shadowRoot.replaceChildren(style, box);
-  // A taller box than before must not leave its header off the screen.
-  if (host.dataset.moved) place(host, shownAt(host));
+  // The icon the box comes out of, which folds it away and back. Where the
+  // floating icon is on the page, the small button leaves it be, so pressing it
+  // still opens Parakh. A box covers it with this one.
+  function anchorParts(tail) {
+    if (state.mode === "button" && document.querySelector("parakh-float")) return [];
+    const anchor = button("", "anchor", () => {
+      box.hidden = tail.hidden = !box.hidden;
+      box.classList.add("grow");
+      anchor.setAttribute("aria-expanded", String(!box.hidden));
+      layout(host);
+    });
+    anchor.append(logo());
+    anchor.setAttribute("aria-label", "Show or hide the Parakh box");
+    anchor.setAttribute("aria-expanded", "true");
+    return [anchor];
+  }
+
+  const tail = make("div", "", "tail");
+  const parts = [style, box, tail, ...anchorParts(tail)];
+  // It grows out of the icon when it appears, not each time it is redrawn.
+  const before = host.shadowRoot.querySelector(".box");
+  if (!before || before.hidden) box.classList.add("grow");
+  host.shadowRoot.replaceChildren(...parts);
+  layout(host);
 }

@@ -116,13 +116,30 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   await expect(site.locator("parakh-float")).toHaveCount(1);
   const panel = () => site.frames().find((frame) => frame.url().endsWith("/popup/popup.html"));
   const icon = () => site.mouse.click(1000 - 40, 700 - 48); // the shadow root is closed
+  // The box from an earlier job arrives a moment after the page and draws over
+  // the icon, so it is removed first.
+  const fill = site.locator("parakh-fill");
+  const remove = fill.getByRole("button", { name: "Remove the Parakh button" });
+  await remove.click();
+  await expect(fill).toHaveCount(0);
   await expect(async () => {
     await icon();
     expect(panel()).toBeTruthy();
   }).toPass();
   await expect(panel().getByRole("heading", { name: "Parakh" })).toBeVisible();
   await expect(panel().getByRole("button", { name: "Menu" })).toBeVisible();
-  const fill = site.locator("parakh-fill");
+  // A box asked for while the panel is open stays out of its way.
+  const asker = await extension.context.newPage();
+  await asker.goto(extension.settingsUrl);
+  await asker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/float" });
+    const { showFillPanel } = await import("../ports/fill-panel.js");
+    const state = { mode: "done", values: [], open: [], left: [] };
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showFillPanel, args: [state] });
+  });
+  await asker.close();
+  await site.bringToFront();
+  await expect(fill).toHaveCount(1);
   await expect(fill).toBeHidden();
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/floating-open.png` });
 
@@ -138,11 +155,17 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   const box = await fill.boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(700 - 24 - 48);
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-corner.png` });
+  // While the box is open the icon is its own: it folds the box and shows it again.
   await icon();
-  await expect(fill).toBeHidden();
-  await panel().getByRole("button", { name: "Minimize" }).click();
-  await expect(fill).toBeVisible();
+  await expect(fill.locator(".box")).toBeHidden();
   await icon();
+  await expect(fill.locator(".box")).toBeVisible();
+  // With the box removed the icon opens Parakh again, as it was.
+  await fill.getByRole("button", { name: "Remove the Parakh button" }).click();
+  await expect(fill).toHaveCount(0);
+  await icon();
+  await expect(fill).toHaveCount(0);
+  await expect(panel().getByRole("button", { name: "Minimize" })).toBeVisible();
   expect(await panel().evaluate(() => document.body.dataset.kept)).toBe("yes");
 
   const [view] = await Promise.all([
@@ -185,6 +208,9 @@ test("closed stays closed on that address, until the toolbar icon opens it", asy
   const float = site.locator("parakh-float");
   await expect(float).toHaveCount(1);
   await site.waitForTimeout(300);
+  // A box left from an earlier job draws over the icon until it is removed.
+  const remove = site.locator("parakh-fill").getByRole("button", { name: "Remove the Parakh button" });
+  if (await remove.count()) await remove.click();
   await site.mouse.move(1000 - 40, 700 - 48); // the shadow root is closed
   await site.mouse.click(1000 - 21, 700 - 67);
   await expect(float).toHaveCount(0);

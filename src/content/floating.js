@@ -42,10 +42,6 @@
   const hideFill = document.createElement("style");
   hideFill.textContent = "parakh-fill{display:none!important}";
 
-  // The Fill box draws over the icon, so its words are never covered, and sits
-  // above the corner when the icon is there.
-  const liftFill = document.createElement("style");
-
   const width = () => Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
   const within = (value, room) => Math.min(Math.max(value, 0), Math.max(room - SIZE, 0));
   const inside = ({ right, bottom }) => ({ right: within(right, width()), bottom: within(bottom, window.innerHeight) });
@@ -57,7 +53,6 @@
     icon.style.bottom = `${bottom}px`;
     closer.style.right = `${right - 2}px`;
     closer.style.bottom = `${bottom + SIZE - BADGE + 2}px`;
-    liftFill.textContent = right < 80 && bottom < 84 ? "parakh-fill{bottom:84px!important}" : "";
   }
 
   // After the extension is reloaded an old page can no longer save, which is fine.
@@ -233,7 +228,6 @@
     if (!on) {
       host?.remove();
       hideFill.remove();
-      liftFill.remove();
       discard();
       host = null;
       return;
@@ -245,7 +239,7 @@
     style.textContent = STYLE;
     root.append(style);
     showIcon();
-    document.documentElement.append(host, liftFill);
+    document.documentElement.append(host);
   }
 
   // The popup cannot act on its own frame, so it asks. Close takes the icon

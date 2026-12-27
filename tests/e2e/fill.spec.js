@@ -477,3 +477,51 @@ test("Fill this form keeps what was picked in the box, and Save fills the rest",
   await site.close();
   await settings.close();
 });
+
+test("the box comes out of the Parakh icon, folds into it and moves with it", async () => {
+  pages["/attached"] =
+    `<label>Full name <input></label><label>Email <input></label><label>Why should we hire you? <textarea></textarea></label>
+    <label>Highest qualification <input></label><label>Expected salary <input></label>`;
+  const site = await context.newPage();
+  await site.setViewportSize({ width: 1000, height: 700 });
+  await site.goto("http://careers.test/attached");
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    await chrome.storage.local.remove("floatingSpot");
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/attached" });
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.runtime.sendMessage({ action: "form", step: "fill" });
+  });
+  const panel = site.locator("parakh-fill");
+  const box = panel.locator(".box");
+  const icon = panel.getByRole("button", { name: "Show or hide the Parakh box" });
+  await expect(panel.getByRole("button", { name: "Save", exact: true })).toBeVisible(); // drawn for good
+  const attached = async () => {
+    const [b, i] = [await box.boundingBox(), await icon.boundingBox()];
+    const gap = Math.max(i.y - (b.y + b.height), b.y - (i.y + i.height));
+    return { gap, above: b.y < i.y };
+  };
+  await expect.poll(async () => (await attached()).gap).toBeLessThanOrEqual(13);
+  expect((await attached()).above).toBe(true);
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/attached-box.png` });
+
+  await icon.click();
+  await expect(box).toBeHidden();
+  await icon.click();
+  await expect(box).toBeVisible();
+
+  // Dragged to the top left, the box opens below the icon.
+  const at = await icon.boundingBox();
+  await site.mouse.move(at.x + 24, at.y + 24);
+  await site.mouse.down();
+  await site.mouse.move(40, 40, { steps: 5 });
+  await site.mouse.up();
+  await expect.poll(async () => (await attached()).above).toBe(false);
+  await expect.poll(async () => (await attached()).gap).toBeLessThanOrEqual(13);
+  await expect(box).toBeVisible(); // the end of a drag folds nothing
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/attached-top.png` });
+  await settings.evaluate(() => chrome.storage.local.remove("floatingSpot"));
+  await site.close();
+  await settings.close();
+});
