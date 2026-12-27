@@ -129,11 +129,11 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
       return { ok: true };
     },
 
-    // Is the job on the page in front already applied to, or closed? The page
-    // is read only when there is such a job it could be.
+    // Is the job on the page in front already applied to, closed, or skipped by
+    // the person? The page is read only when there is such a job it could be.
     async here() {
       const list = await listApplications(storage);
-      if (!list.some((job) => job.status === "applied" || job.status === "closed"))
+      if (!list.some((job) => job.status === "applied" || job.status === "closed" || job.skippedAt))
         return { ok: true, data: { job: null } };
       const front = await readPage();
       const job = front.ok ? findFinished(list, front.data) : null;
@@ -145,6 +145,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
         appliedAt: job.appliedAt ?? null,
         closedAt: job.closedAt ?? null,
         closedSeen: job.closedSeen === true,
+        ...(job.skippedAt && { skippedAt: job.skippedAt, score: job.score, missing: job.missing }),
       };
       return { ok: true, data: { job: found } };
     },
@@ -152,6 +153,13 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     // "Not closed? Undo" on the popup's notice. The job goes back to merely rated.
     async reopen(jobId) {
       if ((await jobById(jobId))?.status !== "closed") return { ok: false, error: "This job is not marked closed." };
+      await setStatus(storage, jobId, "skipped");
+      return { ok: true };
+    },
+
+    // "Unskip": the job goes back to merely rated.
+    async unskip(jobId) {
+      if (!(await jobById(jobId))?.skippedAt) return { ok: false, error: "This job is not one you skipped." };
       await setStatus(storage, jobId, "skipped");
       return { ok: true };
     },

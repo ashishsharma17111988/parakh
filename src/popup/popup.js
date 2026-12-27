@@ -270,6 +270,8 @@ for (const { button, action } of jobButtons()) {
       return;
     }
     markButtons(reply.data.saved.status);
+    if (action === "skip_job" && reply.data.saved.status === "skipped")
+      saySkipped({ ...reply.data.saved, skippedAt: new Date().toISOString() });
     if (action === "apply_job") await showPosting(reply.data.saved.url);
   });
 }
@@ -363,9 +365,35 @@ function sayClosed({ id, title, company, closedAt, closedSeen }) {
   $("review").classList.add("job-closed"); // nothing else to do with this job
 }
 
+// A job the person passed over shows that, and a way back, and nothing else.
+function saySkipped({ id, title, company, skippedAt, score, missing }) {
+  const name = el("p");
+  name.append(el("strong", title), company ? ` at ${company}` : "");
+  $("skipped-name").replaceChildren(name);
+  const parts = [];
+  if (score !== undefined) {
+    const skills = missing ? `, ${missing} ${missing === 1 ? "skill" : "skills"} missing` : "";
+    parts.push(`${score < 70 ? "Not a match: " : ""}${score} out of 100${skills}.`);
+  }
+  parts.push(`Skipped on ${shortDate(skippedAt)}.`);
+  $("skipped-why").textContent = parts.join(" ");
+  $("unskip").dataset.job = id;
+  $("skipped-notice").hidden = false;
+  $("review").classList.add("job-skipped");
+}
+
+$("unskip").addEventListener("click", async (event) => {
+  const reply = await send({ action: "form", step: "unskip", jobId: event.target.dataset.job });
+  if (!reply.ok) return say(reply.error);
+  $("skipped-notice").hidden = true;
+  $("review").classList.remove("job-skipped");
+  markButtons(null);
+});
+
 async function checkApplied() {
   const job = (await send({ action: "form", step: "applied_here" })).data?.job;
-  if (job?.status === "applied") sayApplied(job);
+  if (job?.status === "skipped") saySkipped(job);
+  else if (job?.status === "applied") sayApplied(job);
   else if (job) sayClosed(job);
 }
 
@@ -385,7 +413,7 @@ $("already-mark").addEventListener("click", async () => {
 $("closed-mark").addEventListener("click", async () => {
   const undo = $("closed-mark").dataset.closed === "yes";
   // Undo puts the job back as merely rated.
-  const what = undo ? { action: "skip_job" } : { action: "form", step: "closed_rated" };
+  const what = undo ? { action: "skip_job", undo: true } : { action: "form", step: "closed_rated" };
   const reply = await send({ ...what, ...quickJob() });
   if (!reply.ok) return say(reply.error);
   markButtons(null);

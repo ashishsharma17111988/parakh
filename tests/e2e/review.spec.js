@@ -295,7 +295,7 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
   if (process.env.PARAKH_SHOTS) await tracker.screenshot({ path: `${process.env.PARAKH_SHOTS}/tracker.png` });
 
   await popup.getByRole("button", { name: "Skip", exact: true }).click();
-  await expect(popup.getByRole("button", { name: "Skipped" })).toBeDisabled();
+  await expect(popup.locator("#skipped-notice")).toContainText("You skipped this job");
   await expect(status).toHaveText("Skipped");
   await row.getByRole("button", { name: "Save: Senior Backend Engineer" }).click();
   await expect(status).toHaveText("Saved");
@@ -554,6 +554,31 @@ test("the quick check offers Apply, Save and Skip, with no model call", async ()
   await expect(popup.getByRole("button", { name: "Saved", exact: true })).toBeDisabled();
   await expect(popup.getByRole("button", { name: "I already applied" })).toBeVisible();
   expect(sent).toHaveLength(asked);
+  await job.close();
+  await popup.close();
+});
+
+test("a job you skip shows only that, also when reopened, until you unskip it", async () => {
+  const popup = await openPopup();
+  const job = await reviewJobPage(popup);
+  await expect(popup.getByText("Review finished.")).toBeVisible();
+  await popup.getByRole("button", { name: "Skip", exact: true }).evaluate((button) => button.click());
+  const notice = popup.locator("#skipped-notice");
+  const only = async () => {
+    await expect(notice).toContainText("You skipped this job");
+    await expect(notice).toContainText(`${REVIEW_SCORE} out of 100`);
+    await expect(popup.getByRole("region", { name: "Rating" })).toBeHidden();
+    await expect(popup.getByRole("button", { name: "Apply", exact: true })).toBeHidden();
+    await expect(popup.getByRole("button", { name: "I already applied" })).toBeHidden();
+  };
+  await only();
+  await popup.reload();
+  await only();
+  if (process.env.PARAKH_SHOTS) await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/skipped.png` });
+  await popup.getByRole("button", { name: "Unskip" }).evaluate((button) => button.click());
+  await expect(notice).toBeHidden();
+  await expect(popup.getByRole("region", { name: "Rating" })).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Skip", exact: true })).toBeEnabled();
   await job.close();
   await popup.close();
 });
