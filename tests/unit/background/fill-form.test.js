@@ -172,7 +172,8 @@ test("only a form that asks who you are counts as an application", async () => {
   assert.equal(looksLikeApplication(boxes), true);
   assert.equal(looksLikeApplication(boxes.slice(0, 2)), false);
   assert.equal(looksLikeApplication([field("a", "From"), field("b", "To"), field("c", "Date")]), false);
-  assert.deepEqual(await setup().fillForm.detect(), { ok: true, data: { found: true, signUp: false } });
+  const fresh = { found: true, signUp: false, filled: 0, total: 4, yours: [] };
+  assert.deepEqual(await setup().fillForm.detect(), { ok: true, data: fresh });
   assert.deepEqual(await setup({ blocked: true }).fillForm.detect(), {
     ok: true,
     data: { found: false, signUp: false },
@@ -389,4 +390,15 @@ test("a resume box alone marks an application", () => {
   const boxes = [field("p0", "Upload", { type: "file", resume: true }), field("p1", "City"), field("p2", "Notes")];
   assert.equal(looksLikeApplication(boxes), true);
   assert.equal(looksLikeApplication(boxes.map((box) => ({ ...box, resume: undefined }))), false);
+});
+
+test("the popup is told how much is filled and what only the person can do", async () => {
+  const fields = [
+    field("p0", "Full name", { filled: true }),
+    field("p1", "Resume", { type: "file", resume: true }),
+    field("p2", "I consent", { type: "checkbox" }),
+    field("p3", "Why us?"),
+  ];
+  const { data } = await setup({ fields }).fillForm.detect();
+  assert.deepEqual([data.filled, data.total, data.yours], [1, 4, ["Resume", "I consent"]]);
 });

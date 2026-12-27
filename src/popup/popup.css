@@ -146,12 +146,12 @@ ul {
   width: 100%;
   margin-top: 0.6rem;
 }
-/* A submit button is filled by the shared look. Beside the form card it steps back. */
-#start.secondary {
-  border-color: var(--line);
-  background: var(--card);
-  box-shadow: none;
-  color: var(--brand);
+.yours {
+  color: var(--fair);
+}
+/* Where there is a form to fill, reviewing is not offered. */
+.on-form :is(#start-form, .again) {
+  display: none;
 }
 #status {
   color: var(--muted);

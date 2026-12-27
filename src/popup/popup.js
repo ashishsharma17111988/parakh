@@ -282,17 +282,22 @@ $("fill-form").addEventListener("click", async () => {
   say(reply.error);
 });
 
-// A form to fill comes first, and reviewing steps back.
+// On a form there is nothing to review: the card says where the form stands.
 async function offerFill() {
-  const { found, signUp } = (await send({ action: "form", step: "detect" })).data ?? {};
+  const { found, signUp, filled, total, yours = [] } = (await send({ action: "form", step: "detect" })).data ?? {};
   $("apply-form").hidden = !found;
   if (signUp) {
     $("apply-form-h").textContent = "Sign-up form found";
     $("apply-form-note").textContent =
       "Fills your email from your saved details. Passwords are yours to type, and it never presses Create account.";
     $("fill-form").textContent = "Fill my email";
+  } else if (found) {
+    $("apply-form-h").textContent = "Application form";
+    if (filled) $("apply-form-note").textContent = `${filled} of ${total} fields are filled.`;
+    $("apply-form-yours").textContent = `Only you can do: ${yours.join(", ")}`;
+    $("apply-form-yours").hidden = yours.length === 0;
   }
-  if (found) $("start").classList.add("secondary");
+  $("review").classList.toggle("on-form", Boolean(found));
 }
 
 // A browser pop-up, a panel on the page, or a tab of its own.

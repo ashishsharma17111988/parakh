@@ -38,6 +38,18 @@ const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id
 // Ticking a box is consent, a file is theirs to attach, a secret is never asked for here,
 // and Parakh presses no buttons.
 const answerable = ({ type, label }) => !["checkbox", "file", "buttons"].includes(type) && !neverSave(label);
+// What the popup says about the form: how much is in, and what Fill cannot do.
+function progressOf(fields, hasResume) {
+  const theirs = (field) => !field.filled && !answerable(field) && !(field.resume && hasResume);
+  return {
+    filled: fields.filter((field) => field.filled).length,
+    total: fields.length,
+    yours: fields
+      .filter(theirs)
+      .map((field) => field.label)
+      .filter(Boolean),
+  };
+}
 // The panel sends ids back. The label must still match, or the page has changed.
 const stillThere = (fields, asked) => fields.find(({ id, label }) => id === asked.id && label === asked.label);
 
@@ -212,7 +224,9 @@ export function createFillForm({
         const tabId = await activeTab();
         const fields = await readFields(tabId);
         const signUp = await isSignUp(tabId, fields);
-        return { ok: true, data: { found: signUp || looksLikeApplication(fields), signUp } };
+        if (signUp || !looksLikeApplication(fields)) return { ok: true, data: { found: signUp, signUp } };
+        const hasResume = Boolean(await readKeptResume(storage).catch(() => null));
+        return { ok: true, data: { found: true, signUp, ...progressOf(fields, hasResume) } };
       } catch {
         return { ok: true, data: { found: false, signUp: false } }; // not a page Parakh can read
       }
