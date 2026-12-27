@@ -44,12 +44,15 @@ test("the icon loader only reads files inside the extension", () => {
 test("the form filler clicks only the choice it is making, and never submits", () => {
   const source = read(join(root, "src", "ports", "form-fields.js"));
   assert.match(read(join(root, "src", "ports", "fill-panel.js")), /if \(!event\.isTrusted\) return/);
-  // The one click allowed: a radio option or a Yes or No button that cannot
-  // send a form (ADR 0024). The end to end tests check what it lands on.
+  // The only clicks allowed, each on a choice the person made (ADR 0024): a radio
+  // option or a Yes or No button that cannot send a form, a tick box of a
+  // tick-all question, and an option of a dropdown. The end to end tests check
+  // what each lands on.
   assert.ok(source.includes('choice.form && choice.type !== "button"'));
-  assert.equal(source.split("choice.click()").length, 2);
+  const allowed = ["choice.click()", "box.click()", "option?.click()"];
+  for (const click of allowed) assert.equal(source.split(click).length, 2);
   assert.doesNotMatch(
-    source.replace("choice.click()", ""),
+    allowed.reduce((rest, click) => rest.replace(click, ""), source),
     /\.click\(|\.submit\(|requestSubmit|KeyboardEvent|"submit"\)/,
   );
 });

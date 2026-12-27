@@ -1,11 +1,12 @@
 // Reads and fills the fields of an application form. These functions run inside
 // the web page through chrome.scripting.executeScript, so each must stay self
-// contained: no imports and no outside variables. The only thing clicked is a
-// radio button being chosen, and nothing is submitted (ADR 0005, ADR 0024).
+// contained: no imports and no outside variables. The only things clicked are
+// choices being made, and nothing is submitted (ADR 0005, ADR 0024).
 // Reading never returns what a field holds.
 
-// Returns [{ id, label, type, options, required, filled, resume }]. Each field is
-// marked in the page with its id, so fillFormFields can find it again.
+// Returns [{ id, label, type, options, required, filled, resume, combo }]. Each
+// field is marked in the page with its id, so fillFormFields can find it again.
+// combo: a dropdown the site draws itself, whose options show only once opened.
 export function readFormFields() {
   // Numbers from an earlier read would send an answer to the wrong box.
   for (const old of document.querySelectorAll("[data-parakh-field]")) old.removeAttribute("data-parakh-field");
@@ -28,7 +29,9 @@ export function readFormFields() {
   // The box's own block is searched, and no further than one holding another question.
   const nearLabel = (element, own = element) => {
     const another = (one) =>
-      !own.contains(one) && one !== element && !(element.type === "radio" && one.name === element.name);
+      !own.contains(one) &&
+      one !== element &&
+      !(["radio", "checkbox"].includes(element.type) && one.name === element.name);
     let box = element.parentElement;
     for (let up = 0; box && up < 5; up++, box = box.parentElement) {
       if ([...box.querySelectorAll("input:not([type='hidden']), textarea, select")].some(another)) return "";
@@ -111,13 +114,18 @@ export function readFormFields() {
     return namesResume(said) || resumeAskedRound(element);
   };
 
+  const holds = (element, type, combo) => {
+    if (type === "checkbox") return element.checked;
+    if (type === "file") return element.files.length > 0 || showsFileName(element);
+    return element.value !== "" || (combo && chosen(element));
+  };
+
   const fields = [];
   const groups = new Map(); // radio buttons of one question
-  const addToGroup = (element, id) => {
-    const key = `${element.form?.id ?? ""} ${element.name}`;
+  const addToGroup = (element, id, key = `${element.form?.id ?? ""} ${element.name}`, type = "radio") => {
     let group = groups.get(key);
     if (!group) {
-      group = { id, label: groupLabel(element), type: "radio", options: [], required: false, filled: false };
+      group = { id, label: groupLabel(element), type, options: [], required: false, filled: false };
       groups.set(key, group);
       fields.push(group);
     }
@@ -126,12 +134,27 @@ export function readFormFields() {
     group.required ||= element.required;
     group.filled ||= element.checked;
   };
+  // Tick boxes that share a name or a fieldset ask one question. One on its own is consent.
+  const tickGroup = (element) => {
+    const several = (boxes) => (boxes?.length ?? 0) > 1;
+    if (element.name && several(document.getElementsByName(element.name))) return element.name;
+    const set = element.closest("fieldset");
+    return several(set?.querySelectorAll("input[type='checkbox']")) ? set : null;
+  };
+  // A dropdown a site draws itself keeps what was chosen beside its box.
+  const chosen = (element) =>
+    Boolean(element.closest('[class*="control"]')?.querySelector('[class*="single-value"], [class*="multi-value"]'));
   for (const element of document.querySelectorAll("input, textarea, select")) {
     // A button pair can carry a hidden box of its own, which is not another question.
     if (!usable(element) || yesNo.some(({ box }) => box.contains(element)) || fields.length >= MAX_FIELDS) continue;
     const id = `p${fields.length}`;
     if (element.type === "radio") {
       addToGroup(element, id);
+      continue;
+    }
+    const together = element.type === "checkbox" && tickGroup(element);
+    if (together) {
+      addToGroup(element, id, together, "checkboxes");
       continue;
     }
     element.setAttribute("data-parakh-field", id);
@@ -141,7 +164,7 @@ export function readFormFields() {
     if (element.tagName === "TEXTAREA") type = "textarea";
     const label = ownLabel(element);
     const file = type === "file";
-    const has = () => element.files.length > 0 || showsFileName(element);
+    const combo = element.tagName === "INPUT" && element.getAttribute("role") === "combobox";
     fields.push({
       id,
       label,
@@ -149,7 +172,8 @@ export function readFormFields() {
       // An option with no value is the "Choose one" line.
       options: isSelect ? [...element.options].filter((o) => o.value).map((o) => clean(o.textContent)) : [],
       required: element.required || element.getAttribute("aria-required") === "true",
-      filled: type === "checkbox" ? element.checked : file ? has() : element.value !== "",
+      filled: holds(element, type, combo),
+      ...(combo && { combo }),
       ...(file && asksForResume(element, label) && { resume: true }),
     });
   }
@@ -183,8 +207,10 @@ export function asksForNewPassword() {
 
 // plan: [{ id, value, file }]. A field the person already filled is left alone,
 // and a choice is made only when an option reads the same as the value. A file
-// ({ name, type, data }) goes only into a file box that accepts it.
-export function fillFormFields(plan) {
+// ({ name, type, data }) goes only into a file box that accepts it. An item with
+// read: true only opens a dropdown and returns what it offers. The value of a
+// tick-all question is the ticked labels, one per line.
+export async function fillFormFields(plan) {
   const same = (a, b) => (a ?? "").replace(/\s+/g, " ").trim().toLowerCase() === String(b).trim().toLowerCase();
   const changed = (element) => {
     for (const name of ["input", "change"]) element.dispatchEvent(new Event(name, { bubbles: true }));
@@ -222,15 +248,52 @@ export function fillFormFields(plan) {
     return pair || choice.checked;
   }
 
-  function fill(elements, value, file) {
+  // Each tick box the person picked, and no other. One already ticked means hands off.
+  function tick(elements, value) {
+    const reads = (box) => (box.labels?.[0]?.textContent ?? box.value).replace(/\s+/g, " ").trim().slice(0, 200);
+    const wanted = String(value).split("\n");
+    const picked = elements.filter((box) => wanted.some((one) => same(reads(box), one)));
+    if (picked.length !== wanted.length || elements.some((box) => box.checked)) return false;
+    for (const box of picked) box.click();
+    return picked.every((box) => box.checked);
+  }
+
+  // A dropdown the site draws itself opens on a press of the mouse, and lists
+  // its options a moment later.
+  const pause = () => new Promise((done) => setTimeout(done, 30));
+  async function openList(element) {
+    element.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    for (let look = 0; look < 15; look++) {
+      const list = element.getAttribute("aria-controls") || element.getAttribute("aria-owns");
+      const options = [...(document.getElementById(list)?.querySelectorAll("[role='option']") ?? [])];
+      if (options.length) return options;
+      await pause();
+    }
+    return [];
+  }
+  // Undefined when nothing opened, so it is a box to type in after all.
+  async function pick(element, value) {
+    const options = await openList(element);
+    const option = options.find((one) => same(one.textContent, value) && !one.closest("button, a[href]"));
+    option?.click();
+    element.blur();
+    return options.length ? Boolean(option) : undefined;
+  }
+
+  async function fill(elements, value, file) {
     const [element] = elements;
     if (!element || element.disabled || element.readOnly) return false;
     if (element.type === "radio" || element.tagName === "BUTTON") return choose(elements, value);
+    if (element.type === "checkbox" && elements.length > 1) return tick(elements, value);
     if (element.type === "file") return Boolean(file) && attach(element, file);
     // Ticking a box is consent.
     if (element.type === "checkbox") return false;
     // What is already there stays. The same answer needs no typing.
     if (element.value !== "") return element.tagName !== "SELECT" && same(element.value, value);
+    if (element.getAttribute("role") === "combobox") {
+      const picked = await pick(element, value);
+      if (picked !== undefined) return picked;
+    }
     if (element.tagName === "SELECT") {
       const option = [...element.options].find((o) => o.value && same(o.textContent, value));
       if (!option) return false;
@@ -246,11 +309,17 @@ export function fillFormFields(plan) {
 
   const filled = [];
   const failed = [];
-  for (const { id, value, file } of plan) {
+  const choices = {};
+  for (const { id, value, file, read } of plan) {
     const elements = [...document.querySelectorAll(`[data-parakh-field="${CSS.escape(id)}"]`)];
-    (fill(elements, value, file) ? filled : failed).push(id);
+    if (read) {
+      choices[id] = elements[0] ? (await openList(elements[0])).map((one) => one.textContent.trim().slice(0, 200)) : [];
+      elements[0]?.blur();
+      continue;
+    }
+    ((await fill(elements, value, file)) ? filled : failed).push(id);
   }
-  return { filled, failed };
+  return { filled, failed, ...(Object.keys(choices).length > 0 && { choices }) };
 }
 
 // Does this page say an application was received? A page that still has a form

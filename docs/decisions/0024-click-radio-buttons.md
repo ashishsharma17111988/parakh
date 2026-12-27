@@ -10,7 +10,9 @@ Fill set a radio button by changing it and announcing the change. Sites built wi
 
 - Fill clicks the radio option whose text matches the saved answer, then reports it filled only if it is still chosen.
 - Where a site draws Yes and No as two buttons, the panel asks the question and Fill presses the answer the person picked or saved (decided 2026-12-27). A button that would send a form is only listed for the person.
-- Nothing else is clicked. Submit, Next and Apply buttons and consent boxes stay with the person. A static test allows exactly this one click.
+- A dropdown the site draws itself takes no typed text. Fill opens it, reads its options, and clicks the one that matches the answer (decided 2026-12-27).
+- Tick boxes that ask one question (a shared name or fieldset) are shown in the panel, and only the ones the person ticks there are clicked. The pick is never saved, sent to the server or drafted by AI (decided 2026-12-27).
+- Nothing else is clicked. Submit, Next and Apply buttons and a lone consent box stay with the person. A static test allows exactly these clicks.
 
 ## Consequences
 
