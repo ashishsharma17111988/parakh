@@ -3,7 +3,7 @@ skills with a quote for each. Every quote is checked against the page text, then
 the verified skills are compared with the profile."""
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING
 
 from .profile import NO_PROFILE_ERROR, profile_text
@@ -12,7 +12,12 @@ from .result import fail, ok
 from .skills import canonical_skill, searchable_forms, skill_forms
 from .text import contains_term, text_norm, verify_evidence
 
-WEIGHTS = {"required": 2, "preferred": 1}
+# "unstated" is a skill the model left out, so nothing says how much the job wants it.
+WEIGHTS = {"required": 2, "preferred": 1, "unstated": 1}
+MAX_QUOTE_CHARS = 120
+
+# Words that lengthen a skill's name without making it another skill.
+FILLER = {"framework", "programming", "language", "development", "experience", "skill", "skills", "tool", "tools"}
 
 _STRING = {"type": "string", "maxLength": 200}
 PARAMETERS = {
@@ -88,19 +93,26 @@ def _hint(item: dict, profile: dict, resume_norm: str) -> str | None:
     return None
 
 
-def _classify(item: dict, page_text: str, profile: dict, resume_norm: str) -> dict:
+def _bad_quote(page_text: str, item: dict) -> str | None:
+    problem = verify_evidence(page_text, item["evidence"])
+    if problem:
+        return problem
+    evidence_norm = text_norm(item["evidence"])
+    if any(contains_term(evidence_norm, form) for form in skill_forms(item["skill"])):
+        return None
+    return "The quote does not mention this skill."
+
+
+def _classify(item: dict, page_text: str, profile: dict, resume_norm: str, *, quoted: bool = False) -> dict:
+    """quoted: code cut the evidence from the page itself, so it needs no check."""
     base = {
         "skill": canonical_skill(item["skill"])[1],
         "importance": item.get("importance", "required"),
         "evidence": item["evidence"].strip(),
     }
 
-    problem = verify_evidence(page_text, item["evidence"])
-    if problem:
+    if not quoted and (problem := _bad_quote(page_text, item)):
         return {**base, "status": "unverified", "reason": problem}
-    evidence_norm = text_norm(item["evidence"])
-    if not any(contains_term(evidence_norm, form) for form in skill_forms(item["skill"])):
-        return {**base, "status": "unverified", "reason": "The quote does not mention this skill."}
 
     via = _found_in_profile(item["skill"], profile, resume_norm)
     if via:
@@ -111,13 +123,47 @@ def _classify(item: dict, page_text: str, profile: dict, resume_norm: str) -> di
     return {**base, "status": "missing"}
 
 
+def _same_skill_key(name: str) -> str:
+    """ "Spring Boot framework" and "Java 17" are Spring Boot and Java."""
+    words = [word for word in text_norm(name).split() if word not in FILLER and not word.isdigit()]
+    return canonical_skill(" ".join(words) or name)[0]
+
+
+def _line_naming(page_text: str, skill: str) -> str | None:
+    forms = searchable_forms(skill)
+    for line in page_text.splitlines():
+        norm = text_norm(line)
+        if any(contains_term(norm, form) for form in forms):
+            return line.strip()[:MAX_QUOTE_CHARS]
+    return None
+
+
+def _left_out(
+    spotted: Sequence[str], listed: list[dict], page_text: str, profile: dict, resume_norm: str
+) -> list[dict]:
+    """Skills the extension saw in the posting that the model did not list with a
+    good quote. Without them a review shows less than the free quick check did."""
+    seen = {_same_skill_key(item["skill"]) for item in listed}
+    added = []
+    for skill in spotted:
+        key = _same_skill_key(skill)
+        quote = None if key in seen else _line_naming(page_text, skill)
+        if quote:
+            seen.add(key)
+            item = {"skill": skill, "evidence": quote, "importance": "unstated"}
+            added.append(_classify(item, page_text, profile, resume_norm, quoted=True))
+    return added
+
+
 def _from_page(page_text: str, value: str) -> str:
     """Kept only when the words really are in the job text, like any other quote."""
     wanted = text_norm(value)
     return value.strip() if wanted and contains_term(text_norm(page_text), wanted) else ""
 
 
-def match_skills_tool(profile: dict | None, state: "RunState") -> tuple[str, str, dict, Callable]:
+def match_skills_tool(
+    profile: dict | None, state: "RunState", spotted: Sequence[str] = ()
+) -> tuple[str, str, dict, Callable]:
     def run(arguments: dict) -> dict:
         if not state.page_text:
             return fail(
@@ -129,7 +175,11 @@ def match_skills_tool(profile: dict | None, state: "RunState") -> tuple[str, str
         resume_norm = text_norm(profile_text(profile))
         checked = [_classify(item, state.page_text, profile, resume_norm) for item in _dedupe(arguments["skills"])]
         counted = [item for item in checked if item["status"] != "unverified"]
-        unverified = [item for item in checked if item["status"] == "unverified"]
+        counted += _left_out(spotted, counted, state.page_text, profile, resume_norm)
+        kept = {_same_skill_key(item["skill"]) for item in counted}
+        unverified = [
+            item for item in checked if item["status"] == "unverified" and _same_skill_key(item["skill"]) not in kept
+        ]
 
         if not counted:
             reasons = "; ".join(f"{item['skill']}: {item['reason']}" for item in unverified)
@@ -151,7 +201,7 @@ def match_skills_tool(profile: dict | None, state: "RunState") -> tuple[str, str
                     "title": _from_page(state.page_text, arguments.get("jobTitle", "")),
                     "company": _from_page(state.page_text, arguments.get("company", "")),
                 },
-                "basis": f"{earned} of {total} weighted points. Required skills count 2, preferred skills count 1. Unverified skills are not counted.",
+                "basis": f"{earned} of {total} weighted points. Required skills count 2, preferred skills count 1. Skills Parakh found in the job text that were not listed count 1. Unverified skills are not counted.",
                 "matched": matched,
                 "missing": missing,
                 "unverified": unverified,

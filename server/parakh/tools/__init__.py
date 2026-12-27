@@ -34,7 +34,7 @@ def create_tools(*, page: dict, profile: dict | None, now: Callable[[], datetime
     factories = [
         get_job_page_tool(page, state),
         get_my_profile_tool(profile),
-        match_skills_tool(profile, state),
+        match_skills_tool(profile, state, page.get("spotted", [])),
         check_dealbreakers_tool(profile, state),
         calculate_experience_tool(now, state),
     ]

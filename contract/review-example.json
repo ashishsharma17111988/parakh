@@ -168,7 +168,7 @@
               "title": "Senior Backend Engineer",
               "company": "Acme"
             },
-            "basis": "2 of 5 weighted points. Required skills count 2, preferred skills count 1. Unverified skills are not counted.",
+            "basis": "2 of 5 weighted points. Required skills count 2, preferred skills count 1. Skills Parakh found in the job text that were not listed count 1. Unverified skills are not counted.",
             "matched": [
               {
                 "skill": "node.js",

@@ -48,7 +48,7 @@ Parameters:
 - `skills[].importance` (optional): `required` (the default) or `preferred`.
 - `skills[].relatedTo` (optional): for a skill the profile does not name but clearly shows, the skill or experience it follows from, copied from the profile. It is shown to the user as a hint and does not change the score. Fill it whenever the profile shows the skill without naming it, for example generative AI or machine learning from RAG work.
 
-Returns the score, matched, missing and unverified skills. A quote that is not in the job text makes its skill unverified, and it is not counted.
+Returns the score, matched, missing and unverified skills. Skills Parakh's own check saw in the job text that you did not list are added with importance `unstated`, so list every skill and its importance yourself. A quote that is not in the job text makes its skill unverified, and it is not counted.
 
 ## check_dealbreakers
 
