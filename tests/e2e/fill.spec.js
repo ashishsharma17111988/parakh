@@ -80,7 +80,8 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await expect(panel.getByText("Asha Rao")).toBeHidden(); // closed until asked
   await panel.getByText("Filled answers (1)").click();
   await expect(panel.getByText("Asha Rao")).toBeVisible();
-  await expect(panel).toContainText("Only you can do: Resume, I agree to the terms");
+  await expect(panel).toContainText("Only you can do: Resume");
+  await expect(panel.getByLabel("I agree to the terms")).not.toBeChecked();
   await expect(site.locator('input[name="name"]')).toHaveValue("Asha Rao");
   await expect(panel.getByLabel(/Password/)).toHaveCount(0);
   expect(asked.map((body) => body.useAi)).toEqual([false]); // no AI without being asked
@@ -334,6 +335,30 @@ test("each college's degree is saved under it and filled into its own block", as
   await fill();
   await expect(site.getByLabel("Degree").first()).toHaveValue("m");
   await expect(site.getByLabel("Degree").last()).toHaveValue("b");
+  await site.close();
+  await settings.close();
+});
+
+test("a consent box is ticked only when the person ticks it and saves", async () => {
+  pages["/consent"] = `<label>Full name <input value="Asha"></label><label>Email <input value="a@b.co"></label>
+    <label><input type="checkbox" required> I accept the privacy policy</label>`;
+  const site = await context.newPage();
+  await site.goto("http://careers.test/consent");
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/consent" });
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.runtime.sendMessage({ action: "form", step: "fill" });
+  });
+  const panel = site.locator("parakh-fill");
+  const mine = panel.getByLabel("I accept the privacy policy");
+  await expect(panel).toContainText("For you to agree to (1)");
+  await expect(site.locator("body > label > input[type='checkbox']")).not.toBeChecked();
+  await mine.check();
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByRole("status").filter({ hasText: "filled." })).toBeVisible();
+  await expect(site.locator("body > label > input[type='checkbox']")).toBeChecked();
   await site.close();
   await settings.close();
 });

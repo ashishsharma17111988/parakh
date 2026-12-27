@@ -286,6 +286,12 @@ export async function fillFormFields(plan) {
     return pair || choice.checked;
   }
 
+  // The only place a tick box is clicked, and only with the person's own pick.
+  function clickAll(boxes) {
+    for (const box of boxes) if (!box.checked) box.click();
+    return boxes.every((box) => box.checked);
+  }
+
   // Each tick box the person picked, and no other. One already ticked means hands off.
   function tick(elements, value) {
     const reads = (box) => (box.labels?.[0]?.textContent ?? box.value).replace(/\s+/g, " ").trim().slice(0, 200);
@@ -293,8 +299,7 @@ export async function fillFormFields(plan) {
     const picked = elements.filter((box) => wanted.some((one) => same(reads(box), one)));
     if (picked.length !== wanted.length) return false;
     if (elements.some((box) => box.checked)) return elements.every((box) => box.checked === picked.includes(box));
-    for (const box of picked) box.click();
-    return picked.every((box) => box.checked);
+    return clickAll(picked);
   }
 
   // A dropdown the site draws itself opens on a press of the mouse, and lists
@@ -332,14 +337,14 @@ export async function fillFormFields(plan) {
     return element.closest('[class*="control"]')?.querySelector('[class*="single-value"]')?.textContent ?? "";
   }
 
-  async function fill(elements, value, file) {
+  async function fill(elements, { value, file, agreed }) {
     const [element] = elements;
     if (!element || element.disabled || element.readOnly) return false;
     if (element.type === "radio" || element.tagName === "BUTTON") return choose(elements, value);
     if (element.type === "checkbox" && elements.length > 1) return tick(elements, value);
     if (element.type === "file") return Boolean(file) && attach(element, file);
-    // Ticking a box is consent.
-    if (element.type === "checkbox") return false;
+    // Ticking a box is consent, so only the person's own tick does it.
+    if (element.type === "checkbox") return agreed === true && clickAll([element]);
     // What is already there stays. The same answer needs no typing.
     const shown = heldBy(element);
     if (shown !== "") return same(shown, value);
@@ -363,14 +368,15 @@ export async function fillFormFields(plan) {
   const filled = [];
   const failed = [];
   const choices = {};
-  for (const { id, value, file, read } of plan) {
+  for (const item of plan) {
+    const { id, read } = item;
     const elements = [...document.querySelectorAll(`[data-parakh-field="${CSS.escape(id)}"]`)];
     if (read) {
       choices[id] = elements[0] ? (await openList(elements[0])).map((one) => one.textContent.trim().slice(0, 200)) : [];
       elements[0]?.blur();
       continue;
     }
-    ((await fill(elements, value, file)) ? filled : failed).push(id);
+    ((await fill(elements, item)) ? filled : failed).push(id);
   }
   return { filled, failed, ...(Object.keys(choices).length > 0 && { choices }) };
 }

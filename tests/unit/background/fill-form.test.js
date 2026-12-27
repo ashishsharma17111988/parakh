@@ -268,7 +268,7 @@ test("AI is used only to draft, and the draft stays out of the page", async () =
     await fillForm.start()
   ).done;
   assert.equal(seen.panels.at(-1).open[0].draft, true);
-  assert.deepEqual(seen.panels.at(-1).left, ["I agree"]);
+  assert.equal(seen.panels.at(-1).open[1].type, "checkbox");
   const shown = seen.panels.length;
   const reply = await fillForm.draft(undefined, [{ id: "p1", label: "Why us?" }]);
   assert.deepEqual(reply, { ok: true, drafts: [{ id: "p1", value: "A draft." }] });
@@ -632,4 +632,22 @@ test("Save remembers a college's boxes under that college", async () => {
   ).done;
   assert.deepEqual(seen.typed, [{ id: "p2", value: "Physics", by: "code" }]);
   assert.deepEqual(sent, []);
+});
+
+test("a lone box is offered to the person, ticked on their Save and never remembered", async () => {
+  const fields = [field("p0", "I consent", { type: "checkbox", required: true })];
+  const sneaky = [{ id: "p0", value: "yes", by: "code", agreed: true }];
+  const server = { fillForm: async () => ({ plan: sneaky, left: [], note: null }) };
+  const { fillForm, seen } = setup({ fields, server, takes: ["p0"] });
+  await (
+    await fillForm.start()
+  ).done;
+  assert.deepEqual(seen.typed, []);
+  assert.deepEqual(
+    seen.panels.at(-1).open.map(({ id, type }) => [id, type]),
+    [["p0", "checkbox"]],
+  );
+  const reply = await fillForm.save(7, [{ id: "p0", label: "I consent", value: "yes" }]);
+  assert.deepEqual(seen.typed, [{ id: "p0", value: "yes", agreed: true }]);
+  assert.equal(reply.saved, 0);
 });
