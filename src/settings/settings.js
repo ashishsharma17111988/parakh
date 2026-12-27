@@ -261,9 +261,10 @@ async function takeResume(event) {
   say("file-status", "Reading the file...");
   const result = await readResumeFile(file);
   if (!result.ok) return say("file-status", result.error);
-  $("resume-text").value = result.text;
   const kept = await keepResume(storage, file);
   await loadKeptResume();
+  // The text and the line about it appear together, so a late line cannot replace a newer one.
+  $("resume-text").value = result.text;
   const tooBig = kept ? "" : " The file is over 3 MB, so only its text is kept.";
   say(
     "file-status",
