@@ -1,5 +1,3 @@
-// What Parakh makes of the fields read from a form. No browser here, only rules.
-
 import { neverSave } from "./answer-bank.js";
 
 export const isEmail = ({ type, label }) => type === "email" || (type === "text" && /e-?mail/i.test(label));

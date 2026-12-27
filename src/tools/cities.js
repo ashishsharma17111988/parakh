@@ -132,7 +132,6 @@ export function placeLabel(text) {
   return city ? `${city.name}, ${where(city)}` : text;
 }
 
-// The line under a suggestion.
 export const placeDetail = (city) => [where(city), ...city.also.map((name) => `also ${name}`)].join(" · ");
 
 // Cities whose name, or another spelling, starts with what was typed (or has a

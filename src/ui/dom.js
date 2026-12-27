@@ -8,17 +8,24 @@ export function el(tag, text = "", attributes = {}) {
   return node;
 }
 
+// A button that does something when pressed, rather than sending a form.
+export function button(text, onClick, attributes = {}) {
+  const node = el("button", text, { type: "button", ...attributes });
+  node.addEventListener("click", onClick);
+  return node;
+}
+
 export function withChildren(node, ...children) {
   node.append(...children);
   return node;
 }
 
 // Lets Esc close the note an i button shows, without closing the popup.
-export function closeOnEscape(button) {
-  button.addEventListener("keydown", (event) => {
+export function closeOnEscape(opener) {
+  opener.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
     event.preventDefault();
-    button.blur();
+    opener.blur();
   });
 }
 

@@ -1,9 +1,10 @@
 // What the popup says about a job the person has dealt with: applied, closed or
 // skipped, and the jobs still waiting to hear whether they applied.
 
+import { ACTIONS, STEPS } from "../tools/actions.js";
 import { jobName } from "../tools/applications.js";
 import { shortDate } from "../ui/dates.js";
-import { el } from "../ui/dom.js";
+import { button, el } from "../ui/dom.js";
 
 export function createJobNotices({ $, send, say, markButtons }) {
   // Focus goes to the pop-up itself, not its first button. Done here, because the
@@ -18,13 +19,12 @@ export function createJobNotices({ $, send, say, markButtons }) {
     const name = jobName({ title, company });
     const row = el("li");
     const press = (text, applied, props) => {
-      const button = el("button", text, { type: "button", "aria-label": `${text}: ${name}`, ...props });
-      button.addEventListener("click", async () => {
-        await send({ action: "form", step: "applied_answer", jobId: id, applied });
+      const answer = async () => {
+        await send({ action: ACTIONS.FORM, step: STEPS.APPLIED_ANSWER, jobId: id, applied });
         row.remove();
         showFinishedCount();
-      });
-      return button;
+      };
+      return button(text, answer, { "aria-label": `${text}: ${name}`, ...props });
     };
     const buttons = el("div", "", { class: "pair" });
     buttons.append(press("Yes, applied", true, { class: "primary" }), press("Not yet", false));
@@ -33,7 +33,7 @@ export function createJobNotices({ $, send, say, markButtons }) {
   }
 
   async function askIfApplied() {
-    const jobs = (await send({ action: "form", step: "applied_pending" })).data?.jobs ?? [];
+    const jobs = (await send({ action: ACTIONS.FORM, step: STEPS.APPLIED_PENDING })).data?.jobs ?? [];
     $("finished-list").replaceChildren(...jobs.map(finishedRow));
     showFinishedCount();
   }
@@ -81,7 +81,7 @@ export function createJobNotices({ $, send, say, markButtons }) {
   }
 
   $("unskip").addEventListener("click", async (event) => {
-    const reply = await send({ action: "form", step: "unskip", jobId: event.target.dataset.job });
+    const reply = await send({ action: ACTIONS.FORM, step: STEPS.UNSKIP, jobId: event.target.dataset.job });
     if (!reply.ok) return say(reply.error);
     $("skipped-notice").hidden = true;
     $("review").classList.remove("job-skipped");
@@ -89,14 +89,14 @@ export function createJobNotices({ $, send, say, markButtons }) {
   });
 
   async function checkApplied() {
-    const job = (await send({ action: "form", step: "applied_here" })).data?.job;
+    const job = (await send({ action: ACTIONS.FORM, step: STEPS.APPLIED_HERE })).data?.job;
     if (job?.status === "skipped") saySkipped(job);
     else if (job?.status === "applied") sayApplied(job);
     else if (job) sayClosed(job);
   }
 
   $("closed-reopen").addEventListener("click", async (event) => {
-    const reply = await send({ action: "form", step: "closed_undo", jobId: event.target.dataset.job });
+    const reply = await send({ action: ACTIONS.FORM, step: STEPS.CLOSED_UNDO, jobId: event.target.dataset.job });
     if (!reply.ok) return say(reply.error);
     location.reload(); // draws the page again as a job that is open
   });

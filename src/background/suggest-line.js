@@ -1,12 +1,11 @@
 // Asks the server to word a resume line. Only a skill that a saved job was found
 // to be missing is accepted, so pages cannot use this for anything else.
 
+import { fail } from "../tools/result.js";
 import { MAX_DONE_CHARS, MIN_DONE_CHARS } from "../tools/resume-lines.js";
 import { modelField } from "../tools/model-choice.js";
 import { listApplications } from "../tools/applications.js";
 import { saveSkillNote } from "../tools/skill-notes.js";
-
-const fail = (error) => ({ ok: false, error });
 
 export function createSuggestLine({ storage, server, clock }) {
   return async function suggestLine({ jobId, skill, done }) {

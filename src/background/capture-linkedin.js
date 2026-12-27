@@ -2,11 +2,10 @@
 // tab after the user clicked the Parakh icon there. Parakh never fetches
 // LinkedIn itself, so nothing here can run without the user on that page.
 
+import { fail } from "../tools/result.js";
 import { MAX_LINKEDIN_CHARS, PROFILE_KEY } from "../tools/profile.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { ownSections } from "../tools/linkedin-text.js";
-
-const fail = (error) => ({ ok: false, error });
 
 export function createCaptureLinkedIn({ readPage, storage }) {
   return async function captureLinkedIn() {

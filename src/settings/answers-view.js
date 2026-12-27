@@ -1,5 +1,3 @@
-// Draws the saved form answers. The rules live in tools/answer-bank.js.
-
 import { el, withChildren } from "../ui/dom.js";
 
 function row({ question, value, page }, index) {

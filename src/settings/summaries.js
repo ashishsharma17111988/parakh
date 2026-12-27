@@ -1,5 +1,3 @@
-// The line under each row on the settings list.
-
 import { SERVICES } from "../tools/model-choice.js";
 
 const EMPTY = { resumeText: "", linkedinText: "", skills: [], preferences: { locations: [], workModes: [] } };

@@ -15,8 +15,8 @@
   const SPOT = "floatingSpot"; // local: where the person dragged the icon to
   const CORNER = { right: 16, bottom: 24 };
   const SIZE = 48;
-  const BADGE = 14; // the close button on the icon's corner
-  const STEP = 16; // one press of an arrow key
+  const BADGE = 14;
+  const STEP = 16;
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   let spot = CORNER;
   let dragged = false; // the click that ends a drag does not open Parakh
@@ -236,7 +236,6 @@
   window.addEventListener("message", (event) => {
     if (frame && event.source === frame.contentWindow && Object.hasOwn(asked, event.data)) asked[event.data]();
   });
-  // The toolbar icon.
   chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (sender.id !== chrome.runtime.id || message?.parakh !== "open") return;
     show(true);

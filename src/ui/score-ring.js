@@ -1,5 +1,3 @@
-// The round score, the same everywhere a job is shown.
-
 import { matchBand } from "../tracker/summary.js";
 import { el, withChildren } from "./dom.js";
 

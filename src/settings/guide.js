@@ -7,7 +7,6 @@ import { hasExperience } from "../tools/profile.js";
 
 export const GUIDE_HIDDEN_KEY = "guideHidden"; // a plain yes or no, nothing personal
 
-// Where the details are being gathered from, in the person's words.
 export function sourceName(profile) {
   if (profile?.resumeText && profile.linkedinText) return "your resume and LinkedIn profile";
   return profile?.resumeText ? "your resume" : "your LinkedIn profile";

@@ -6,7 +6,6 @@ const MAX_NOTES = 200;
 
 const asList = (value) => (Array.isArray(value) ? value : []);
 
-// Newest first, one per skill.
 export async function listSkillNotes(storage) {
   return asList(await storage.get(SKILL_NOTES_KEY));
 }

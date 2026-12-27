@@ -58,7 +58,6 @@ async function wrap(dek, passphrase, iterations) {
   };
 }
 
-// Makes a brand new vault: a random data key wrapped by the passphrase.
 export async function createVault(passphrase, { iterations = ITERATIONS } = {}) {
   const dek = random(32);
   return { record: await wrap(dek, passphrase, iterations), dek: toB64(dek) };

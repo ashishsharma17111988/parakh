@@ -1,6 +1,4 @@
-// Draws the free check, with the button that asks for the AI review.
-
-import { el, withChildren } from "../ui/dom.js";
+import { button, el, withChildren } from "../ui/dom.js";
 import { skillSection, skillTag } from "./skill-tag.js";
 
 function group(title, items) {
@@ -24,8 +22,7 @@ function skillGroups({ found, missing }, actions) {
 }
 
 export function renderQuick(host, check, onReview, actions) {
-  const review = el("button", "Review with AI", { class: "primary", type: "button" });
-  review.addEventListener("click", () => onReview(review));
+  const review = button("Review with AI", () => onReview(review), { class: "primary" });
   host.replaceChildren(
     el("span", "Quick check · free", { class: "tag brand" }),
     el("h2", check.verdict),

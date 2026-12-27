@@ -33,7 +33,6 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
   let last = Promise.resolve();
   const inTurn = (work) => (last = last.then(work).catch(() => false)); // locked, or a page Chrome keeps closed
 
-  // The reviewed job the opener tab was showing.
   async function jobOn({ url, title }) {
     const jobs = await listApplications(storage);
     return (
@@ -86,7 +85,7 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
     } else {
       await setStatus(storage, job.id, "applying");
       await appliedCheck.watch(tabId, job.id);
-      await fillForm.watch(tabId); // later pages of this website get the Fill button
+      await fillForm.watch(tabId);
     }
     const [injection] = await chromeApi.scripting.executeScript({
       target: { tabId },
@@ -101,7 +100,6 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
 
   return {
     onCreated: (tab) => inTurn(() => note(tab)),
-    // True when this page got the notice.
     onUpdated: (tabId, change) => inTurn(async () => change.status === "complete" && arrive(tabId)),
   };
 }

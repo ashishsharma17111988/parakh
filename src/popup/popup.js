@@ -2,6 +2,7 @@
 // keeps in session storage. It holds no review state of its own, so closing
 // and reopening it loses nothing.
 
+import { ACTIONS, STEPS } from "../tools/actions.js";
 import { RUN_KEY } from "../agent/run-view.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { cleanUrl } from "../tools/applications.js";
@@ -33,7 +34,7 @@ function say(text) {
   $("status").classList.remove("sr-only");
 }
 
-let tabUrl = ""; // the page Parakh was opened on
+let tabUrl = "";
 let mySkills = new Set(); // in lower case
 let myText = ""; // resume and LinkedIn, to tell which skills came from them
 const removedSkills = new Set(); // taken off with ×, so the card offers + again
@@ -47,9 +48,9 @@ let shownId = null; // the run on screen, so a new one resets the job buttons
 const { askIfApplied, checkApplied, sayApplied, saySkipped } = createJobNotices({ $, send, say, markButtons });
 
 const jobButtons = () => [
-  { button: $("apply-job"), action: "apply_job", label: "Apply", done: "Applying", status: "applying" },
-  { button: $("save-job"), action: "save_job", label: "Save", done: "Saved", status: "saved" },
-  { button: $("skip-job"), action: "skip_job", label: "Skip", done: "Skipped", status: "skipped" },
+  { button: $("apply-job"), action: ACTIONS.APPLY_JOB, label: "Apply", done: "Applying", status: "applying" },
+  { button: $("save-job"), action: ACTIONS.SAVE_JOB, label: "Save", done: "Saved", status: "saved" },
+  { button: $("skip-job"), action: ACTIONS.SKIP_JOB, label: "Skip", done: "Skipped", status: "skipped" },
 ];
 
 // Shows which of the three the job ended up as.
@@ -114,7 +115,7 @@ function redraw() {
 }
 
 async function changeSkill(skill, adding) {
-  const reply = await send({ action: "set_skill", skill, have: adding, runId: onScreen.run?.id });
+  const reply = await send({ action: ACTIONS.SET_SKILL, skill, have: adding, runId: onScreen.run?.id });
   if (!reply.ok) return say(reply.error);
   const name = skill.toLowerCase();
   if (adding) mySkills.add(name);
@@ -124,7 +125,6 @@ async function changeSkill(skill, adding) {
   redraw();
 }
 
-// What the cards need for the skill buttons.
 const skillActions = {
   has: (skill) => mySkills.has(skill.toLowerCase()),
   removed: (skill) => removedSkills.has(skill.toLowerCase()),
@@ -258,7 +258,7 @@ $("start-form").addEventListener("submit", async (event) => {
 
 $("saved-again").addEventListener("click", () => reviewWithAi($("saved-again")));
 $("again").addEventListener("click", () => $("start-form").requestSubmit());
-$("cancel").addEventListener("click", () => send({ action: "cancel_run" }));
+$("cancel").addEventListener("click", () => send({ action: ACTIONS.CANCEL_RUN }));
 
 // Says which job the buttons are for when only the quick check is on screen.
 const quickJob = () => (onScreen.quick ? { quickId: onScreen.quick.id } : {});
@@ -281,7 +281,7 @@ for (const { button, action } of jobButtons()) {
 
 $("fill-form").addEventListener("click", async () => {
   $("fill-form").disabled = true;
-  const reply = await send({ action: "form", step: "fill" });
+  const reply = await send({ action: ACTIONS.FORM, step: STEPS.FILL });
   if (reply.ok) return windowBar.done(); // the page shows what happens next
   $("fill-form").disabled = false;
   say(reply.error);
@@ -289,7 +289,13 @@ $("fill-form").addEventListener("click", async () => {
 
 // On a form there is nothing to review: the card says where the form stands.
 async function offerFill() {
-  const { found, signUp, filled, total, yours = [] } = (await send({ action: "form", step: "detect" })).data ?? {};
+  const {
+    found,
+    signUp,
+    filled,
+    total,
+    yours = [],
+  } = (await send({ action: ACTIONS.FORM, step: STEPS.DETECT })).data ?? {};
   $("apply-form").hidden = !found;
   if (signUp) {
     $("apply-form-h").textContent = "Sign-up form found";
@@ -310,7 +316,7 @@ const windowBar = createWindowBar({ win: window, chromeApi: chrome });
 document.documentElement.classList.add(windowBar.view);
 
 $("already-mark").addEventListener("click", async () => {
-  const reply = await send({ action: "form", step: "applied_rated", ...quickJob() });
+  const reply = await send({ action: ACTIONS.FORM, step: STEPS.APPLIED_RATED, ...quickJob() });
   if (!reply.ok) return say(reply.error);
   markButtons(null);
   sayApplied({ ...reply.data.saved, appliedAt: new Date().toISOString() });
@@ -319,7 +325,7 @@ $("already-mark").addEventListener("click", async () => {
 $("closed-mark").addEventListener("click", async () => {
   const undo = $("closed-mark").dataset.closed === "yes";
   // Undo puts the job back as merely rated.
-  const what = undo ? { action: "skip_job", undo: true } : { action: "form", step: "closed_rated" };
+  const what = undo ? { action: ACTIONS.SKIP_JOB, undo: true } : { action: ACTIONS.FORM, step: STEPS.CLOSED_RATED };
   const reply = await send({ ...what, ...quickJob() });
   if (!reply.ok) return say(reply.error);
   markButtons(null);
@@ -331,7 +337,7 @@ $("closed-mark").addEventListener("click", async () => {
 
 $("linkedin-save").addEventListener("click", async () => {
   say("Reading the page...");
-  const reply = await send({ action: "capture_linkedin" });
+  const reply = await send({ action: ACTIONS.CAPTURE_LINKEDIN });
   say(reply.ok ? `Saved ${reply.data.characters} characters of your profile. You can close this.` : reply.error);
 });
 
@@ -352,15 +358,15 @@ async function start() {
   if (onProfile) return;
   void offerFill();
   await loadSkills();
-  const reply = await send({ action: "get_run" });
+  const reply = await send({ action: ACTIONS.GET_RUN });
   if (!reply.ok) return say(reply.error);
   const { run } = reply.data;
   // A page rated before shows that rating again, which costs no model call.
   // A saved one is looked up again, in case the profile has changed since.
   if (run?.status !== "running" && (run?.savedAt || !forThisPage(run))) {
-    const saved = await send({ action: "open_saved", url: tabUrl });
+    const saved = await send({ action: ACTIONS.OPEN_SAVED, url: tabUrl });
     if (saved.data?.found) {
-      draw((await send({ action: "get_run" })).data.run);
+      draw((await send({ action: ACTIONS.GET_RUN })).data.run);
       return checkApplied();
     }
   }
@@ -370,7 +376,6 @@ async function start() {
   await checkApplied();
 }
 
-// A small switch in the header, beside the menu.
 function addFollowSwitch() {
   const title = "Comes along when Apply opens another site. Your browser asks to allow all websites.";
   const box = el("input", "", {

@@ -1,6 +1,7 @@
 // The tracker page. It reads and changes the saved list directly, through the
 // same encrypted storage as everything else.
 
+import { ACTIONS, STEPS } from "../tools/actions.js";
 import { APPLICATIONS_KEY, STATUSES, listApplications, removeApplication, setStatus } from "../tools/applications.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
@@ -64,7 +65,7 @@ const actions = {
   // The worker keeps the answer, so the popup does not ask either.
   onNotYet: async (id) => {
     notYet.add(id);
-    await chrome.runtime.sendMessage({ action: "form", step: "applied_answer", jobId: id, applied: false });
+    await chrome.runtime.sendMessage({ action: ACTIONS.FORM, step: STEPS.APPLIED_ANSWER, jobId: id, applied: false });
     guard(draw);
   },
   onStatus: (id, status) => guard(() => setStatus(storage, id, status, { byYou: true })),

@@ -1,5 +1,3 @@
-// The AI model page of settings: which service, its key, and testing it.
-
 import { parseCallLimit, readCallLimit, saveCallLimit } from "../tools/call-limit.js";
 import { SERVICES, formToChoice, readModelChoice, saveModelChoice } from "../tools/model-choice.js";
 import { dots, el } from "../ui/dom.js";

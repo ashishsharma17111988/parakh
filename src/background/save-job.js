@@ -6,7 +6,6 @@
 import { cleanUrl, saveApplication, setStatus } from "../tools/applications.js";
 import { QUICK_KEY } from "./quick-check.js";
 
-// What the tracker keeps of a rating.
 export const matchFields = (match) => ({
   score: match.score,
   matched: match.matched.length,

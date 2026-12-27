@@ -35,7 +35,6 @@ const END_TO_END_ONLY = [
   "src/tracker/tracker.js",
   "src/ui/brand.js",
   "src/ui/dates.js",
-  "src/ui/dom.js",
   "src/ui/follow-view.js",
   "src/ui/score-ring.js",
   "src/vault/compose.js",

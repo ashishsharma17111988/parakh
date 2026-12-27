@@ -4,7 +4,7 @@
 import { hasExperience, readProfile } from "../tools/profile.js";
 import { quickCheck } from "../tools/quick-check.js";
 
-export const QUICK_KEY = "quickChecks"; // session: the last few jobs checked
+export const QUICK_KEY = "quickChecks";
 const KEPT = 10;
 
 export function createQuickCheck({ storage, jobPage, session, newId }) {

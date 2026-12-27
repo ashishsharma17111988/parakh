@@ -7,6 +7,7 @@
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
 
+import { fail } from "../tools/result.js";
 import { activeTabId, inject } from "../ports/inject.js";
 import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
 import { readDetails } from "../tools/details.js";
@@ -17,9 +18,9 @@ import { readProfile } from "../tools/profile.js";
 import { readKeptResume } from "../tools/resume-file.js";
 
 export const FILL_TABS_KEY = "fillTabs";
-const FILL_SITES_KEY = "fillSites"; // the website each of those tabs was on
+const FILL_SITES_KEY = "fillSites";
+const PAGE_CHANGED = "The page has changed. Press Fill this page again.";
 const NO_ACCESS = "Parakh cannot reach this page. Click the Parakh icon while the form is open.";
-const fail = (error) => ({ ok: false, error });
 
 // A site that reads an attached resume redraws its form, wiping what was typed
 // meanwhile. The form has settled once it looks the same this many times over.
@@ -30,6 +31,12 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
 
 const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
+
+// A locked vault goes on to the message handler, which shows the unlock screen.
+function failUnlessLocked(error) {
+  if (error.code === "vault_locked") throw error;
+  return fail(error.message);
+}
 
 // page holds the functions that run inside the web page.
 export function createFillForm({
@@ -225,8 +232,7 @@ export function createFillForm({
     try {
       return await work();
     } catch (error) {
-      if (error.code === "vault_locked") throw error;
-      return fail(error.message);
+      return failUnlessLocked(error);
     } finally {
       stopKeepAlive();
       busy.delete(tabId);
@@ -268,8 +274,7 @@ export function createFillForm({
         done = fill(target, profile).finally(() => busy.delete(target));
         return { ok: true, done };
       } catch (error) {
-        if (error.code === "vault_locked") throw error;
-        return fail(error.message);
+        return failUnlessLocked(error);
       } finally {
         if (!done) busy.delete(target);
       }
@@ -287,7 +292,7 @@ export function createFillForm({
           panelId.set(field.id, one.id);
           return [field];
         });
-        if (wanted.length === 0) return fail("The page has changed. Press Fill this page again.");
+        if (wanted.length === 0) return fail(PAGE_CHANGED);
         const { plan, note } = await planFor(target, wanted, await readProfile(storage), true);
         if (plan.length === 0) return fail(note ?? "AI could not write this from your profile. Type your own answer.");
         return { ok: true, drafts: plan.map(({ id, value }) => ({ id: panelId.get(id), value })) };
@@ -302,7 +307,7 @@ export function createFillForm({
         const entries = answers
           .map((answer) => ({ ...stillThere(fields, answer), value: answer.value, panelId: answer.id }))
           .filter((entry) => entry.id && answerable(entry));
-        if (entries.length === 0) return fail("The page has changed. Press Fill this page again.");
+        if (entries.length === 0) return fail(PAGE_CHANGED);
         const { url = "" } = await chromeApi.tabs.get(target);
         // What was ticked is said once and never kept.
         const kept = entries.filter(({ type }) => type !== "checkboxes");

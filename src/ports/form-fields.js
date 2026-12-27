@@ -121,7 +121,7 @@ export function readFormFields() {
   };
 
   const fields = [];
-  const groups = new Map(); // radio buttons of one question
+  const groups = new Map();
   const addToGroup = (element, id, key = `${element.form?.id ?? ""} ${element.name}`, type = "radio") => {
     let group = groups.get(key);
     if (!group) {
@@ -227,7 +227,6 @@ export async function fillFormFields(plan) {
     return true;
   }
 
-  // A radio button, or one of a Yes and No pair.
   function choose(elements, value) {
     const pair = elements[0].tagName === "BUTTON";
     const reads = (one) => (pair ? one.textContent : (one.labels?.[0]?.textContent ?? one.value));

@@ -37,7 +37,6 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     });
   }
 
-  // Marks the job, stops watching the tab and offers Undo on the page.
   async function settle(tabId, job, status, panel) {
     // The page may not name the job any more, so a closed one is known by its address.
     const url = status === "closed" ? (await chromeApi.tabs.get(tabId)).url : undefined;
@@ -52,7 +51,6 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
 
   const jobById = async (id) => (await listApplications(storage)).find((job) => job.id === id);
 
-  // True when the page says the job takes no more applications.
   async function closed(tabId, jobId) {
     const job = await jobById(jobId);
     if (!job || job.status === "applied" || (await run(tabId, page.showsClosed)) !== true) return false;
@@ -60,8 +58,6 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     return settle(tabId, job, "closed", { mode: "closed", note });
   }
 
-  // Does the page show how the application for this job ended: received, or the
-  // job no longer open?
   async function outcome(tabId, jobId) {
     try {
       if (await closed(tabId, jobId)) return true;
@@ -98,7 +94,6 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
       await watchTab(await activeTabId(chromeApi), jobId);
     },
 
-    // A form is being filled in this tab.
     async follow(tabId) {
       const [job] = await waiting();
       if (job && !(await read()).tabs[tabId]) await watchTab(tabId, job.id);
@@ -153,14 +148,12 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
       return { ok: true };
     },
 
-    // "Unskip": the job goes back to merely rated.
     async unskip(jobId) {
       if (!(await jobById(jobId))?.skippedAt) return { ok: false, error: "This job is not one you skipped." };
       await setStatus(storage, jobId, "skipped");
       return { ok: true };
     },
 
-    // The jobs the popup asks about.
     async pending() {
       const jobs = (await waiting((await read()).notYet)).map(({ id, title, company }) => ({ id, title, company }));
       return { ok: true, data: { jobs } };

@@ -3,7 +3,6 @@
 
 import { dots, el, withChildren } from "../ui/dom.js";
 
-// A step being worked on, or the next one, stands out.
 const stateOf = (step, index, next) => {
   if (step.done) return "done";
   return index === next || step.busy ? "now" : "todo";

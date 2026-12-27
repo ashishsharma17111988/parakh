@@ -5,7 +5,7 @@ import { createAgentServer } from "../ports/agent-server.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { keepResume, readKeptResume, removeKeptResume } from "../tools/resume-file.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
-import { el, withChildren } from "../ui/dom.js";
+import { button, el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
 import { MAX_LINKEDIN_CHARS, PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
@@ -131,10 +131,10 @@ async function loadNotes() {
   $("notes-empty").hidden = notes.length > 0;
   $("notes").replaceChildren(
     ...notes.map(({ skill, done }) => {
-      const remove = el("button", "Delete", { type: "button", "aria-label": `Delete what you wrote about ${skill}` });
-      remove.addEventListener(
-        "click",
+      const remove = button(
+        "Delete",
         guard(() => removeSkillNote(storage, skill)),
+        { "aria-label": `Delete what you wrote about ${skill}` },
       );
       return withChildren(el("li"), withChildren(el("span"), el("strong", `${skill}: `), done), remove);
     }),
@@ -209,7 +209,6 @@ async function loadAnswers() {
   renderAnswers($("answers-list"), saved);
 }
 
-// True when a draft is on screen.
 async function draftDetails(doing) {
   const profile = normalizeProfile(await storage.get(PROFILE_KEY));
   if (!profile) return say("details-status", "Save your resume first.");
@@ -255,33 +254,39 @@ $("resume-remove").addEventListener(
   }),
 );
 
-async function takeResume(event) {
+// Gives the picked file and its text, or null once the status line says why not.
+async function pickedFile(event, statusId) {
   const file = event.target.files[0];
-  if (!file) return;
-  say("file-status", "Reading the file...");
+  if (!file) return null;
+  say(statusId, "Reading the file...");
   const result = await readResumeFile(file);
-  if (!result.ok) return say("file-status", result.error);
+  if (result.ok) return { file, text: result.text };
+  say(statusId, result.error);
+  return null;
+}
+
+async function takeResume(event) {
+  const picked = await pickedFile(event, "file-status");
+  if (!picked) return;
+  const { file, text } = picked;
   const kept = await keepResume(storage, file);
   await loadKeptResume();
   // The text and the line about it appear together, so a late line cannot replace a newer one.
-  $("resume-text").value = result.text;
+  $("resume-text").value = text;
   const tooBig = kept ? "" : " The file is over 3 MB, so only its text is kept.";
   say(
     "file-status",
-    `Read ${result.text.length} characters from ${file.name}. Check the text below, then press Save profile.${tooBig}`,
+    `Read ${text.length} characters from ${file.name}. Check the text below, then press Save profile.${tooBig}`,
   );
 }
 
 $("resume-file").addEventListener("change", guard(takeResume));
 
 $("linkedin-pdf").addEventListener("change", async (event) => {
-  const file = event.target.files[0];
-  if (!file) return;
-  say("linkedin-pdf-status", "Reading the file...");
-  const result = await readResumeFile(file);
-  if (!result.ok) return say("linkedin-pdf-status", result.error);
-  $("linkedin-text").value = result.text.slice(0, MAX_LINKEDIN_CHARS);
-  say("linkedin-pdf-status", `Read ${file.name}. Check the text below, then press Save profile.`);
+  const picked = await pickedFile(event, "linkedin-pdf-status");
+  if (!picked) return;
+  $("linkedin-text").value = picked.text.slice(0, MAX_LINKEDIN_CHARS);
+  say("linkedin-pdf-status", `Read ${picked.file.name}. Check the text below, then press Save profile.`);
 });
 
 $("linkedin-open").addEventListener("click", () => {
