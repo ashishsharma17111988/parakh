@@ -24,7 +24,8 @@ export function skillCard({ skill, importance = "required" }, index, { note, dra
     result,
   );
   const tone = importance === "preferred" ? "quiet" : "low";
-  const title = withChildren(el("div"), el("h2", skill), el("span", importance, { class: `tag ${tone}` }));
+  const weight = importance === "unstated" ? [] : [el("span", importance, { class: `tag ${tone}` })];
+  const title = withChildren(el("div"), el("h2", skill), ...weight);
   const card = withChildren(
     el("section", "", { class: "card", "aria-label": skill }),
     withChildren(el("div", "", { class: "skill-head" }), title, state),

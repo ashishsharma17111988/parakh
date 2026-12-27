@@ -6,7 +6,7 @@ import time
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
@@ -35,6 +35,8 @@ class Page(BaseModel):
     title: str = Field("", max_length=500)
     url: str = Field("", max_length=2000)
     text: str = Field(min_length=1, max_length=100_000)
+    # Skill names the extension's quick check found in the text.
+    spotted: list[Annotated[str, Field(max_length=60)]] = Field([], max_length=100)
 
 
 class ModelChoice(BaseModel):
