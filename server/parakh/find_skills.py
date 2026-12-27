@@ -8,7 +8,7 @@ from .ports import LanguageModel
 from .registry import Registry
 from .tools import Tool
 from .tools.my_profile import get_my_profile_tool
-from .tools.profile import normalize_profile
+from .tools.profile import NEEDS_RESUME, normalize_profile, profile_text
 from .tools.result import fail, ok
 from .tools.schema import object_schema
 from .tools.text import contains_term, text_norm
@@ -32,7 +32,7 @@ class SkillsError(Exception):
 
 
 def _tools(profile: dict, found: dict[str, str]) -> list[Tool]:
-    source = text_norm(f"{profile['resumeText']}\n{profile['linkedinText']}")
+    source = text_norm(profile_text(profile))
 
     def save_skills(arguments: dict) -> dict:
         # Too long or too many is trimmed here. Refusing the whole list would lose a long resume's skills.
@@ -78,7 +78,7 @@ def _why_nothing(events: list[dict]) -> str:
 async def find_skills(*, profile: dict | None, llm: LanguageModel) -> dict:
     profile = normalize_profile(profile)
     if profile is None or not (profile["resumeText"] or profile["linkedinText"]):
-        raise SkillsError("Save your resume first.")
+        raise SkillsError(NEEDS_RESUME)
     found: dict[str, str] = {}
     events: list[dict] = []
     result = await run_agent(

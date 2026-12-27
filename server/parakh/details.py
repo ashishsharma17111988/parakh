@@ -10,7 +10,7 @@ from .ports import LanguageModel
 from .registry import Registry
 from .tools import Tool
 from .tools.my_profile import get_my_profile_tool
-from .tools.profile import normalize_profile
+from .tools.profile import NEEDS_RESUME, normalize_profile, profile_text
 from .tools.result import fail, ok
 from .tools.schema import object_schema
 from .tools.text import contains_term, numbers, text_norm
@@ -45,7 +45,7 @@ class DetailsError(Exception):
 
 def _tools(profile: dict, current: dict[str, str], found: dict) -> list[Tool]:
     # A number the person typed into an answer is theirs to keep.
-    source = "\n".join([profile["resumeText"], profile["linkedinText"], *current.values()])
+    source = "\n".join([profile_text(profile), *current.values()])
 
     def save_detail(arguments: dict) -> dict:
         field, value = arguments["field"], arguments["value"].strip()
@@ -101,7 +101,7 @@ def _tools(profile: dict, current: dict[str, str], found: dict) -> list[Tool]:
 async def draft_details(*, profile: dict | None, llm: LanguageModel, answers: dict[str, str] | None = None) -> dict:
     profile = normalize_profile(profile)
     if profile is None:
-        raise DetailsError("Save your resume first.")
+        raise DetailsError(NEEDS_RESUME)
     # What is in the boxes now, so "Refine with AI" improves it instead of starting again.
     current = {q: text.strip()[:MAX_ANSWER] for q, text in (answers or {}).items() if q in QUESTIONS and text.strip()}
     found: dict = {"details": {}, "answers": {}}

@@ -2,6 +2,7 @@ from collections.abc import Callable
 
 from .profile import MAX_RESUME_CHARS, NO_PROFILE_ERROR
 from .result import fail, ok
+from .schema import object_schema
 
 
 def get_my_profile_tool(profile: dict | None) -> tuple[str, str, dict, Callable]:
@@ -17,6 +18,6 @@ def get_my_profile_tool(profile: dict | None) -> tuple[str, str, dict, Callable]
         "get_my_profile",
         "Read the user's saved resume text, LinkedIn profile text (if they saved it), skills list and job preferences "
         "(locations, work modes, notice period). Call this to know what the user can do. It takes only the reason.",
-        {"type": "object", "properties": {}, "additionalProperties": False},
+        object_schema({}),
         run,
     )

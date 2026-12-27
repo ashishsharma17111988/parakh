@@ -8,7 +8,7 @@ from typing import Any
 
 import anthropic
 
-from .llm import LlmError
+from .llm import LlmError, log_request, status_error
 from .privacy import describe
 
 log = logging.getLogger("parakh")
@@ -96,9 +96,7 @@ class ClaudeClient:
             api_key=self._api_key, timeout=TIMEOUT_SECONDS, max_retries=1
         )
         self._calls += 1
-        log.info("Model call %d: sending %d messages", self._calls, len(messages))
-        if self._log_messages:
-            log.info("Request:\n%s", describe(messages))
+        log_request(self._calls, messages, self._log_messages)
 
         system, turns = to_claude(messages)
         try:
@@ -120,12 +118,7 @@ class ClaudeClient:
         except anthropic.APIConnectionError:
             raise LlmError("Could not reach Anthropic. Check the server's connection.") from None
         except anthropic.APIStatusError as error:
-            fallback = (
-                "Anthropic had a problem on its side. Try again in a minute."
-                if error.status_code >= 500
-                else f"Anthropic answered with status {error.status_code}."
-            )
-            raise LlmError(STATUS_MESSAGES.get(error.status_code, fallback)) from None
+            raise status_error("Anthropic", error.status_code, STATUS_MESSAGES) from None
 
         # A cut off or declined reply may hold half a tool call, so none of it is used.
         if reply.stop_reason not in ("end_turn", "tool_use", "stop_sequence"):

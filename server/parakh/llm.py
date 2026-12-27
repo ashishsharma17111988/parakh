@@ -38,6 +38,22 @@ class LlmError(Exception):
     pass
 
 
+def status_error(service: str, status: int, messages: dict[int, str]) -> LlmError:
+    """The service's own sentence for this status, or a general one."""
+    fallback = (
+        f"{service} had a problem on its side. Try again in a minute."
+        if status >= 500
+        else f"{service} answered with status {status}."
+    )
+    return LlmError(messages.get(status, fallback))
+
+
+def log_request(number: int, messages: list, log_messages: bool) -> None:
+    log.info("Model call %d: sending %d messages", number, len(messages))
+    if log_messages:
+        log.info("Request:\n%s", describe(messages))
+
+
 def _retry_delay(response: httpx.Response) -> float:
     try:
         seconds = float(response.headers.get("retry-after", ""))
@@ -99,9 +115,7 @@ class OpenAiClient:
     async def chat(self, messages: list, tools: list) -> dict:
         self._check_key()
         self._calls += 1
-        log.info("Model call %d: sending %d messages", self._calls, len(messages))
-        if self._log_messages:
-            log.info("Request:\n%s", describe(messages))
+        log_request(self._calls, messages, self._log_messages)
 
         body = {"model": self.model, **self.extra_body, "messages": messages, "tools": tools}
         response = await self._post(body)
@@ -114,12 +128,7 @@ class OpenAiClient:
             await self._sleep(_retry_delay(response))
             response = await self._post(body)
         if response.status_code != 200:
-            fallback = (
-                f"{self.service} had a problem on its side. Try again in a minute."
-                if response.status_code >= 500
-                else f"{self.service} answered with status {response.status_code}."
-            )
-            raise LlmError(self.status_messages.get(response.status_code, fallback))
+            raise status_error(self.service, response.status_code, self.status_messages)
 
         try:
             data = response.json()
