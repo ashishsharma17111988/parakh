@@ -213,7 +213,9 @@ export function fillFormFields(plan) {
     if (element.type === "radio" || element.tagName === "BUTTON") return choose(elements, value);
     if (element.type === "file") return Boolean(file) && attach(element, file);
     // Ticking a box is consent.
-    if (element.type === "checkbox" || element.value !== "") return false;
+    if (element.type === "checkbox") return false;
+    // What is already there stays. The same answer needs no typing.
+    if (element.value !== "") return element.tagName !== "SELECT" && same(element.value, value);
     if (element.tagName === "SELECT") {
       const option = [...element.options].find((o) => o.value && same(o.textContent, value));
       if (!option) return false;

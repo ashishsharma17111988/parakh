@@ -219,3 +219,14 @@ test("names a box from the page's own code in plain words", async ({ page }) => 
   const fields = await page.evaluate(readFormFields);
   expect(fields.map((field) => field.label)).toEqual(["Mobile phone country code", "Mobile Phone"]);
 });
+
+test("a box already holding the answer counts as done, and is not typed over", async ({ page }) => {
+  await page.setContent(`<label>Mobile <input value="8949099613"></label><label>City <input value="Pune"></label>`);
+  const [mobile, city] = await page.evaluate(readFormFields);
+  const result = await page.evaluate(fillFormFields, [
+    { id: mobile.id, value: "8949099613" },
+    { id: city.id, value: "Delhi" },
+  ]);
+  expect(result).toEqual({ filled: [mobile.id], failed: [city.id] });
+  await expect(page.getByLabel("City")).toHaveValue("Pune");
+});
