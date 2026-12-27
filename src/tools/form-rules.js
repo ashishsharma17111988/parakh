@@ -8,6 +8,12 @@ export const looksLikeApplication = (fields) =>
   fields.length >= 3 &&
   (fields.some(({ resume }) => resume) || WHO_YOU_ARE.filter((asks) => fields.some(asks)).length >= 2);
 
+// A form in a frame could be an advert's sign-up box. An application there asks
+// for a resume, or all three of who you are: a site that has the file may drop its box.
+export const framedApplication = (fields) =>
+  looksLikeApplication(fields) &&
+  (fields.some(({ resume }) => resume) || WHO_YOU_ARE.every((asks) => fields.some(asks)));
+
 export const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
 // Ticking a lone box is consent, a file is theirs to attach, a secret is never asked for here,
 // and a button pair still listed as buttons would send the form.
