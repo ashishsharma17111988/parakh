@@ -4,8 +4,12 @@
 // over the page's.
 
 (() => {
-  if (globalThis.parakhFloating) return;
-  globalThis.parakhFloating = true;
+  // Reloading the extension leaves the old copy on open pages, cut off from it.
+  // Only a copy that still works keeps a new one away.
+  if (globalThis.parakhFloating?.()) return;
+  const runtime = chrome.runtime;
+  globalThis.parakhFloating = () => Boolean(runtime.id);
+  for (const old of document.querySelectorAll("parakh-float")) old.remove();
 
   const KEY = "floatingIcon";
   const SPOT = "floatingSpot"; // local: where the person dragged the icon to
@@ -119,7 +123,15 @@
   // made afresh if the page has moved on to another address since.
   let address = "";
 
+  // Cut off, nothing here can work, so the icon leaves the page.
+  const gone = () => {
+    if (runtime.id) return false;
+    show(false);
+    return true;
+  };
+
   function showIcon() {
+    if (gone()) return;
     const open = button("open", "Open Parakh", () => {
       if (!dragged) showPanel();
       dragged = false;
@@ -147,6 +159,7 @@
   }
 
   function showPanel() {
+    if (gone()) return;
     document.documentElement.append(hideFill);
     root.querySelector(".open")?.remove();
     if (frame && address === location.href) {
