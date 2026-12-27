@@ -36,6 +36,7 @@ import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.j
 import { createSkillsView } from "./skills-view.js";
 import { createSkillsSource, DETAILS_SOURCE_KEY } from "../tools/skills-source.js";
 import { createLocationsView } from "./locations-view.js";
+import { createRefineView } from "./refine-view.js";
 import { createFollowView } from "../ui/follow-view.js";
 import { summaries } from "./summaries.js";
 
@@ -215,8 +216,14 @@ async function loadAnswers() {
   renderAnswers($("answers-list"), saved);
 }
 
+const refine = createRefineView({
+  status: $("details-status"),
+  approve: $("details-form").querySelector("button[type=submit]"),
+});
+
 async function draftDetails(doing) {
   const profile = normalizeProfile(await storage.get(PROFILE_KEY));
+  refine.reset();
   if (!profile) return say("details-status", "Save your resume first.");
   $("details-draft").disabled = true;
   say("details-status", `${doing} A local model can take a minute.`);
@@ -326,7 +333,13 @@ $("profile-form").addEventListener(
 $("details-draft").addEventListener(
   "click",
   guard(async () => {
-    await draftDetails("Refining with AI.");
+    let worked = false;
+    refine.start();
+    try {
+      worked = await draftDetails("Refining with AI.");
+    } finally {
+      refine.finish(worked);
+    }
   }),
 );
 
@@ -346,6 +359,7 @@ $("details-form").addEventListener(
     await saveDetails(storage, readDetailsForm($("details-fields")));
     await loadDetails();
     say("details-status", "");
+    refine.reset();
     backToList();
   }),
 );

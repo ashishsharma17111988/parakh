@@ -104,9 +104,12 @@ test("saving returns to the guide, and details are drafted as soon as a resume i
   let asked = 0; // for the resume saved here, not one left by an earlier test
   let release;
   const held = new Promise((resolve) => (release = resolve));
+  let finishRefine;
+  const refining = new Promise((resolve) => (finishRefine = resolve));
   await context.route("http://127.0.0.1:8000/details", async (route) => {
     sent = route.request().postDataJSON();
     if (sent.profile.resumeText.includes("Asha Rao") && ++asked === 1) await held;
+    if (sent.answers["Tell us about yourself"]?.includes("payments")) await refining;
     return route.fulfill({
       json: {
         details: { email: "asha@example.com" },
@@ -137,7 +140,24 @@ test("saving returns to the guide, and details are drafted as soon as a resume i
   await expect(page.getByText("Drafted by AI")).toBeVisible();
   await page.getByLabel("Tell us about yourself").fill("I build services, mostly payments.");
   await page.getByRole("button", { name: "Refine with AI" }).click();
+  // A cover holds the page until the answer is in, and Esc does not lift it.
+  const cover = page.getByRole("dialog", { name: "AI is working" });
+  await expect(cover).toContainText("AI is working its magic");
+  await page.keyboard.press("Escape");
+  await expect(cover).toBeVisible();
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/refining.png` });
+  finishRefine();
+  await expect(cover).toBeHidden();
   await expect(page.getByLabel("Tell us about yourself")).toHaveValue("I build services.");
+  await expect(page.locator("#details-status")).toHaveText("\u2713 AI refinement is done.");
+  await expect(page.getByRole("note")).toHaveText("Check these, then approve and save");
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/refined.png` });
+  // When it fails the cover goes away and says why.
+  await context.route("http://127.0.0.1:8000/details", (route) => route.abort(), { times: 1 });
+  await page.getByRole("button", { name: "Refine with AI" }).click();
+  await expect(page.locator("#details-status")).toHaveText(/^\u2715 /);
+  await expect(cover).toBeHidden();
+  await expect(page.getByRole("note")).toHaveCount(0);
   expect(sent.answers).toEqual({ "Tell us about yourself": "I build services, mostly payments." });
   await page.getByLabel("City").fill("Pune");
   await expect(page.getByLabel("School or university")).toHaveValue("State College");
