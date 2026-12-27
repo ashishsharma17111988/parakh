@@ -687,7 +687,8 @@ test("a tick in a job's block is shown with the job and never counted as saved",
     field("p1", "Location"),
     field("p2", "I currently work here", { type: "checkbox" }),
   ];
-  const saved = { details: { details: {}, answers: {}, experience: [{ company: "Acme" }] } };
+  const details = { details: {}, answers: {}, experience: [{ company: "Acme" }] };
+  const saved = { profile: { resumeText: "Engineer" }, details };
   const { fillForm, seen } = setup({ fields, saved, takes: ["p1", "p2"] });
   await (
     await fillForm.start()
