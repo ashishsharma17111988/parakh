@@ -138,11 +138,17 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   const box = await fill.boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(700 - 24 - 48);
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-corner.png` });
+  // While the box is open the icon is its own: it folds the box and shows it again.
   await icon();
-  await expect(fill).toBeHidden();
-  await panel().getByRole("button", { name: "Minimize" }).click();
-  await expect(fill).toBeVisible();
+  await expect(fill.locator(".box")).toBeHidden();
   await icon();
+  await expect(fill.locator(".box")).toBeVisible();
+  // With the box removed the icon opens Parakh again, as it was.
+  await fill.getByRole("button", { name: "Remove the Parakh button" }).click();
+  await expect(fill).toHaveCount(0);
+  await icon();
+  await expect(fill).toHaveCount(0);
+  await expect(panel().getByRole("button", { name: "Minimize" })).toBeVisible();
   expect(await panel().evaluate(() => document.body.dataset.kept)).toBe("yes");
 
   const [view] = await Promise.all([
@@ -185,6 +191,9 @@ test("closed stays closed on that address, until the toolbar icon opens it", asy
   const float = site.locator("parakh-float");
   await expect(float).toHaveCount(1);
   await site.waitForTimeout(300);
+  // A box left from an earlier job draws over the icon until it is removed.
+  const remove = site.locator("parakh-fill").getByRole("button", { name: "Remove the Parakh button" });
+  if (await remove.count()) await remove.click();
   await site.mouse.move(1000 - 40, 700 - 48); // the shadow root is closed
   await site.mouse.click(1000 - 21, 700 - 67);
   await expect(float).toHaveCount(0);

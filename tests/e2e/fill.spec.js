@@ -455,7 +455,7 @@ test("each job is filled from its saved entry, with its own tick box to agree", 
 test("the box comes out of the Parakh icon, folds into it and moves with it", async () => {
   pages["/attached"] =
     `<label>Full name <input></label><label>Email <input></label><label>Why should we hire you? <textarea></textarea></label>
-    <label>Highest qualification <input></label>`;
+    <label>Highest qualification <input></label><label>Expected salary <input></label>`;
   const site = await context.newPage();
   await site.setViewportSize({ width: 1000, height: 700 });
   await site.goto("http://careers.test/attached");
@@ -492,7 +492,7 @@ test("the box comes out of the Parakh icon, folds into it and moves with it", as
   await site.mouse.move(40, 40, { steps: 5 });
   await site.mouse.up();
   await expect.poll(async () => (await attached()).above).toBe(false);
-  expect((await attached()).gap).toBeLessThanOrEqual(13);
+  await expect.poll(async () => (await attached()).gap).toBeLessThanOrEqual(13);
   await expect(box).toBeVisible(); // the end of a drag folds nothing
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/attached-top.png` });
   await settings.evaluate(() => chrome.storage.local.remove("floatingSpot"));

@@ -21,7 +21,7 @@ export function showFillPanel(state) {
   const GAP = 12;
   const HANDLE = ".brand, .pill, .anchor";
   const STEP = 16;
-  const ARROWS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; // as the screen runs
 
   const pageWidth = () => document.documentElement.clientWidth;
   const within = (value, room) => Math.min(Math.max(value, 0), Math.max(room, 0));
