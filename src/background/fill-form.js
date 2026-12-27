@@ -35,6 +35,8 @@ const NO_ACCESS = "Parakh cannot reach this page. Click the Parakh icon while th
 const SETTLE = { every: 1500, same: 3, most: 8 };
 // A form drawn by script can appear after the page says it has loaded.
 const LOOKS = [0, 1500];
+// The most choices the server takes for one question (MAX_OPTIONS in api.py).
+const MAX_SENT_OPTIONS = 2000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
 
@@ -86,7 +88,7 @@ export function createFillForm({
     if (known.rest.length === 0) return { plan: known.plan, left: known.left, askable: [], note: null };
 
     const reply = await server.fillForm({
-      fields: known.rest,
+      fields: known.rest.map((field) => ({ ...field, options: field.options?.slice(0, MAX_SENT_OPTIONS) })),
       ...about,
       answers: { ...about.answers, ...typed },
       useAi,
@@ -189,7 +191,9 @@ export function createFillForm({
       const unplanned = (field) => ["buttons", "checkboxes"].includes(field.type);
       const theirs = empty.filter(unplanned).map((field) => field.id);
       const asked = empty.filter((field) => !unplanned(field)).map((field) => ({ ...field, resume: undefined }));
-      const { plan, left, askable, note } = await planFor(tabId, asked, profile, false);
+      // With no plan, every empty question is still put to the person.
+      const unfilled = (error) => ({ plan: [], left: asked.map(({ id }) => id), askable: [], note: error.message });
+      const { plan, left, askable, note } = await planFor(tabId, asked, profile, false).catch(unfilled);
       const { filled, failed } = await typeIn(tabId, plan, frameId);
       const typed = plan
         .filter((item) => filled.includes(item.id))
@@ -317,7 +321,10 @@ export function createFillForm({
         if (entries.length === 0) return fail(PAGE_CHANGED);
         const { url = "" } = await chromeApi.tabs.get(target);
         // What was ticked is said once and never kept.
-        const kept = entries.filter(({ type }) => type !== "checkboxes");
+        // Nor is an answer to one of several boxes with the same name, such as two
+        // degrees: it would be typed into all of them next time.
+        const namedOnce = ({ label }) => fields.filter((field) => field.label === label).length === 1;
+        const kept = entries.filter((entry) => entry.type !== "checkboxes" && namedOnce(entry));
         const saved = await rememberAnswers(storage, kept, url);
         const { filled } = await typeIn(
           target,

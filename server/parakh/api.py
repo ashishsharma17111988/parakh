@@ -69,11 +69,15 @@ class SkillsRequest(BaseModel):
     profile: dict
 
 
+# A list of schools or fields of study can run past a thousand.
+MAX_OPTIONS = 2000
+
+
 class FormField(BaseModel):
     id: str = Field(max_length=20)
     label: str = Field("", max_length=200)
     type: str = Field(max_length=30)
-    options: list[str] = Field([], max_length=300)
+    options: list[str] = Field([], max_length=MAX_OPTIONS)
     required: bool = False
     filled: bool = False
 

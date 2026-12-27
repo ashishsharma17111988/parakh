@@ -133,7 +133,18 @@ export function readFormFields() {
     return namesResume(said) || resumeAskedRound(element);
   };
 
-  const holds = (element, type, combo) => {
+  // The "Please Select" line is no answer, whatever value the site gives it. It is
+  // marked so that filling treats the box as empty too.
+  const PROMPT =
+    /^([-\u2013\u2014\s]*|[-\u2013\u2014\s]*(please\s+)?(select|choose)(\s+(one|an option|a value))?[\s.\u2026:\-\u2013\u2014]*)$/i;
+  const offered = (select) => {
+    const [first] = select.options;
+    if (first && PROMPT.test(clean(first.textContent))) first.dataset.parakhPrompt = "";
+    return [...select.options].filter((o) => o.value && o.dataset.parakhPrompt === undefined);
+  };
+  const holds = (element, combo) => {
+    const { type } = element;
+    if (type === "select-one") return offered(element).includes(element.selectedOptions[0]);
     if (type === "checkbox") return element.checked;
     if (type === "file") return element.files.length > 0 || showsFileName(element);
     return element.value !== "" || (combo && chosen(element));
@@ -188,10 +199,9 @@ export function readFormFields() {
       id,
       label,
       type,
-      // An option with no value is the "Choose one" line.
-      options: isSelect ? [...element.options].filter((o) => o.value).map((o) => clean(o.textContent)) : [],
+      options: isSelect ? offered(element).map((o) => clean(o.textContent)) : [],
       required: element.required || element.getAttribute("aria-required") === "true",
-      filled: holds(element, type, combo),
+      filled: holds(element, combo),
       ...(combo && { combo }),
       ...(file && asksForResume(element, label) && { resume: true }),
     });
@@ -302,7 +312,10 @@ export async function fillFormFields(plan) {
   // What the person sees in the box. A dropdown a site draws itself keeps the
   // choice beside it.
   function heldBy(element) {
-    if (element.tagName === "SELECT") return element.value && element.selectedOptions[0].textContent;
+    if (element.tagName === "SELECT") {
+      const [chosen] = element.selectedOptions;
+      return chosen?.value && chosen.dataset.parakhPrompt === undefined ? chosen.textContent : "";
+    }
     if (element.value !== "" || element.getAttribute("role") !== "combobox") return element.value;
     return element.closest('[class*="control"]')?.querySelector('[class*="single-value"]')?.textContent ?? "";
   }
