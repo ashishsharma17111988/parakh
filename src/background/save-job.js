@@ -52,14 +52,15 @@ async function trackQuick({ storage, session, clock }, quickId) {
 }
 
 export function createSaveJob({ currentRun, session, storage, clock, onApplying = async () => {} }) {
-  return async function saveJob(choice, quickId) {
+  // undo: taking back another mark, which is not the person passing the job over.
+  return async function saveJob(choice, quickId, { undo = false } = {}) {
     const data = quickId
       ? await trackQuick({ storage, session, clock }, quickId)
       : await trackRun({ storage, clock }, await currentRun());
     if (!data) return { ok: false, error: "There is no checked job here. Check or review a job first." };
     // An application that went out stays applied.
     if (data.saved.status !== "applied") {
-      await setStatus(storage, data.saved.id, choice);
+      await setStatus(storage, data.saved.id, choice, { byYou: !undo, now: clock.now() });
       data.saved.status = choice;
       if (choice === "applying") await onApplying(data.saved.id);
     }

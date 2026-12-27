@@ -415,6 +415,13 @@ body:has(#finished-dialog[open]) {
 #review.job-closed > :not(#closed-notice, #finished, #progress) {
   display: none;
 }
+#review.job-skipped > :not(#skipped-notice, #finished, #progress) {
+  display: none;
+}
+#unskip {
+  width: 100%;
+  margin-top: 0.6rem;
+}
 .limit #status {
   color: var(--fg);
   font-weight: 600;

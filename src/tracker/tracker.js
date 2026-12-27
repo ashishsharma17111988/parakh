@@ -67,7 +67,7 @@ const actions = {
     await chrome.runtime.sendMessage({ action: "form", step: "applied_answer", jobId: id, applied: false });
     guard(draw);
   },
-  onStatus: (id, status) => guard(() => setStatus(storage, id, status)),
+  onStatus: (id, status) => guard(() => setStatus(storage, id, status, { byYou: true })),
   onRemove: (job) => {
     if (confirm(`Remove ${job.title} from your tracker?`)) guard(() => removeApplication(storage, job.id));
   },

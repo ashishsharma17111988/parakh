@@ -36,6 +36,7 @@ const appliedSteps = {
   applied_pending: (check) => check.pending(),
   applied_here: (check) => check.here(),
   applied_undo: (check, _message, tabId) => check.undo(tabId),
+  unskip: (check, { jobId }) => (typeof jobId === "string" ? check.unskip(jobId) : fail("Unskip needs a job.")),
   closed_undo: (check, { jobId }) => (typeof jobId === "string" ? check.reopen(jobId) : fail("Undo needs a job.")),
   applied_answer: (check, { jobId, applied }) =>
     typeof jobId === "string" && typeof applied === "boolean"
@@ -83,7 +84,8 @@ async function route(message, sender, selfId, deps) {
   if (message === null || typeof message !== "object") {
     return fail(`Message must be an object with an action field. Allowed actions: ${allowedList}.`);
   }
-  if (Object.hasOwn(TRACKED_AS, message.action)) return saveJob(TRACKED_AS[message.action], message.quickId);
+  if (Object.hasOwn(TRACKED_AS, message.action))
+    return saveJob(TRACKED_AS[message.action], message.quickId, { undo: message.undo === true });
   switch (message.action) {
     case ACTIONS.CAPTURE_LINKEDIN:
       return captureLinkedIn();

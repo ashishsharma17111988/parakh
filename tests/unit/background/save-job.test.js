@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createSaveJob } from "../../../src/background/save-job.js";
+import { listApplications } from "../../../src/tools/applications.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const run = (card) => ({ id: "r1", card });
@@ -86,4 +87,17 @@ test("a job picked from the quick check is saved with no score", async () => {
   const { data } = await saveJob("saved", "q1");
   assert.deepEqual([data.saved.title, data.saved.status, data.saved.score], ["Dev at Acme", "saved", undefined]);
   assert.equal((await saveJob("saved", "gone")).ok, false);
+});
+
+test("pressing Skip is remembered as your own, and undoing another mark is not", async () => {
+  const storage = memoryStorage();
+  const saveJob = createSaveJob({
+    currentRun: async () => run(card),
+    storage,
+    clock: { now: () => new Date("2026-01-01T00:00:00Z") },
+  });
+  await saveJob("skipped");
+  assert.equal((await listApplications(storage))[0].skippedAt, "2026-01-01T00:00:00.000Z");
+  await saveJob("skipped", undefined, { undo: true });
+  assert.equal((await listApplications(storage))[0].skippedAt, undefined);
 });

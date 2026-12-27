@@ -74,13 +74,19 @@ export async function updateApplication(storage, { id, url }, fields) {
 }
 
 // seen: Parakh read the closed notice itself, rather than being told.
-export async function setStatus(storage, id, status, { now = new Date(), seen = false, url } = {}) {
+// byYou: the person pressed Skip. Every job starts as skipped, so only this one
+// is shown to them as a job they passed over.
+export async function setStatus(storage, id, status, { now = new Date(), seen = false, url, byYou = false } = {}) {
   if (!STATUSES.includes(status)) return;
   const at = now.toISOString();
   const when =
     { applied: { appliedAt: at }, closed: { closedAt: at, closedSeen: seen, closedUrl: cleanUrl(url) } }[status] ?? {};
   await storage.update(APPLICATIONS_KEY, (current) =>
-    asList(current).map((entry) => (entry.id === id ? { ...entry, status, ...when } : entry)),
+    asList(current).map((entry) =>
+      entry.id === id
+        ? { ...entry, status, ...when, skippedAt: byYou && status === "skipped" ? at : undefined }
+        : entry,
+    ),
   );
 }
 
@@ -107,22 +113,23 @@ function addressNames(address, { title, company }) {
   );
 }
 
-// The job this page is about that is applied to, or else closed, or null. The same posting has a
+// The job this page is about that is applied to, or else closed, or else skipped
+// by the person, or null. The same posting has a
 // different address on each website, so its title and company also count,
 // when both are near the top of the page.
 export function findFinished(list, { url, title, text }) {
   const top = `${title ?? ""}\n${String(text ?? "").slice(0, 3000)}`.toLowerCase();
   const named = (part) => Boolean(part) && top.includes(part.toLowerCase());
   const address = postingOf(cleanUrl(url));
-  const about = (status) => {
-    const jobs = list.filter((job) => job.status === status);
+  const about = (status, counts = () => true) => {
+    const jobs = list.filter((job) => job.status === status && counts(job));
     return (
       jobs.find((job) => address && [job.url, job.closedUrl].map(postingOf).includes(address)) ??
       jobs.find((job) => named(job.title) && named(job.company)) ??
       jobs.find((job) => addressNames(cleanUrl(url), job))
     );
   };
-  return about("applied") ?? about("closed") ?? null;
+  return about("applied") ?? about("closed") ?? about("skipped", (job) => job.skippedAt) ?? null;
 }
 
 export async function removeApplication(storage, id) {
