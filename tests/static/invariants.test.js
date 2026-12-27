@@ -41,10 +41,12 @@ test("the icon loader only reads files inside the extension", () => {
   assert.deepEqual(source.match(/fetch\([^)]*\)/g), ["fetch(chromeApi.runtime.getURL(`icons/icon${size}.png`)"]);
 });
 
-test("the form filler clicks only a radio button it is choosing, and never submits", () => {
+test("the form filler clicks only the choice it is making, and never submits", () => {
   const source = read(join(root, "src", "ports", "form-fields.js"));
   assert.match(read(join(root, "src", "ports", "fill-panel.js")), /if \(!event\.isTrusted\) return/);
-  // The one click allowed (ADR 0024). The end to end tests check what it lands on.
+  // The one click allowed: a radio option or a Yes or No button that cannot
+  // send a form (ADR 0024). The end to end tests check what it lands on.
+  assert.ok(source.includes('choice.form && choice.type !== "button"'));
   assert.equal(source.split("choice.click()").length, 2);
   assert.doesNotMatch(
     source.replace("choice.click()", ""),

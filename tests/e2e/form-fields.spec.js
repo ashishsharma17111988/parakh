@@ -137,7 +137,7 @@ test("finds choices a site draws itself, under the question written beside them"
   expect(fields.map((field) => [field.label, field.type, field.options])).toEqual([
     ["Will you need sponsorship?", "radio", ["Yes, I will", "No, I will not"]],
     ["I consent", "checkbox", []],
-    ["Are you allowed to work here?", "buttons", []],
+    ["Are you allowed to work here?", "radio", ["Yes", "No"]],
   ]);
 });
 
@@ -176,4 +176,29 @@ test("a radio button stays chosen on a page that only listens for clicks", async
   const result = await page.evaluate(fillFormFields, [{ id: field.id, value: "No" }]);
   expect(result).toEqual({ filled: [field.id], failed: [] });
   await expect(page.getByLabel("No")).toBeChecked();
+});
+
+test("presses the Yes or No button picked, and never one that would send the form", async ({ page }) => {
+  await page.setContent(`
+    <div><label>Allowed to work here?</label><div><button>Yes</button><button>No</button></div></div>
+    <form><div><label>Willing to move?</label><div><button type="button">Yes</button><button type="button">No</button></div></div></form>
+    <form id="sends"><div><label>Ready to apply?</label><div><button>Yes</button><button>No</button></div></div></form>`);
+  await page.evaluate(() => {
+    window.pressed = [];
+    document.addEventListener("click", (event) => window.pressed.push(event.target.textContent));
+    document.addEventListener("submit", (event) => {
+      event.preventDefault();
+      window.pressed.push("sent");
+    });
+  });
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => [field.label, field.type])).toEqual([
+    ["Allowed to work here?", "radio"],
+    ["Willing to move?", "radio"],
+    ["Ready to apply?", "buttons"],
+  ]);
+  const plan = fields.map((field) => ({ id: field.id, value: "No" }));
+  const result = await page.evaluate(fillFormFields, plan);
+  expect(result).toEqual({ filled: [fields[0].id, fields[1].id], failed: [fields[2].id] });
+  expect(await page.evaluate(() => window.pressed)).toEqual(["No", "No"]);
 });

@@ -58,7 +58,7 @@ export function readFormFields() {
     const label = element.labels?.[0];
     return Boolean(label && visible(label)) || (element.checkVisibility() && visible(element.parentElement));
   };
-  // Yes and No drawn as two buttons. They are listed for the person, never pressed.
+  // Yes and No drawn as two buttons, often with no box behind them.
   const text = (element) => clean(element.textContent).toLowerCase();
   const yesNo = [...document.querySelectorAll("button")]
     .filter((yes) => text(yes) === "yes" && visible(yes))
@@ -127,12 +127,22 @@ export function readFormFields() {
       ...(file && asksForResume(element, label) && { resume: true }),
     });
   }
-  for (const { yes, box } of yesNo) {
+  function addPair({ yes, box }) {
     const label = nearLabel(yes, box);
-    if (!label || fields.length >= MAX_FIELDS) continue;
-    const picked = box.querySelector("[aria-pressed='true'], [aria-checked='true']") !== null;
-    fields.push({ id: `p${fields.length}`, label, type: "buttons", options: [], required: false, filled: picked });
+    if (!label || fields.length >= MAX_FIELDS) return;
+    const id = `p${fields.length}`;
+    const buttons = [...box.querySelectorAll("button")];
+    // A button that would send a form is never pressed, so it is only listed.
+    const pressable = buttons.every((button) => !button.disabled && (!button.form || button.type === "button"));
+    if (pressable) for (const button of buttons) button.setAttribute("data-parakh-field", id);
+    const marked = "[aria-pressed='true'], [aria-checked='true'], input:checked";
+    const filled =
+      box.querySelector(marked) !== null ||
+      buttons.some((button) => /selected|active|checked|pressed/i.test(button.className));
+    const options = pressable ? ["Yes", "No"] : [];
+    fields.push({ id, label, type: pressable ? "radio" : "buttons", options, required: false, filled });
   }
+  yesNo.forEach(addPair);
   return fields;
 }
 
@@ -174,16 +184,22 @@ export function fillFormFields(plan) {
     return true;
   }
 
+  // A radio button, or one of a Yes and No pair.
+  function choose(elements, value) {
+    const pair = elements[0].tagName === "BUTTON";
+    const reads = (one) => (pair ? one.textContent : (one.labels?.[0]?.textContent ?? one.value));
+    const choice = elements.find((one) => same(reads(one), value));
+    if (!choice || elements.some((one) => one.checked)) return false;
+    if (pair && (choice.disabled || (choice.form && choice.type !== "button"))) return false;
+    // React and others only notice a choice that is clicked. Neither kind can submit.
+    choice.click();
+    return pair || choice.checked;
+  }
+
   function fill(elements, value, file) {
     const [element] = elements;
     if (!element || element.disabled || element.readOnly) return false;
-    if (element.type === "radio") {
-      const choice = elements.find((radio) => same(radio.labels?.[0]?.textContent ?? radio.value, value));
-      if (!choice || elements.some((radio) => radio.checked)) return false;
-      // React and others only notice a radio that is clicked. A radio cannot submit.
-      choice.click();
-      return choice.checked;
-    }
+    if (element.type === "radio" || element.tagName === "BUTTON") return choose(elements, value);
     if (element.type === "file") return Boolean(file) && attach(element, file);
     // Ticking a box is consent.
     if (element.type === "checkbox" || element.value !== "") return false;
