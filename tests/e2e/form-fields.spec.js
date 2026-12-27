@@ -230,3 +230,23 @@ test("a box already holding the answer counts as done, and is not typed over", a
   expect(result).toEqual({ filled: [mobile.id], failed: [city.id] });
   await expect(page.getByLabel("City")).toHaveValue("Pune");
 });
+
+test("finds the file box hidden behind a site's own upload button", async ({ page }) => {
+  await page.setContent(`
+    <section><p>Make applying easier by uploading your resume or CV.</p>
+      <div><button type="button">Upload Resume</button><span style="display:none"><input id="f1" type="file"></span></div>
+    </section>
+    <section><p>Add a cover letter</p><button type="button">Upload</button><input type="file" style="display:none"></section>
+    <section><p>Profile photo</p><div style="display:none"><input type="file"></div></section>
+    <label>Name <input></label>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => [field.type, field.resume === true])).toEqual([
+    ["file", true],
+    ["file", false], // the cover letter, listed for the person as before
+    ["text", false],
+  ]);
+  const file = { name: "cv.pdf", type: "application/pdf", data: Buffer.from("%PDF").toString("base64") };
+  const result = await page.evaluate(fillFormFields, [{ id: fields[0].id, value: file.name, file }]);
+  expect(result.filled).toEqual([fields[0].id]);
+  expect(await page.locator("#f1").evaluate((box) => box.files[0].name)).toBe("cv.pdf");
+});
