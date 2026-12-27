@@ -2,7 +2,7 @@
 // questions, lets the server plan the answers, types them in and offers the rest
 // on the page: the person types them, or presses Draft with AI, which alone
 // costs money. What they save is used on later forms. A resume file they
-// uploaded is attached too. Only a radio button being chosen is
+// uploaded is attached too. Only a choice being made is
 // clicked, and nothing is submitted (ADR 0005). Tabs that got the button are
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
@@ -36,7 +36,7 @@ const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
 
 const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
 // Ticking a box is consent, a file is theirs to attach, a secret is never asked for here,
-// and Parakh presses no buttons.
+// and a button pair still listed as buttons would send the form.
 const answerable = ({ type, label }) => !["checkbox", "file", "buttons"].includes(type) && !neverSave(label);
 // What the popup says about the form: how much is in, and what Fill cannot do.
 function progressOf(fields, hasResume) {
