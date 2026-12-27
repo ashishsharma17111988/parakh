@@ -487,3 +487,51 @@ test("a rated page shows again with no model call, and + adds a missing skill", 
   await popup.close();
   await job.close();
 });
+
+test("a saved review says when the profile has changed since, and Review again asks the AI", async () => {
+  const popup = await openPopup();
+  const job = await reviewJobPage(popup);
+  await expect(popup.getByText("Review finished.")).toBeVisible();
+  const settings = await context.newPage();
+  await settings.goto(`${extension.settingsUrl}#resume`);
+  await settings.getByLabel(/Resume text/).fill(`${sampleProfile.resumeText} Now with Terraform.`);
+  await settings.getByRole("button", { name: "Save profile" }).click();
+  await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await settings.close();
+  await context.serviceWorkers()[0].evaluate(() => chrome.storage.session.remove("run"));
+
+  await job.bringToFront();
+  await popup.reload();
+  await expect(popup.getByText(/Saved review .* no AI call/)).toBeVisible();
+  await expect(popup.locator("#saved-changed")).toBeVisible();
+  const before = sent.length;
+  await popup.getByRole("button", { name: "Review again" }).evaluate((button) => button.click());
+  await expect.poll(() => sent.length).toBe(before + 1);
+  expect(sent.at(-1).profile.resumeText).toContain("Terraform");
+  await expect(popup.getByText(/Saved review/)).toBeHidden();
+  await expect(popup.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
+  await popup.close();
+  await job.close();
+});
+
+test("the tracker lists several jobs best match first, with the totals above", async () => {
+  const tracker = await context.newPage();
+  await tracker.goto(extension.trackerUrl);
+  await tracker.evaluate(async () => {
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    const job = (id, title, score, status) => ({ id, title, score, status, company: "Acme", savedAt: "2026-01-01" });
+    await createProtectedStorage(chrome).storage.set("applications", [
+      job("a", "Middle job", 60, "saved"),
+      job("b", "Weak job", 30, "skipped"),
+      job("c", "Strong job", 90, "applied"),
+    ]);
+  });
+  const rows = tracker.getByRole("listitem");
+  await expect(rows).toContainText(["Strong job", "Middle job", "Weak job"]);
+  await expect(tracker.locator("#stats")).toHaveText(/Jobs rated3Saved1Applied1Average match60/);
+  await tracker.getByRole("button", { name: "Applied 1" }).click();
+  await expect(rows).toContainText(["Strong job"]);
+  await expect(rows).toHaveCount(1);
+  await expect(rows.getByRole("button", { name: /^(Apply|Save|Skip):/ })).toHaveCount(0);
+  await tracker.close();
+});

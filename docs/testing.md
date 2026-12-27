@@ -7,15 +7,27 @@
 | Extension unit | `node --test` | Server client, remote review, run controller, vault, tracker |
 | Server | `pytest` in `server/` | Agent loop, tools, queue, API, OpenAI client with a fake network, and the contract example |
 | Static | `node --test` | No `innerHTML`, no network calls outside `src/ports/agent-server.js`, permissions match the allow list, every tool has a complete descriptor |
-| End to end | Playwright | Loading the extension, running the agent on fixture job pages, popup behaviour |
+| End to end | Playwright | What a person does in the browser: settings, reviews, the tracker, forms, following a job. The server's answers are played by a stub |
+| Both sides together | Playwright, `tests/e2e/real-server.spec.js` | The extension against the real Python server, from connecting an AI service to filling a form. Only the AI service is scripted |
 
 ## Rules
 
 - Every change ships with tests. Logic gets unit tests. Anything a person does in the browser gets an end to end test.
-- A real model service is never called in tests. Server tests use a scripted fake model. End to end tests answer for the server with `contract/review-example.json`. A test cannot click the toolbar icon, so the review test runs a copy of the extension that may already read the fixture page. Check that by hand before a release.
+- A real model service is never called in tests. Server tests use a scripted fake model. End to end tests answer for the server with `contract/review-example.json`, or run the real one with `tests/helpers/fake-model.js` behind it. That run overrides the keys in `server/.env`, so it costs nothing. A test cannot click the toolbar icon, so the review test runs a copy of the extension that may already read the fixture page. Check that by hand before a release.
 - Fixture job pages live in `tests/e2e/fixtures/` and are written by hand. One of them carries a planted instruction to prove the score stays code driven.
 - Run the commands in `AGENTS.md` before every commit. CI runs them plus the end to end suite on every PR.
-- Scripts must run on Windows without bash or python.
+- Scripts must run on Windows without bash or python. `npm run test:e2e` is the exception: `real-server.spec.js` starts the Python server. It uses `server/.venv` when there is one (`server/README.md` sets it up), then `python` on the path, or the one named in `PARAKH_PYTHON`.
+- A change to what the extension and the server send each other needs `real-server.spec.js` to cover it. The stubs in the other tests keep giving the old answer.
+
+## What no test covers
+
+Check these by hand before a release:
+
+- A real AI service: whether a real model picks the right skills and writes good answers, and whether each service still accepts our requests.
+- Real websites. LinkedIn, Naukri, Ashby and the rest are stood in for by small pages, so a change on their side is not noticed.
+- Clicking the toolbar icon and Chrome's own permission prompt. A test cannot reach either.
+- Windows. CI runs on Linux.
+- How it looks. The tests check words and buttons, not spacing or colours.
 
 ## What CI checks
 

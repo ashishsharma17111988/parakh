@@ -359,3 +359,120 @@ test("Grok needs only a key, and the choice goes with the connection test", asyn
   await context.unroute("http://127.0.0.1:8000/connection");
   await page.close();
 });
+
+test("every AI service asks for what it needs, and what is sent matches it", async () => {
+  const asked = [];
+  await context.route("http://127.0.0.1:8000/connection", async (route) => {
+    asked.push(route.request().postDataJSON().model);
+    await route.fulfill({ json: { ok: true } });
+  });
+  const page = await openSettings("model");
+  const service = page.getByLabel("Service", { exact: true });
+  const box = {
+    apiKey: page.getByLabel("API key"),
+    model: page.getByLabel("Model name"),
+    baseUrl: page.getByLabel("Service address"),
+  };
+  const typed = { apiKey: "made-up-key", model: "some-model", baseUrl: "https://ai.example/v1" };
+  const needs = {
+    openai: ["apiKey", "model"],
+    claude: ["apiKey", "model"],
+    grok: ["apiKey", "model"],
+    gemini: ["apiKey", "model"],
+    openrouter: ["apiKey", "model"],
+    ollama: ["model"],
+    compatible: ["apiKey", "model", "baseUrl"],
+  };
+  // A service added to the list has to be added here too.
+  expect(await service.locator("option").evaluateAll((all) => all.map((one) => one.value).filter(Boolean))).toEqual(
+    Object.keys(needs),
+  );
+  for (const [provider, fields] of Object.entries(needs)) {
+    await service.selectOption(provider);
+    for (const [name, input] of Object.entries(box)) {
+      await expect(input).toBeVisible({ visible: fields.includes(name) });
+      if (fields.includes(name)) await input.fill(typed[name]);
+    }
+    await page.getByRole("button", { name: "Test connection" }).click();
+    await expect(page.getByText("Connected. The model is ready.")).toBeVisible();
+    const sent = Object.fromEntries(Object.keys(box).map((name) => [name, fields.includes(name) ? typed[name] : ""]));
+    expect(asked.at(-1)).toEqual({ provider, ...sent });
+  }
+
+  // These two have no usual model, and an address outside this computer has to be encrypted.
+  await service.selectOption("openrouter");
+  await page.getByRole("button", { name: "Test connection" }).click();
+  await expect(page.getByText("Enter the model name.")).toBeVisible();
+  await service.selectOption("compatible");
+  await box.model.fill("some-model");
+  await box.baseUrl.fill("http://ai.example/v1");
+  await page.getByRole("button", { name: "Test connection" }).click();
+  await expect(page.getByText(/must start with https/)).toBeVisible();
+  expect(asked).toHaveLength(Object.keys(needs).length);
+  await context.unroute("http://127.0.0.1:8000/connection");
+  await page.close();
+});
+
+test("the passphrase can be changed, and what was saved is still there", async () => {
+  const page = await openSettings("resume");
+  await page.getByLabel(/Resume text/).fill("A resume written before the change.");
+  await page.getByRole("button", { name: "Save profile" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  const openForm = async () => {
+    await page.goto(`${settingsUrl}#security`);
+    await page.reload(); // clears what the last change said
+    await page.locator("summary", { hasText: "Change passphrase" }).click();
+  };
+  const change = async (from, to) => {
+    await page.getByLabel("Current passphrase").fill(from);
+    await page.getByLabel("New passphrase (at least 10 characters)").fill(to);
+    await page.getByRole("button", { name: "Change passphrase" }).click();
+  };
+  await openForm();
+  await change("not the passphrase", "a brand new passphrase");
+  await expect(page.getByText("The current passphrase is not right.")).toBeVisible();
+  await change(PASS, "a brand new passphrase");
+  await expect(page.getByText("Passphrase changed.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Lock now" }).click();
+  const unlock = async (passphrase) => {
+    await page.getByLabel("Passphrase", { exact: true }).fill(passphrase);
+    await page.getByRole("button", { name: "Unlock" }).click();
+  };
+  await unlock(PASS);
+  await expect(page.getByText("That passphrase is not right.")).toBeVisible();
+  await unlock("a brand new passphrase");
+  await expect(page.getByRole("button", { name: "Lock now" })).toBeVisible();
+  await page.goto(`${settingsUrl}#resume`);
+  await page.reload(); // so the text is read from storage, not left over on the page
+  await expect(page.getByLabel(/Resume text/)).toHaveValue("A resume written before the change.");
+
+  await openForm();
+  await change("a brand new passphrase", PASS); // the other tests use it
+  await expect(page.getByText("Passphrase changed.")).toBeVisible();
+  await page.close();
+});
+
+test("half an hour without use locks Parakh, and the popup unlocks it again", async () => {
+  const page = await openSettings();
+  await page.close();
+  // Moves the last use back instead of waiting.
+  const lastUsed = (minutes) =>
+    context.serviceWorkers()[0].evaluate(async (ago) => {
+      const { vaultSession } = await chrome.storage.session.get("vaultSession");
+      await chrome.storage.session.set({ vaultSession: { ...vaultSession, lastUsed: Date.now() - ago * 60_000 } });
+    }, minutes);
+  const popup = await context.newPage();
+  await lastUsed(29);
+  await popup.goto(extension.popupUrl);
+  await expect(popup.getByRole("button", { name: "Review this job" })).toBeVisible();
+
+  await lastUsed(31);
+  await popup.reload();
+  await expect(popup.getByRole("heading", { name: "Parakh is locked" })).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Review this job" })).toBeHidden();
+  await popup.getByLabel("Passphrase", { exact: true }).fill(PASS);
+  await popup.getByRole("button", { name: "Unlock" }).click();
+  await expect(popup.getByRole("button", { name: "Review this job" })).toBeVisible();
+  await popup.close();
+});

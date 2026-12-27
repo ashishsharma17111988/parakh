@@ -43,6 +43,11 @@ jobs:
             echo '```'
             cat changed-lines.md || true
           } >> "$GITHUB_STEP_SUMMARY"
+      # The end to end tests also run the extension against the real Python server.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r server/requirements.txt
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
