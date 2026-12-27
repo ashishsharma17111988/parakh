@@ -2,6 +2,9 @@
 
 import math
 import re
+from collections.abc import Callable
+from datetime import datetime
+from typing import TYPE_CHECKING
 
 from .result import fail, ok
 
@@ -39,16 +42,16 @@ PARAMETERS = {
 }
 
 
-def _index(value):
+def _index(value: str) -> int | None:
     found = MONTH.match(value)
     return int(found[1]) * 12 + int(found[2]) - 1 if found else None
 
 
-def _label(index):
+def _label(index: int) -> str:
     return f"{index // 12}-{index % 12 + 1:02d}"
 
 
-def calculate_experience(roles, now):
+def calculate_experience(roles: list[dict], now: datetime) -> dict:
     if not roles:
         # Not a mistake: the resume has nothing to add up, so experience stays unknown.
         return ok({"years": None, "months": 0, "ranges": [], "note": "No dated jobs, so experience is unknown."})
@@ -86,8 +89,8 @@ def calculate_experience(roles, now):
     )
 
 
-def calculate_experience_tool(now, state):
-    def run(arguments):
+def calculate_experience_tool(now: Callable[[], datetime], state: "RunState") -> tuple[str, str, dict, Callable]:
+    def run(arguments: dict) -> dict:
         result = calculate_experience(arguments["roles"], now())
         if result["ok"] and result["data"]["years"] is not None:
             state.experience_years = result["data"]["years"]
@@ -101,3 +104,7 @@ def calculate_experience_tool(now, state):
         PARAMETERS,
         run,
     )
+
+
+if TYPE_CHECKING:
+    from . import RunState

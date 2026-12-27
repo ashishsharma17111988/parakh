@@ -51,7 +51,7 @@ In `server/`, after `pip install -r requirements-dev.txt`:
 pytest --cov        server tests with coverage and the minimum CI wants
 ruff check .        mistakes and risky code (--fix repairs the simple ones)
 ruff format .       style
-mypy                types
+mypy                types, required on every function
 ```
 
 ## Layout

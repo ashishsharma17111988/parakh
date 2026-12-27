@@ -4,6 +4,7 @@ to the SDK and never put into an error message or a log."""
 
 import json
 import logging
+from typing import Any
 
 import anthropic
 
@@ -31,7 +32,7 @@ STATUS_MESSAGES = {
 }
 
 
-def to_claude(messages):
+def to_claude(messages: list[dict]) -> tuple[str, list[dict]]:
     """Returns (system, messages). Results of one turn's tool calls must share one user message."""
     system = ""
     turns: list[dict] = []
@@ -52,14 +53,14 @@ def to_claude(messages):
     return system, turns
 
 
-def to_claude_tools(tools):
+def to_claude_tools(tools: list[dict]) -> list[dict]:
     return [
         {"name": f["name"], "description": f["description"], "input_schema": f["parameters"]}
         for f in (tool["function"] for tool in tools)
     ]
 
 
-def from_claude(blocks):
+def from_claude(blocks: list[dict]) -> dict:
     text = "".join(block["text"] for block in blocks if block["type"] == "text")
     calls = [
         {
@@ -77,14 +78,16 @@ def from_claude(blocks):
 
 
 class ClaudeClient:
-    def __init__(self, api_key, *, model=MODEL, log_messages=False, client=None):
+    def __init__(
+        self, api_key: str | None, *, model: str = MODEL, log_messages: bool = False, client: Any = None
+    ) -> None:
         self._api_key = api_key
         self._model = model
         self._log_messages = log_messages
         self._client = client  # tests pass a fake here
         self._calls = 0
 
-    async def chat(self, messages, tools):
+    async def chat(self, messages: list, tools: list) -> dict:
         if not self._api_key:
             raise LlmError(
                 "No Anthropic key is set. Add it in Parakh settings, or ANTHROPIC_API_KEY in the server's .env file."

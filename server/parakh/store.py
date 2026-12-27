@@ -2,16 +2,16 @@
 
 
 class MemoryJobStore:
-    def __init__(self):
-        self._jobs = {}
+    def __init__(self) -> None:
+        self._jobs: dict[str, dict] = {}
 
-    def save(self, job):
+    def save(self, job: dict) -> None:
         self._jobs[job["id"]] = job
 
-    def get(self, job_id):
+    def get(self, job_id: str) -> dict | None:
         return self._jobs.get(job_id)
 
-    def delete_finished_before(self, cutoff):
+    def delete_finished_before(self, cutoff: float) -> None:
         for job_id in [
             key for key, job in self._jobs.items() if job["finished_at"] is not None and job["finished_at"] < cutoff
         ]:

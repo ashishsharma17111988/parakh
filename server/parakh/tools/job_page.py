@@ -3,6 +3,8 @@ untrusted: it is returned under a field named for that, and the system prompt
 says to treat it as data."""
 
 import re
+from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 from .result import fail, ok
 
@@ -10,13 +12,13 @@ MAX_PAGE_CHARS = 15_000
 MIN_PAGE_CHARS = 80
 
 
-def _tidy(text):
+def _tidy(text: str) -> str:
     text = re.sub(r"[ \t]+\n", "\n", text.replace("\r", ""))
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def get_job_page_tool(page, state):
-    def run(_arguments):
+def get_job_page_tool(page: dict, state: "RunState") -> tuple[str, str, dict, Callable]:
+    def run(_arguments: dict) -> dict:
         text = _tidy(page["text"])
         if len(text) < MIN_PAGE_CHARS:
             return fail(
@@ -39,3 +41,7 @@ def get_job_page_tool(page, state):
         {"type": "object", "properties": {}, "additionalProperties": False},
         run,
     )
+
+
+if TYPE_CHECKING:
+    from . import RunState

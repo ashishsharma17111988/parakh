@@ -36,14 +36,14 @@ GROUPS = [
 ]
 
 
-def _squash(name):
+def _squash(name: str) -> str:
     return re.sub(r"[^a-z0-9+#]+", "", str(name).lower())
 
 
 _GROUP_BY_KEY = {_squash(name): group for group in GROUPS for name in group}
 
 
-def canonical_skill(name):
+def canonical_skill(name: str) -> tuple[str, str, list[str]]:
     """Returns (stable key, display label, every name for the skill)."""
     group = _GROUP_BY_KEY.get(_squash(name))
     if group:
@@ -52,10 +52,10 @@ def canonical_skill(name):
     return _squash(label), label, [label]
 
 
-def skill_forms(name):
+def skill_forms(name: str) -> list[str]:
     return [text_norm(form) for form in canonical_skill(name)[2]]
 
 
-def searchable_forms(name):
+def searchable_forms(name: str) -> list[str]:
     """Very short forms such as "js" are skipped: they appear inside other words."""
     return [form for form in skill_forms(name) if len(form) >= 3 or re.search(r"[+#]", form)]

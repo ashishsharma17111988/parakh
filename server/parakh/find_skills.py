@@ -4,11 +4,13 @@ and code keeps only those written in the resume or LinkedIn text. The loop ends
 as soon as skills are saved, so it usually takes two model calls."""
 
 from .agent import run_agent
+from .ports import LanguageModel
 from .registry import Registry
 from .tools import Tool
 from .tools.my_profile import get_my_profile_tool
 from .tools.profile import normalize_profile
 from .tools.result import fail, ok
+from .tools.schema import object_schema
 from .tools.text import contains_term, text_norm
 
 MAX_SKILLS = 100
@@ -29,10 +31,10 @@ class SkillsError(Exception):
     pass
 
 
-def _tools(profile, found):
+def _tools(profile: dict, found: dict[str, str]) -> list[Tool]:
     source = text_norm(f"{profile['resumeText']}\n{profile['linkedinText']}")
 
-    def save_skills(arguments):
+    def save_skills(arguments: dict) -> dict:
         # Too long or too many is trimmed here. Refusing the whole list would lose a long resume's skills.
         offered = [skill.strip() for skill in arguments["skills"]]
         for skill in offered:
@@ -44,27 +46,25 @@ def _tools(profile, found):
             return fail("None of those are written in the profile. Copy each skill exactly as the text writes it.")
         return ok({"saved": len(found)})
 
-    schema = {
-        "type": "object",
-        "required": ["skills"],
-        "additionalProperties": False,
-        "properties": {
-            "skills": {
-                "type": "array",
-                "minItems": 1,
-                "items": {"type": "string"},
-                "description": "Every skill the text names, each written exactly as the text writes it.",
-            }
-        },
+    skills = {
+        "type": "array",
+        "minItems": 1,
+        "items": {"type": "string"},
+        "description": "Every skill the text names, each written exactly as the text writes it.",
     }
     # Without the saved skills, or the model may say they are all listed and save nothing.
     return [
         Tool(*get_my_profile_tool({**profile, "skills": []})),
-        Tool("save_skills", "Save the skills the profile names, all in one call.", schema, save_skills),
+        Tool(
+            "save_skills",
+            "Save the skills the profile names, all in one call.",
+            object_schema({"skills": skills}),
+            save_skills,
+        ),
     ]
 
 
-def _why_nothing(events):
+def _why_nothing(events: list[dict]) -> str:
     if any(event.get("name") == "save_skills" for event in events):
         return (
             "The skills the model named could not be found in your resume or LinkedIn text. Your skills are unchanged."
@@ -75,7 +75,7 @@ def _why_nothing(events):
     )
 
 
-async def find_skills(*, profile, llm):
+async def find_skills(*, profile: dict | None, llm: LanguageModel) -> dict:
     profile = normalize_profile(profile)
     if profile is None or not (profile["resumeText"] or profile["linkedinText"]):
         raise SkillsError("Save your resume first.")

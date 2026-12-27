@@ -1,6 +1,9 @@
 """Hard requirements are checked apart from skills, so that one missing must
 have does not hide inside an average. Each needs a quote from the job text."""
 
+from collections.abc import Callable
+from typing import TYPE_CHECKING
+
 from .places import same_place
 from .profile import NO_PROFILE_ERROR
 from .result import fail, ok
@@ -14,7 +17,7 @@ _EVIDENCE = {
 }
 
 
-def _requirement(description, field, schema):
+def _requirement(description: str, field: str, schema: dict) -> dict:
     return {
         "type": "object",
         "required": [field, "evidence"],
@@ -58,14 +61,14 @@ PARAMETERS = {
 }
 
 
-def _experience(asked, profile, years):
+def _experience(asked: dict, profile: dict, years: float) -> tuple[str, str]:
     wanted = asked["minYears"]
     if years >= wanted:
         return "pass", f"You have {years:g} years and the job asks for {wanted:g}."
     return "fail", f"You have {years:g} years but the job asks for {wanted:g}."
 
 
-def _location(asked, profile, years):
+def _location(asked: dict, profile: dict, years: float | None) -> tuple[str, str]:
     places, own = ", ".join(asked["places"]), profile["preferences"]["locations"]
     if not own:
         return "unknown", "No preferred locations are saved. Add them in Parakh settings to check this."
@@ -74,7 +77,7 @@ def _location(asked, profile, years):
     return "fail", f"The job is in {places}. Your preferred places are {', '.join(own)}."
 
 
-def _work_mode(asked, profile, years):
+def _work_mode(asked: dict, profile: dict, years: float | None) -> tuple[str, str]:
     mode, own = asked["mode"], profile["preferences"]["workModes"]
     if not own:
         return "unknown", "No work modes are saved. Add them in Parakh settings to check this."
@@ -83,7 +86,7 @@ def _work_mode(asked, profile, years):
     return "fail", f"The job is {mode}. You accept {', '.join(own)}."
 
 
-def _notice_period(asked, profile, years):
+def _notice_period(asked: dict, profile: dict, years: float | None) -> tuple[str, str]:
     limit, own = asked["maxDays"], profile["preferences"]["noticePeriodDays"]
     if own is None:
         return "unknown", "Your notice period is not saved. Add it in Parakh settings to check this."
@@ -92,11 +95,16 @@ def _notice_period(asked, profile, years):
     return "fail", f"Your notice period is {own} days but the job accepts up to {limit}."
 
 
-CHECKS = {"experience": _experience, "location": _location, "workMode": _work_mode, "noticePeriod": _notice_period}
+CHECKS: dict[str, Callable[..., tuple[str, str]]] = {
+    "experience": _experience,
+    "location": _location,
+    "workMode": _work_mode,
+    "noticePeriod": _notice_period,
+}
 
 
-def check_dealbreakers_tool(profile, state):
-    def run(arguments):
+def check_dealbreakers_tool(profile: dict | None, state: "RunState") -> tuple[str, str, dict, Callable]:
+    def run(arguments: dict) -> dict:
         asked = [name for name in CHECKS if name in arguments]
         if not asked:
             return fail(
@@ -128,3 +136,7 @@ def check_dealbreakers_tool(profile, state):
         PARAMETERS,
         run,
     )
+
+
+if TYPE_CHECKING:
+    from . import RunState

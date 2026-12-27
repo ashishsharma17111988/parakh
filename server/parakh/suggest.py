@@ -2,11 +2,11 @@
 call. Code checks the draft, because a resume line must not invent anything."""
 
 import json
-import re
 
+from .ports import LanguageModel
 from .registry import with_reason
 from .tools.skills import skill_forms
-from .tools.text import contains_term, text_norm
+from .tools.text import contains_term, numbers, text_norm
 
 MAX_LINE = 300
 
@@ -44,11 +44,7 @@ class SuggestionError(Exception):
     pass
 
 
-def numbers(text):
-    return set(re.findall(r"\d+", text))
-
-
-def _arguments(reply):
+def _arguments(reply: dict) -> tuple[str, str]:
     try:
         arguments = json.loads(reply["tool_calls"][0]["function"]["arguments"])
         return arguments["line"].strip(), str(arguments.get("employer") or "").strip()
@@ -56,7 +52,7 @@ def _arguments(reply):
         raise SuggestionError("The model did not return a line. Try again.") from None
 
 
-async def suggest_line(*, skill, done, llm):
+async def suggest_line(*, skill: str, done: str, llm: LanguageModel) -> dict:
     messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": json.dumps({"skill": skill, "whatIDid": done})},

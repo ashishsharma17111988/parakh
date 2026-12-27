@@ -3,14 +3,16 @@ README.md describes it. It is meant for this computer only."""
 
 import logging
 import time
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, SecretStr
+from starlette.middleware.base import RequestResponseEndpoint
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .connection import ConnectionCheckError, check_model
@@ -19,11 +21,14 @@ from .find_skills import SkillsError, find_skills
 from .forms import fill_form
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
+from .ports import JobStore, LanguageModel, WorkQueue
 from .privacy import where
 from .review import LEAST_CALLS, MOST_CALLS, USUAL_CALLS, run_review
 from .suggest import SuggestionError, suggest_line
 
 log = logging.getLogger("parakh")
+
+MODEL_ERRORS = (LlmError, ConnectionCheckError, DetailsError, SkillsError, SuggestionError)
 
 
 class Page(BaseModel):
@@ -87,7 +92,7 @@ class ReviewRequest(BaseModel):
     maxCalls: int = Field(USUAL_CALLS, ge=LEAST_CALLS, le=MOST_CALLS)
 
 
-def _only_the_extension(request: Request):
+def _only_the_extension(request: Request) -> None:
     """A web page you visit can also reach 127.0.0.1. Browsers name the sender
     in Origin, so anything that is not an extension or a local tool is refused."""
     origin = request.headers.get("origin")
@@ -95,10 +100,17 @@ def _only_the_extension(request: Request):
         raise HTTPException(403, "Only the Parakh extension may call this server.")
 
 
-def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  # noqa: C901 (every route lives inside)
+def create_app(  # noqa: C901 (every route lives inside)
+    *,
+    llm_factory: Callable[..., LanguageModel],
+    store: JobStore,
+    queue: WorkQueue,
+    workers: int = 2,
+    clock: Callable[[], float] = time.monotonic,
+) -> FastAPI:
     """llm_factory(choice) gives the model for one request."""
 
-    def llm_for(choice):
+    def llm_for(choice: ModelChoice | None) -> LanguageModel:
         if choice is None:
             return llm_factory()
         try:
@@ -106,13 +118,15 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
         except ValueError as error:  # an incomplete or unsafe choice
             raise HTTPException(502, str(error)) from None
 
-    async def run(page, profile, llm, max_calls, on_step):
+    async def run(
+        page: dict, profile: dict, llm: LanguageModel, max_calls: int, on_step: Callable[[dict], None]
+    ) -> dict:
         return await run_review(page=page, profile=profile, llm=llm, max_calls=max_calls, on_step=on_step)
 
     jobs = Jobs(run, store=store, queue=queue, workers=workers, clock=clock)
 
     @asynccontextmanager
-    async def lifespan(_app):
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         jobs.start()
         yield
         await jobs.stop()
@@ -123,13 +137,20 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
 
     # The stock answer repeats what was sent, which can be a key or a resume.
     @app.exception_handler(RequestValidationError)
-    async def refuse(_request, error):
+    async def refuse(_request: Request, error: RequestValidationError) -> JSONResponse:
         problems = [{key: problem[key] for key in ("type", "loc", "msg")} for problem in error.errors()]
         return JSONResponse({"detail": problems}, status_code=422)
 
+    # The model or its answer was no good. The message is written for the person.
+    async def bad_answer(_request: Request, error: Exception) -> JSONResponse:
+        return JSONResponse({"detail": str(error)}, status_code=502)
+
+    for kind in MODEL_ERRORS:
+        app.add_exception_handler(kind, bad_answer)
+
     # The stock log of a crash carries the error's message, which can quote the data.
     @app.middleware("http")
-    async def hide_crash(request, call_next):
+    async def hide_crash(request: Request, call_next: RequestResponseEndpoint) -> Response:
         try:
             return await call_next(request)
         except Exception as error:
@@ -137,7 +158,7 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
             return JSONResponse({"detail": "Something went wrong on the server."}, status_code=500)
 
     @app.post("/reviews", status_code=202)
-    async def add_review(body: ReviewRequest):
+    async def add_review(body: ReviewRequest) -> dict:
         try:
             return {"id": jobs.add(body.page.model_dump(), body.profile, llm_for(body.model), body.maxCalls)}
         except QueueFull:
@@ -145,31 +166,22 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
 
     # One short call, so it is answered directly rather than queued.
     @app.post("/suggestions")
-    async def add_suggestion(body: SuggestionRequest):
-        try:
-            return await suggest_line(skill=body.skill, done=body.done, llm=llm_for(body.model))
-        except (LlmError, SuggestionError) as error:
-            raise HTTPException(502, str(error)) from None
+    async def add_suggestion(body: SuggestionRequest) -> dict:
+        return await suggest_line(skill=body.skill, done=body.done, llm=llm_for(body.model))
 
     # A few model calls with tool calls. The person is waiting on the page, so it is answered directly.
     @app.post("/details")
-    async def add_details(body: DetailsRequest):
-        try:
-            return await draft_details(profile=body.profile, llm=llm_for(body.model), answers=body.answers)
-        except (LlmError, DetailsError) as error:
-            raise HTTPException(502, str(error)) from None
+    async def add_details(body: DetailsRequest) -> dict:
+        return await draft_details(profile=body.profile, llm=llm_for(body.model), answers=body.answers)
 
     @app.post("/skills")
-    async def add_skills(body: SkillsRequest):
-        try:
-            return await find_skills(profile=body.profile, llm=llm_for(body.model))
-        except (LlmError, SkillsError) as error:
-            raise HTTPException(502, str(error)) from None
+    async def add_skills(body: SkillsRequest) -> dict:
+        return await find_skills(profile=body.profile, llm=llm_for(body.model))
 
     # The model is made only if the person asked for it and a written question is left.
     @app.post("/forms")
-    async def plan_form(body: FormRequest):
-        def make_llm():
+    async def plan_form(body: FormRequest) -> dict:
+        def make_llm() -> LanguageModel:
             try:
                 return llm_for(body.model)
             except HTTPException as error:
@@ -186,22 +198,19 @@ def create_app(*, llm_factory, store, queue, workers=2, clock=time.monotonic):  
         )
 
     @app.post("/connection")
-    async def test_connection(body: ConnectionRequest):
-        try:
-            await check_model(llm_for(body.model))
-        except (LlmError, ConnectionCheckError) as error:
-            raise HTTPException(502, str(error)) from None
+    async def test_connection(body: ConnectionRequest) -> dict:
+        await check_model(llm_for(body.model))
         return {"ok": True}
 
     @app.get("/reviews/{job_id}")
-    async def get_review(job_id: str):
+    async def get_review(job_id: str) -> dict:
         job = jobs.get(job_id)
         if job is None:
             raise HTTPException(404, "No such review. It may be older than ten minutes, or the server restarted.")
         return job
 
     @app.delete("/reviews/{job_id}")
-    async def cancel_review(job_id: str):
+    async def cancel_review(job_id: str) -> dict:
         if not jobs.cancel(job_id):
             raise HTTPException(404, "No review is running with that id.")
         return {"status": "cancelled"}

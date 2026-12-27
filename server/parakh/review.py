@@ -1,9 +1,11 @@
 """One review: build the tools for this page and profile, then run the loop."""
 
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 from .agent import run_agent
+from .ports import LanguageModel
 from .prompts import REVIEW_REQUEST, SYSTEM_PROMPT
 from .registry import Registry
 from .tools import RunState, create_tools
@@ -20,14 +22,14 @@ NO_TOOLS_ERROR = (
 
 async def run_review(
     *,
-    page,
-    profile,
-    llm,
-    max_calls=USUAL_CALLS,
-    on_step=lambda event: None,
-    now=lambda: datetime.now(UTC),
-    timer=time.perf_counter,
-):
+    page: dict,
+    profile: dict,
+    llm: LanguageModel,
+    max_calls: int = USUAL_CALLS,
+    on_step: Callable[[dict], None] = lambda event: None,
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    timer: Callable[[], float] = time.perf_counter,
+) -> dict:
     state = RunState()
     tools = create_tools(page=page, profile=normalize_profile(profile), now=now, state=state)
     result = await run_agent(

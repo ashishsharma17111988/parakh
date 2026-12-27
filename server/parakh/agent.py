@@ -6,25 +6,29 @@ message, the request, each model reply, each tool call and each tool result.
 
 import json
 import time
+from collections.abc import Callable
+
+from .ports import LanguageModel
+from .registry import Registry
 
 MAX_TOOL_CALLS_PER_STEP = 8
 
 
 async def run_agent(
     *,
-    llm,
-    registry,
-    system,
-    user_request,
-    max_steps,
-    on_step=lambda event: None,
-    finished=lambda: False,
-    timer=time.perf_counter,
-):
+    llm: LanguageModel,
+    registry: Registry,
+    system: str,
+    user_request: str,
+    max_steps: int,
+    on_step: Callable[[dict], None] = lambda event: None,
+    finished: Callable[[], bool] = lambda: False,
+    timer: Callable[[], float] = time.perf_counter,
+) -> dict:
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user_request}]
     tools = registry.descriptors()
 
-    def since(started):  # milliseconds, for the trace
+    def since(started: float) -> int:  # milliseconds, for the trace
         return round((timer() - started) * 1000)
 
     for step in range(1, max_steps + 1):

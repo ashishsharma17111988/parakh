@@ -16,14 +16,15 @@ import json
 import sys
 from pathlib import Path
 
-from .config import load_settings
+from .config import Settings, load_settings
 from .fake import SAMPLE_PAGE, SAMPLE_PROFILE, ScriptedLlm, sample_replies
+from .ports import LanguageModel
 from .privacy import describe
 from .providers import create_llm, has_key, key_name
 from .review import run_review
 
 
-def _show(title, value):
+def _show(title: str, value: object) -> None:
     print(f"{title}\n{json.dumps(value, indent=2)}")
 
 
@@ -31,10 +32,10 @@ class Traced:
     """Prints each request and reply. Put breakpoints in chat(). With your own
     resume (private) only the job, tool names and sizes are printed."""
 
-    def __init__(self, llm, stop, private=False):
+    def __init__(self, llm: LanguageModel, stop: bool, private: bool = False) -> None:
         self.llm, self.stop, self.private, self.number, self.shown = llm, stop, private, 0, 0
 
-    async def chat(self, messages, tools):
+    async def chat(self, messages: list, tools: list) -> dict:
         self.number += 1
         print(f"\n=== Model call {self.number}: sending {len(messages)} messages ===")
         # Earlier messages go out again every time. Only the new ones are printed.
@@ -54,7 +55,7 @@ class Traced:
         return reply
 
 
-def _on_step(event, private=False):
+def _on_step(event: dict, private: bool = False) -> None:
     if event["type"] == "tool_call":
         print(f"\n> Tool {event['name']} called" + ("" if private else f" with {event['arguments']}"))
     if event["type"] == "tool_result":
@@ -64,7 +65,7 @@ def _on_step(event, private=False):
             _show(f"< Tool {event['name']} returned", event["result"])
 
 
-async def main(argv, settings):
+async def main(argv: list[str], settings: Settings) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m parakh.debug", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
