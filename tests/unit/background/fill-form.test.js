@@ -29,10 +29,17 @@ const page = {
 };
 
 // A page that answers the three functions the worker injects.
-function setup({ fields = FIELDS, server, saved, blocked = false, newAccount = false } = {}) {
+function setup({
+  fields = FIELDS,
+  server,
+  saved,
+  blocked = false,
+  newAccount = false,
+  at = () => "https://careers.example/apply",
+} = {}) {
   const seen = { panels: [], sent: [], alive: 0 };
   const chromeApi = {
-    tabs: { query: async () => [{ id: 7 }], get: async () => ({ url: "https://careers.example/apply" }) },
+    tabs: { query: async () => [{ id: 7 }], get: async () => ({ url: at() }) },
     scripting: {
       executeScript: async ({ target, func, args }) => {
         if (blocked) throw new Error("Cannot access contents of the page.");
@@ -56,6 +63,7 @@ function setup({ fields = FIELDS, server, saved, blocked = false, newAccount = f
     storage,
     session: memoryStorage(),
     server: server ?? { fillForm: async (body) => (seen.sent.push(body), PLAN) },
+    wait: async () => {},
     keepAlive: () => {
       seen.alive++;
       return () => seen.alive--;
@@ -349,4 +357,36 @@ test("a pair of buttons is left to the person and never sent to the server", asy
     ["p0"],
   );
   assert.deepEqual(seen.panels.at(-1).left, ["Are you allowed to work here?"]);
+});
+
+test("the button stays off a page with no form to fill", async () => {
+  let url = "https://careers.example/apply";
+  const fields = [...FIELDS];
+  const { fillForm, seen } = setup({ fields, at: () => url });
+  await fillForm.watch(7);
+  const shown = async () => {
+    seen.panels.length = 0;
+    await fillForm.onUpdated(7, { status: "complete" });
+    return seen.panels.length === 1;
+  };
+  // A code review page: many boxes and an attachment, none asking who you are.
+  const comments = [field("p0", "Add a comment"), field("p1", "Viewed"), field("p2", "Attach files", { type: "file" })];
+  url = "https://code.example/pull/1";
+  fields.splice(0, 9, ...comments);
+  assert.equal(await shown(), false);
+  // The same boxes as a later step of the website that was being filled.
+  url = "https://careers.example/apply/step-2";
+  assert.equal(await shown(), true);
+  // An application on another website still gets it.
+  url = "https://jobs.example/1";
+  fields.splice(0, 9, field("p0", "Name"), field("p1", "Email"), field("p2", "Portfolio"));
+  assert.equal(await shown(), true);
+  fields.splice(0, 9);
+  assert.equal(await shown(), false);
+});
+
+test("a resume box alone marks an application", () => {
+  const boxes = [field("p0", "Upload", { type: "file", resume: true }), field("p1", "City"), field("p2", "Notes")];
+  assert.equal(looksLikeApplication(boxes), true);
+  assert.equal(looksLikeApplication(boxes.map((box) => ({ ...box, resume: undefined }))), false);
 });

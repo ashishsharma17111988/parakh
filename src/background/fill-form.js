@@ -15,14 +15,23 @@ import { readProfile } from "../tools/profile.js";
 import { readKeptResume } from "../tools/resume-file.js";
 
 export const FILL_TABS_KEY = "fillTabs";
+const FILL_SITES_KEY = "fillSites"; // the website each of those tabs was on
 const NO_ACCESS = "Parakh cannot reach this page. Click the Parakh icon while the form is open.";
 const fail = (error) => ({ ok: false, error });
 
-// An application form asks who you are. A search box or a sign-in does not.
-export const looksLikeApplication = (fields) =>
-  fields.length >= 3 && fields.some(({ type, label }) => type === "file" || /name|e-?mail|phone|resume/i.test(label));
-
 const isEmail = ({ type, label }) => type === "email" || (type === "text" && /e-?mail/i.test(label));
+// An application form takes a resume, or asks at least two of who you are. A
+// comment box with attachments, a search or a sign-in does neither.
+const WHO_YOU_ARE = [isEmail, ({ label }) => /\bname\b/i.test(label), ({ label }) => /phone|mobile/i.test(label)];
+export const looksLikeApplication = (fields) =>
+  fields.length >= 3 &&
+  (fields.some(({ resume }) => resume) || WHO_YOU_ARE.filter((asks) => fields.some(asks)).length >= 2);
+
+// A form drawn by script can appear after the page says it has loaded.
+const LOOKS = [0, 1500];
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
+
 const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
 
 const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
@@ -33,7 +42,16 @@ const answerable = ({ type, label }) => !["checkbox", "file", "buttons"].include
 const stillThere = (fields, asked) => fields.find(({ id, label }) => id === asked.id && label === asked.label);
 
 // page holds the functions that run inside the web page.
-export function createFillForm({ chromeApi, page, storage, session, server, keepAlive, onStart = async () => {} }) {
+export function createFillForm({
+  chromeApi,
+  page,
+  storage,
+  session,
+  server,
+  keepAlive,
+  onStart = async () => {},
+  wait = sleep,
+}) {
   const busy = new Set();
 
   async function inject(tabId, func, args = []) {
@@ -44,7 +62,12 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
 
   const activeTab = async () => (await chromeApi.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
   const readTabs = async () => (await session.get(FILL_TABS_KEY)) ?? [];
-  const remember = async (tabId) => session.set(FILL_TABS_KEY, [...new Set([...(await readTabs()), tabId])]);
+  const siteOf = async (tabId) => hostOf((await chromeApi.tabs.get(tabId)).url);
+  const readSites = async () => (await session.get(FILL_SITES_KEY)) ?? {};
+  async function remember(tabId) {
+    await session.set(FILL_TABS_KEY, [...new Set([...(await readTabs()), tabId])]);
+    await session.set(FILL_SITES_KEY, { ...(await readSites()), [tabId]: await siteOf(tabId) });
+  }
 
   // Asks the server only about questions the model has not already been asked.
   async function planFor(tabId, fields, profile, useAi) {
@@ -156,6 +179,14 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
     }
   }
 
+  // Is there something here for the button? A later step of the same website
+  // may ask only its own questions, so any short form there counts.
+  async function worthAButton(tabId) {
+    const fields = await readFields(tabId);
+    if (looksLikeApplication(fields) || (await isSignUp(tabId, fields))) return true;
+    return fields.length >= 3 && (await siteOf(tabId)) === (await readSites())[tabId];
+  }
+
   // Runs one thing at a time in a tab, so a double press does it once.
   async function alone(tabId, work) {
     if (busy.has(tabId)) return fail("Parakh is still working on this page.");
@@ -254,10 +285,15 @@ export function createFillForm({ chromeApi, page, storage, session, server, keep
       return { ok: true };
     },
 
-    // A new page in a remembered tab gets the button again, if Chrome still lets Parakh in.
+    // A new page in a remembered tab gets the button again, if it has a form to
+    // fill and Chrome still lets Parakh in.
     async onUpdated(tabId, change) {
       if (change.status !== "complete" || !(await readTabs()).includes(tabId)) return;
-      await show(tabId, { mode: "button" }).catch(() => {});
+      for (const pause of LOOKS) {
+        await wait(pause);
+        const worth = await worthAButton(tabId).catch(() => false);
+        if (worth) return void (await show(tabId, { mode: "button" }).catch(() => {}));
+      }
     },
   };
 }

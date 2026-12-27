@@ -120,6 +120,18 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await expect(site.locator('input[name="salary"]')).toHaveValue("24 LPA");
   expect(asked.filter((body) => body.useAi)).toHaveLength(1);
 
+  // Somewhere with boxes but no application form, it stays out of the way.
+  await context.route("http://code.test/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<label>Add a comment <textarea></textarea></label><label>Attach files <input type="file"></label>
+        <label><input type="checkbox">Viewed</label>`,
+    }),
+  );
+  await site.goto("http://code.test/pull/1");
+  await site.waitForTimeout(2500); // past the second look for a late form
+  await expect(site.getByRole("button", { name: "Fill this page" })).toHaveCount(0);
+
   // And it can be read and removed in settings.
   const settings = await context.newPage();
   await settings.goto(`${extension.settingsUrl}#answers`);
