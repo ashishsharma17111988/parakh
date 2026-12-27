@@ -38,7 +38,7 @@ The tools run on the server. The extension itself saves rated jobs to the tracke
 
 ```
 npm test            unit tests (node --test)
-npm run test:e2e    Playwright end to end tests
+npm run test:e2e    Playwright end to end tests (one runs server/ too, so install its requirements first)
 npm run coverage    unit tests with the coverage table and the minimum CI wants
 npm run lint        eslint for mistakes, prettier for style
 npm run format      let prettier fix the style

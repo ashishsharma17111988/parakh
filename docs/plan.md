@@ -148,6 +148,7 @@ Keys and personal details are now kept out of the trace and the server window (A
 Goal: ready for the Chrome Web Store.
 Includes: accessibility pass, dark mode, README with screenshots and honest limits, `npm run build` producing a zip, final review of docs for tone.
 Done when: an end to end review on real job sites passes and the zip loads cleanly.
+Status: the browser tests now cover every main feature, including one run against the real Python server. What they leave for a check by hand is listed in `docs/testing.md`.
 
 ## Later
 
