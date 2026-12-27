@@ -36,7 +36,9 @@ function setup({
   blocked = false,
   frames = [],
   newAccount = false,
+  takes = ["p0", "p1"],
   at = () => "https://careers.example/apply",
+  wait = async () => {},
 } = {}) {
   const seen = { panels: [], sent: [], alive: 0 };
   const chromeApi = {
@@ -50,7 +52,8 @@ function setup({
         if (func === page.asksForNewPassword) return [{ result: newAccount }];
         if (func === page.fillFields) {
           seen.typed = args[0];
-          return [{ result: { filled: ["p0", "p1"], failed: ["p3"] } }];
+          (seen.calls ??= []).push(args[0]);
+          return [{ result: { filled: takes, failed: ["p3"] } }];
         }
         return [{}];
       },
@@ -65,7 +68,7 @@ function setup({
     storage,
     session: memoryStorage(),
     server: server ?? { fillForm: async (body) => (seen.sent.push(body), PLAN) },
-    wait: async () => {},
+    wait,
     keepAlive: () => {
       seen.alive++;
       return () => seen.alive--;
@@ -328,7 +331,8 @@ test("a kept resume is attached to the resume box, and the server never hears of
     ["p0"],
   );
   assert.ok(!JSON.stringify(sent).includes(kept.data));
-  assert.deepEqual(seen.typed, [{ id: "p1", value: "cv.pdf", file: kept, by: "code" }]);
+  assert.deepEqual(seen.calls[0], [{ id: "p1", value: "cv.pdf", file: kept }]);
+  assert.deepEqual(seen.panels.at(-1).values, [{ label: "Resume", value: "cv.pdf", ai: false }]);
 });
 
 test("a field with no label is not listed as a blank name", async () => {
@@ -444,4 +448,31 @@ test("a framed sign-up box, with no resume to attach, gets nothing typed", async
     await fillForm.start()
   ).done;
   assert.equal(seen.typed, undefined);
+});
+
+test("the form is left to settle after the resume, then read again before typing", async () => {
+  const resume = field("p0", "Resume", { type: "file", resume: true });
+  const fields = [resume, field("p1", "Full name")];
+  const kept = { name: "cv.pdf", type: "application/pdf", data: "eA==" };
+  const saved = { profile: { resumeText: "Engineer" }, resumeFile: kept };
+  const server = {
+    fillForm: async ({ fields: asked }) => ({
+      plan: [{ id: asked[0].id, value: "Asha", by: "code" }],
+      left: [],
+      asked: [],
+      note: null,
+    }),
+  };
+  let waited = 0;
+  // The site reads the file for a while, then draws its boxes afresh.
+  const wait = async () => {
+    if (++waited === 2) fields.splice(1, 1, field("p2", "Full name"));
+  };
+  const { fillForm, seen } = setup({ fields, saved, server, wait, takes: ["p0", "p2"] });
+  await (
+    await fillForm.start(7)
+  ).done;
+  assert.ok(waited >= 4);
+  assert.deepEqual(seen.calls.at(-1), [{ id: "p2", value: "Asha", by: "code" }]);
+  assert.equal(seen.panels.at(-1).values.length, 2);
 });
