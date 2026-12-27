@@ -9,7 +9,7 @@
 // blocks: [{ id, label, title, choices, pick }], one per college or job on the
 // form. A question names its block, and choices are offered where Parakh chose.
 // saved: what Save or a swap just did, said at the top.
-export function showFillPanel(state) {
+export function showFillPanel(given) {
   const HOST = "parakh-fill";
   const NO_ANSWER = "Parakh did not answer.";
   const TYPED = ["number", "email", "tel", "url", "date", "month"];
@@ -93,6 +93,31 @@ export function showFillPanel(state) {
     const made = host;
     local((store) => store.get(SPOT)).then((saved) => saved?.[SPOT] && place(made, saved[SPOT]));
   }
+
+  // Kept on the box between two draws, where the page cannot see it.
+  const held = given.mode === "busy" ? null : host.carry;
+  if (held) host.carry = null;
+
+  const plural = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
+  // What the box showed before the page was filled again stays with it.
+  function withCarried(kept) {
+    if (!kept || given.mode !== "done") return given;
+    const { values, blocks, saved } = kept;
+    const unanswered = (given.open ?? []).filter(({ type }) => type !== "checkbox").length;
+    const still = unanswered ? ` ${plural(unanswered, "question")} still open.` : "";
+    return {
+      ...given,
+      values: [...values, ...(given.values ?? [])],
+      // A college Parakh chose can still be swapped, though its box is now filled.
+      blocks: given.blocks?.map((block) => {
+        const before = blocks.find((one) => one.id === block.id && one.title === block.title && one.choices);
+        return before && !block.choices ? { ...block, choices: before.choices, pick: before.pick } : block;
+      }),
+      note: given.values ? given.note : undefined,
+      saved: saved && `${saved}${still}`,
+    };
+  }
+  const state = withCarried(held);
 
   const make = (tag, text, className) => {
     const node = document.createElement(tag);
@@ -244,7 +269,6 @@ export function showFillPanel(state) {
     }
   }
 
-  const plural = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
   // What is typed here and not yet saved survives a redraw.
   const asTyped = (questions) => questions.map((question) => ({ ...question, value: boxes.get(question.id).value() }));
 
@@ -295,30 +319,50 @@ export function showFillPanel(state) {
     });
   }
 
-  // Fills the page with what was typed here and keeps it for next time.
-  async function save(pressed) {
-    const answers = state.open
+  async function fillAgain() {
+    const reply = await send("fill");
+    if (reply && !reply.ok) showFillPanel({ mode: "error", note: reply.error });
+  }
+
+  // Both buttons: what was typed here goes into the page and is kept, then the
+  // page is filled again, since what was saved may answer more of it.
+  async function apply(pressed, saveOnly) {
+    const answers = (state.open ?? [])
       .map(({ id, label }) => ({ id, label, value: boxes.get(id).value() }))
       .filter((answer) => answer.value);
-    if (answers.length === 0) return void (status.textContent = "Type an answer first.");
+    host.carry = { values: state.values ?? [], blocks: state.blocks ?? [] };
+    if (answers.length === 0) {
+      if (saveOnly) return void (status.textContent = "Type an answer first.");
+      return fillAgain();
+    }
     pressed.disabled = true;
     const reply = await send("save", answers);
     pressed.disabled = false;
-    if (!reply?.ok) return void (status.textContent = reply?.error ?? NO_ANSWER);
+    if (!reply?.ok) {
+      // The form may have moved on, which Fill is there for.
+      if (!saveOnly) return fillAgain();
+      return void (status.textContent = reply?.error ?? NO_ANSWER);
+    }
     const typed = answers.filter(({ id }) => reply.filled.includes(id));
     const missed = answers.length - typed.length;
-    // What did not go in stays in its box.
-    const open = asTyped(state.open.filter(({ id }) => !reply.filled.includes(id)));
-    let saved = reply.saved
+    const saved = reply.saved
       ? `\u2713 ${plural(reply.saved, "answer")} saved.`
       : `\u2713 ${plural(typed.length, "field")} filled.`;
-    if (missed) saved += ` ${missed} did not fit the form, so check there.`;
-    else {
-      const unanswered = open.filter(({ type }) => type !== "checkbox").length;
-      if (unanswered) saved += ` ${plural(unanswered, "question")} still open.`;
-    }
+    host.carry.values = [...host.carry.values, ...typed];
+    host.carry.saved = saved;
+    if (!missed) return fillAgain();
+    // What did not go in stays in its box, so the page is not read again yet.
+    const open = asTyped(state.open.filter(({ id }) => !reply.filled.includes(id)));
     const { left: theirs, blocks } = state;
-    showFillPanel({ mode: "done", values: [...state.values, ...typed], open, blocks, left: theirs, saved });
+    host.carry = null;
+    showFillPanel({
+      mode: "done",
+      values: [...state.values, ...typed],
+      open,
+      blocks,
+      left: theirs,
+      saved: `${saved} ${missed} did not fit the form, so check there.`,
+    });
   }
 
   // Nothing is ticked until the person ticks it.
@@ -448,7 +492,7 @@ export function showFillPanel(state) {
     if (left.length) parts.push(make("p", `Only you can do: ${left.join(", ")}`, "warn"));
     parts.push(status);
     if (open.length) {
-      parts.push(button("Save", "primary", save));
+      parts.push(button("Save", "primary", (node) => apply(node, true)));
       const remembers = "Fills the page and remembers your answers.";
       const ticksOnly = "Ticks what you picked. Parakh never ticks these on its own and never remembers them.";
       parts.push(make("p", questions.length ? remembers : ticksOnly, "hint"));
@@ -456,7 +500,7 @@ export function showFillPanel(state) {
       parts.push(make("p", "Check them, then send the form yourself."));
     }
     // A form that changes without loading a new page needs this again.
-    parts.push(press("Fill this form", "fill", open.length ? "quiet" : "primary"));
+    parts.push(button("Fill this form", open.length ? "quiet" : "primary", (node) => apply(node, false)));
     return parts;
   }
 
