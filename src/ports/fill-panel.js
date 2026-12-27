@@ -136,6 +136,7 @@ export function showFillPanel(state) {
     .name b{color:#93590c;white-space:nowrap}
     .value{color:#141824;white-space:pre-wrap}
     .field{display:flex;flex-direction:column;gap:5px}
+    .group{border-top:1px solid #e6e8ef;padding-top:8px;font-weight:800;color:#0f766e}
     label{font-weight:700;overflow-wrap:anywhere}
     .star{color:#b42318}
     input,select,textarea{box-sizing:border-box;width:100%;font:inherit;color:#141824;background:#fff;border:1px solid #cfd3dd;border-radius:8px;padding:7px 9px}
@@ -365,7 +366,13 @@ export function showFillPanel(state) {
         all.append(aiPencil(), "Draft all with AI");
         parts.push(all);
       }
-      parts.push(...open.map(field));
+      let group;
+      for (const question of open) {
+        // Boxes under one college sit together under its name.
+        if (question.group && question.group !== group) parts.push(make("p", question.group, "group"));
+        group = question.group;
+        parts.push(field(question));
+      }
     }
     if (left.length) parts.push(make("p", `Only you can do: ${left.join(", ")}`, "warn"));
     parts.push(status);

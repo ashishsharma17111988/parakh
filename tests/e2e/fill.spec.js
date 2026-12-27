@@ -304,3 +304,36 @@ test("the uploaded resume file is attached, and can be removed again", async () 
   await expect(settings.getByText("asha-cv.txt is kept")).toBeHidden();
   await Promise.all([site.close(), popup.close(), settings.close()]);
 });
+
+test("each college's degree is saved under it and filled into its own block", async () => {
+  const block = (school) => `<fieldset><label>School or University <input value="${school}"></label>
+    <label>Degree <select required><option value="0">Please Select</option>
+      <option value="m">Master of Science</option><option value="b">Bachelor of Technology</option></select></label></fieldset>`;
+  pages["/education"] = block("State College") + block("City Institute");
+  const site = await context.newPage();
+  await site.goto("http://careers.test/education");
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  const fill = () =>
+    settings.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: "http://careers.test/education" });
+      await chrome.tabs.update(tab.id, { active: true });
+      await chrome.runtime.sendMessage({ action: "form", step: "fill" });
+    });
+  await fill();
+  const panel = site.locator("parakh-fill");
+  await expect(panel.locator(".group")).toHaveText(["State College", "City Institute"]);
+  const degrees = panel.getByLabel("Degree");
+  await degrees.first().selectOption("Master of Science");
+  await degrees.last().selectOption("Bachelor of Technology");
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/colleges.png` });
+  await panel.getByRole("button", { name: "Save" }).click();
+  await expect(panel.getByText("2 answers saved.")).toBeVisible();
+
+  await site.reload();
+  await fill();
+  await expect(site.getByLabel("Degree").first()).toHaveValue("m");
+  await expect(site.getByLabel("Degree").last()).toHaveValue("b");
+  await site.close();
+  await settings.close();
+});

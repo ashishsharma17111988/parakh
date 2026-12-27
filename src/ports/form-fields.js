@@ -2,12 +2,14 @@
 // the web page through chrome.scripting.executeScript, so each must stay self
 // contained: no imports and no outside variables. The only things clicked are
 // choices being made, and nothing is submitted (ADR 0005, ADR 0024).
-// Reading never returns what a field holds.
+// Reading never returns what a field holds, except a college's name.
 
 // Returns [{ id, label, type, options, required, filled, resume, combo }]. Each
 // field is marked in the page with its id, so fillFormFields can find it again.
 // combo: a dropdown the site draws itself, whose options show only once opened.
-export function readFormFields() {
+// nameBoxes: a pattern for the boxes that name a block, such as a college. Only
+// for those is what they hold returned, as held, to match it on this computer.
+export function readFormFields(nameBoxes) {
   // Numbers from an earlier read would send an answer to the wrong box.
   for (const old of document.querySelectorAll("[data-parakh-field]")) old.removeAttribute("data-parakh-field");
   const MAX_FIELDS = 100;
@@ -150,6 +152,15 @@ export function readFormFields() {
     return element.value !== "" || (combo && chosen(element));
   };
 
+  const named = nameBoxes ? new RegExp(nameBoxes, "i") : null;
+  const textOf = (element) => {
+    if (element.tagName === "SELECT") return clean(offered(element).find((o) => o.selected)?.textContent);
+    return clean(
+      element.value || element.closest('[class*="control"]')?.querySelector('[class*="single-value"]')?.textContent,
+    );
+  };
+  // The name of a block's college, so its boxes get that college's details.
+  const heldName = (element, label) => named?.test(label) && { held: textOf(element) };
   const fields = [];
   const groups = new Map();
   const addToGroup = (element, id, key = `${element.form?.id ?? ""} ${element.name}`, type = "radio") => {
@@ -203,6 +214,7 @@ export function readFormFields() {
       required: element.required || element.getAttribute("aria-required") === "true",
       filled: holds(element, combo),
       ...(combo && { combo }),
+      ...heldName(element, label),
       ...(file && asksForResume(element, label) && { resume: true }),
     });
   }

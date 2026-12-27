@@ -12,6 +12,7 @@ import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill
 import { readSaved, SAVED_ANSWERS_KEY, writeSaved } from "../tools/answer-bank.js";
 import {
   DETAILS_KEY,
+  isApproved,
   DRAFT_KEY,
   mergeDraft,
   normalizeDetails,
@@ -141,11 +142,16 @@ async function loadNotes() {
   );
 }
 
+const approvedDetails = async () => {
+  const saved = await readDetails(storage);
+  return isApproved(saved) ? saved : null;
+};
+
 async function loadSummaries() {
   const saved = {
     profile: normalizeProfile(await storage.get(PROFILE_KEY)),
     choice: await readModelChoice(storage),
-    details: await readDetails(storage),
+    details: await approvedDetails(),
     saved: await readSaved(storage),
   };
   const lines = summaries({ ...saved, notes: await listSkillNotes(storage) });
@@ -171,7 +177,7 @@ let visited = false; // a failed draft is tried again once, on opening Your deta
 const gatherDetails = (options) => navigator.locks.request("parakh-details", () => draftIfNew(options));
 
 async function draftIfNew({ visit = false } = {}) {
-  if (await readDetails(storage)) return;
+  if (isApproved(await readDetails(storage))) return;
   const profile = normalizeProfile(await storage.get(PROFILE_KEY));
   const changed = await detailsSource.isNew(experienceText(profile));
   const retry = visit && !visited && !(await readDraft(storage));
@@ -195,10 +201,10 @@ const draftOnVisit = async () => {
 };
 
 async function loadDetails() {
-  const saved = (await readDetails(storage)) ?? (await readDraft(storage));
+  const saved = await readDetails(storage);
   renderDetails(
     $("details-fields"),
-    saved ?? { details: {}, answers: {} },
+    isApproved(saved) ? saved : mergeDraft(saved ?? {}, (await readDraft(storage)) ?? {}),
     normalizeProfile(await storage.get(PROFILE_KEY)),
   );
 }
