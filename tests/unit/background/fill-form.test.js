@@ -21,7 +21,15 @@ const VALUES = [
   { label: "Full name", value: "Asha", ai: false },
   { label: "Why us?", value: "Because.", ai: true },
 ];
-const open = (id, label) => ({ id, label, type: "text", options: [], required: undefined, draft: false });
+const open = (id, label) => ({
+  id,
+  label,
+  type: "text",
+  options: [],
+  required: undefined,
+  draft: false,
+  group: undefined,
+});
 const page = {
   readFields: () => {},
   fillFields: () => {},
@@ -586,4 +594,42 @@ test("a later page with only boxes to tick gets the Fill button and lists them",
   // One box to type in on its own could be anything, such as a newsletter.
   fields.splice(0, fields.length, field("p0", "Your email"));
   assert.equal((await fillForm.detect()).data.found, false);
+});
+
+const COLLEGES = [
+  field("p0", "School or University", { held: "MIT", filled: true }),
+  field("p1", "Degree", { type: "select", options: ["B.Tech", "M.S."] }),
+  field("p2", "Field of study"),
+];
+
+test("a college's boxes are filled from its saved entry and never sent to the server", async () => {
+  const saved = {
+    profile: { resumeText: "Engineer" },
+    details: { details: {}, answers: {}, education: [{ school: "MIT", degree: "b.tech" }] },
+  };
+  const server = { fillForm: async () => assert.fail("nothing is left for the server") };
+  const { fillForm, seen } = setup({ fields: COLLEGES, saved, server, takes: ["p1"] });
+  await (
+    await fillForm.start()
+  ).done;
+  assert.deepEqual(seen.typed, [{ id: "p1", value: "B.Tech", by: "code" }]);
+  const panel = seen.panels.at(-1);
+  assert.deepEqual(panel.values, [{ label: "Degree \u00b7 MIT", value: "B.Tech", ai: false }]);
+  assert.deepEqual(
+    panel.open.map(({ label, group }) => [label, group]),
+    [["Field of study", "MIT"]],
+  );
+});
+
+test("Save remembers a college's boxes under that college", async () => {
+  const sent = [];
+  const server = { fillForm: async (body) => (sent.push(body), { plan: [], left: [], note: null }) };
+  const { fillForm, seen } = setup({ fields: COLLEGES, server, takes: ["p2"] });
+  const reply = await fillForm.save(7, [{ id: "p2", label: "Field of study", value: "Physics" }]);
+  assert.equal(reply.saved, 1);
+  await (
+    await fillForm.start()
+  ).done;
+  assert.deepEqual(seen.typed, [{ id: "p2", value: "Physics", by: "code" }]);
+  assert.deepEqual(sent, []);
 });

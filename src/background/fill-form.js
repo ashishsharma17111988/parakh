@@ -10,7 +10,8 @@
 import { fail } from "../tools/result.js";
 import { activeTabId, inject } from "../ports/inject.js";
 import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
-import { readDetails } from "../tools/details.js";
+import { NAME_BOXES, learnedEntries, planBlocks } from "../tools/blocks.js";
+import { learnEntries, readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
 import {
   answerable,
@@ -106,10 +107,11 @@ export function createFillForm({
 
   // Many career pages hold the form in a frame from the hiring system.
   async function readForm(tabId) {
-    const top = (await run(tabId, page.readFields)) ?? [];
+    const top = (await run(tabId, page.readFields, [NAME_BOXES])) ?? [];
     if (looksLikeApplication(top)) return { frameId: 0, fields: top };
     const target = { tabId, allFrames: true };
-    const frames = await chromeApi.scripting.executeScript({ target, func: page.readFields }).catch(() => []);
+    const script = { target, func: page.readFields, args: [NAME_BOXES] };
+    const frames = await chromeApi.scripting.executeScript(script).catch(() => []);
     const held = frames.find(({ frameId, result }) => frameId && result && framedApplication(result));
     return held ? { frameId: held.frameId, fields: held.result } : { frameId: 0, fields: top };
   }
@@ -191,14 +193,27 @@ export function createFillForm({
       // only ever the person's pick.
       const unplanned = (field) => ["buttons", "checkboxes"].includes(field.type);
       const theirs = empty.filter(unplanned).map((field) => field.id);
-      const asked = empty.filter((field) => !unplanned(field)).map((field) => ({ ...field, resume: undefined }));
+      // College blocks are filled here from the saved list. The server never sees them.
+      const blocks = planBlocks(fields, (await readDetails(storage))?.education ?? []);
+      const asked = empty
+        .filter((field) => !unplanned(field) && !blocks.titles.has(field.id))
+        .map((field) => ({ ...field, resume: undefined }));
       // With no plan, every empty question is still put to the person.
       const unfilled = (error) => ({ plan: [], left: asked.map(({ id }) => id), askable: [], note: error.message });
-      const { plan, left, askable, note } = await planFor(tabId, asked, profile, false).catch(unfilled);
+      const nothing = { plan: [], left: [], askable: [], note: null };
+      const answered = asked.length ? await planFor(tabId, asked, profile, false).catch(unfilled) : nothing;
+      const { askable, note } = answered;
+      const plan = [...blocks.plan, ...answered.plan];
+      const left = [...blocks.open, ...answered.left];
       const { filled, failed } = await typeIn(tabId, plan, frameId);
+      const titled = (id, label) => (blocks.titles.has(id) ? `${label} \u00b7 ${blocks.titles.get(id)}` : label);
       const typed = plan
         .filter((item) => filled.includes(item.id))
-        .map((item) => ({ label: labelsOf(fields, [item.id])[0], value: item.value, ai: item.by !== "code" }));
+        .map((item) => ({
+          label: titled(item.id, labelsOf(fields, [item.id])[0]),
+          value: item.value,
+          ai: item.by !== "code",
+        }));
       const values = [...attached, ...typed];
       const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || theirs.includes(id));
       await show(tabId, {
@@ -211,6 +226,7 @@ export function createFillForm({
           options,
           required,
           draft: askable.includes(id),
+          group: blocks.titles.get(id),
         })),
         // A file or button with no label has no name to list.
         left: open
@@ -327,7 +343,13 @@ export function createFillForm({
         // Nor is an answer to one of several boxes with the same name, such as two
         // degrees: it would be typed into all of them next time.
         const namedOnce = ({ label }) => fields.filter((field) => field.label === label).length === 1;
-        const kept = entries.filter((entry) => entry.type !== "checkboxes" && namedOnce(entry));
+        const blocks = planBlocks(fields, []).titles;
+        const kept = entries.filter(
+          (entry) => entry.type !== "checkboxes" && !blocks.has(entry.id) && namedOnce(entry),
+        );
+        // A college's boxes are remembered with that college instead.
+        const learned = learnedEntries(fields, entries);
+        await learnEntries(storage, learned);
         const saved = await rememberAnswers(storage, kept, url);
         const { filled } = await typeIn(
           target,
@@ -335,7 +357,12 @@ export function createFillForm({
           frameId,
         );
         const typed = entries.filter(({ id }) => filled.includes(id));
-        return { ok: true, filled: typed.map(({ panelId }) => panelId), saved };
+        const inBlocks = typed.filter(({ id }) => blocks.has(id)).length;
+        return {
+          ok: true,
+          filled: typed.map(({ panelId }) => panelId),
+          saved: saved + (learned.length ? inBlocks : 0),
+        };
       });
     },
 

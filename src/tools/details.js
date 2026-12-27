@@ -77,6 +77,23 @@ export const readDraft = async (storage) => {
 
 export const saveDraft = (storage, values) => storage.set(DRAFT_KEY, normalizeDetails(values));
 
+// A college learned from a form is not the person approving their details.
+export const isApproved = (saved) =>
+  Boolean(saved && Object.keys(saved.details).length + Object.keys(saved.answers).length > 0);
+
+// Adds to the saved entries what the person typed into a form.
+export async function learnEntries(storage, entries, name = "education") {
+  if (entries.length === 0) return;
+  const { key } = SECTIONS[name];
+  const saved = normalizeDetails(await storage.get(DETAILS_KEY));
+  for (const entry of entries) {
+    const at = saved[name].findIndex((own) => sameName(own[key], entry[key]));
+    if (at === -1) saved[name].push(entry);
+    else saved[name][at] = { ...saved[name][at], ...entry, [key]: saved[name][at][key] };
+  }
+  await storage.set(DETAILS_KEY, normalizeDetails(saved));
+}
+
 export async function saveDetails(storage, values) {
   await storage.set(DETAILS_KEY, normalizeDetails(values));
   await storage.remove(DRAFT_KEY);
