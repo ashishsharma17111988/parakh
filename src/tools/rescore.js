@@ -3,7 +3,8 @@
 // skill they pressed moves: the server also matches other spellings of a saved
 // skill, which this does not try to repeat.
 
-const WEIGHTS = { required: 2, preferred: 1, unstated: 1 }; // as in server/parakh/tools/match_skills.py
+export const UNSTATED = "unstated"; // a skill the model left out
+const WEIGHTS = { required: 2, preferred: 1, [UNSTATED]: 1 }; // as in server/parakh/tools/match_skills.py
 const FROM_SKILLS = "profile skills"; // matched only because it is in the skills list
 
 const points = (items) => items.reduce((sum, item) => sum + (WEIGHTS[item.importance] ?? WEIGHTS.required), 0);

@@ -308,7 +308,13 @@ async function offerFill() {
     $("apply-form-yours").textContent = `Only you can do: ${yours.join(", ")}`;
     $("apply-form-yours").hidden = yours.length === 0;
   }
-  $("review").classList.toggle("on-form", Boolean(found));
+  if (found) offerReviewBesideFill();
+}
+
+// Filling is the likelier wish on a form, so reviewing moves under it and steps back.
+function offerReviewBesideFill() {
+  $("apply-form").append($("start-form"));
+  $("start").classList.add("secondary");
 }
 
 // A browser pop-up, a panel on the page, or a tab of its own.

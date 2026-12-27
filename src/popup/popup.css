@@ -149,10 +149,6 @@ ul {
 .yours {
   color: var(--fair);
 }
-/* Where there is a form to fill, reviewing is not offered. */
-.on-form :is(#start-form, .again) {
-  display: none;
-}
 #status {
   color: var(--muted);
 }

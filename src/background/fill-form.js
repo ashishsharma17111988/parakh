@@ -221,12 +221,14 @@ export function createFillForm({
     }
   }
 
-  // Is there something here for the button? A later step of the same website
-  // may ask only its own questions, so any short form there counts.
+  // A later step of an application may ask only its own questions, so in a tab
+  // that was filled, any short form on the same website counts.
+  const isForm = async (tabId, fields) =>
+    looksLikeApplication(fields) || (fields.length >= 3 && (await siteOf(tabId)) === (await readSites())[tabId]);
+
   async function worthAButton(tabId) {
     const fields = await readFields(tabId);
-    if (looksLikeApplication(fields) || (await isSignUp(tabId, fields))) return true;
-    return fields.length >= 3 && (await siteOf(tabId)) === (await readSites())[tabId];
+    return (await isForm(tabId, fields)) || (await isSignUp(tabId, fields));
   }
 
   // Runs one thing at a time in a tab, so a double press does it once.
@@ -253,7 +255,7 @@ export function createFillForm({
         const tabId = await activeTabId(chromeApi);
         const fields = await readFields(tabId);
         const signUp = await isSignUp(tabId, fields);
-        if (signUp || !looksLikeApplication(fields)) return { ok: true, data: { found: signUp, signUp } };
+        if (signUp || !(await isForm(tabId, fields))) return { ok: true, data: { found: signUp, signUp } };
         const hasResume = Boolean(await readKeptResume(storage).catch(() => null));
         return { ok: true, data: { found: true, signUp, ...progressOf(fields, hasResume) } };
       } catch {

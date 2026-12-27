@@ -526,3 +526,15 @@ test("a site's own dropdown is opened for its options, and tick boxes stay with 
     ["p1", "p2", "p3"],
   );
 });
+
+test("a later page of a filled tab counts as a form in the popup too", async () => {
+  // My experience on WEX: no name, email or resume box.
+  const later = [field("p0", "Job title"), field("p1", "Company"), field("p2", "Location")];
+  const fields = [...FIELDS];
+  const { fillForm } = setup({ fields });
+  await (
+    await fillForm.start()
+  ).done;
+  fields.splice(0, fields.length, ...later);
+  assert.equal((await fillForm.detect()).data.found, true);
+});

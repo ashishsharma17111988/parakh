@@ -3,6 +3,7 @@
 import { MAX_DONE_CHARS } from "../tools/resume-lines.js";
 import { shortDate } from "../ui/dates.js";
 import { el, withChildren } from "../ui/dom.js";
+import { UNSTATED } from "../tools/rescore.js";
 
 export function skillCard({ skill, importance = "required" }, index, { note, draft, forget, onDrafted }) {
   const id = `done-${index}`;
@@ -24,7 +25,7 @@ export function skillCard({ skill, importance = "required" }, index, { note, dra
     result,
   );
   const tone = importance === "preferred" ? "quiet" : "low";
-  const weight = importance === "unstated" ? [] : [el("span", importance, { class: `tag ${tone}` })];
+  const weight = importance === UNSTATED ? [] : [el("span", importance, { class: `tag ${tone}` })];
   const title = withChildren(el("div"), el("h2", skill), ...weight);
   const card = withChildren(
     el("section", "", { class: "card", "aria-label": skill }),
