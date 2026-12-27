@@ -46,7 +46,8 @@ const server = createAgentServer();
 const clock = { now: () => new Date() };
 const newId = () => crypto.randomUUID();
 const jobPage = createJobPage(readPage);
-const quickCheck = createQuickCheck({ storage, jobPage });
+const session = createStorage(chrome.storage.session);
+const quickCheck = createQuickCheck({ storage, jobPage, session, newId });
 
 // Any extension API call resets the idle timer. It stops with the review.
 function keepAlive() {
@@ -77,7 +78,7 @@ const appliedCheck = createAppliedCheck({
   clock,
   readPage,
 });
-const saveJob = createSaveJob({ currentRun: runs.current, storage, clock, onApplying: appliedCheck.started });
+const saveJob = createSaveJob({ currentRun: runs.current, session, storage, clock, onApplying: appliedCheck.started });
 const suggestLine = createSuggestLine({ storage, server, clock });
 const openSaved = createOpenSaved({ storage, runs });
 const setSkill = createSetSkill({ storage, runs });

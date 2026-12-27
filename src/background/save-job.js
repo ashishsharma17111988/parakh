@@ -1,9 +1,10 @@
-// Puts a reviewed job in the tracker: as skipped when the review ends, then as
+// Puts a checked or reviewed job in the tracker: as skipped when the review ends, then as
 // whatever the popup's Apply, Save or Skip button says. Everything stored comes
-// from the worker's own record of the review, so a page or the popup cannot
-// supply a different score.
+// from the worker's own record of the review or the quick check, so a page or
+// the popup cannot supply a different score.
 
 import { cleanUrl, saveApplication, setStatus } from "../tools/applications.js";
+import { QUICK_KEY } from "./quick-check.js";
 
 // What the tracker keeps of a rating.
 export const matchFields = (match) => ({
@@ -34,10 +35,28 @@ export async function trackRun({ storage, clock }, run) {
   );
 }
 
-export function createSaveJob({ currentRun, storage, clock, onApplying = async () => {} }) {
-  return async function saveJob(choice) {
-    const data = await trackRun({ storage, clock }, await currentRun());
-    if (!data) return { ok: false, error: "There is no rated job here. Review a job first." };
+// A quick check gives no score, so none is written, and an earlier one stays.
+async function trackQuick({ storage, session, clock }, quickId) {
+  const checked = ((await session.get(QUICK_KEY)) ?? []).find(({ id }) => id === quickId);
+  if (!checked) return null;
+  return saveApplication(
+    storage,
+    {
+      id: checked.id,
+      savedAt: clock.now().toISOString(),
+      title: checked.title || "Untitled job",
+      url: cleanUrl(checked.url),
+    },
+    { picked: false },
+  );
+}
+
+export function createSaveJob({ currentRun, session, storage, clock, onApplying = async () => {} }) {
+  return async function saveJob(choice, quickId) {
+    const data = quickId
+      ? await trackQuick({ storage, session, clock }, quickId)
+      : await trackRun({ storage, clock }, await currentRun());
+    if (!data) return { ok: false, error: "There is no checked job here. Check or review a job first." };
     // An application that went out stays applied.
     if (data.saved.status !== "applied") {
       await setStatus(storage, data.saved.id, choice);

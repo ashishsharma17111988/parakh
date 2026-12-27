@@ -19,7 +19,8 @@ export function cleanUrl(raw) {
 }
 
 const asList = (value) => (Array.isArray(value) ? value : []);
-export const sortByScore = (list) => [...list].sort((a, b) => b.score - a.score || b.savedAt.localeCompare(a.savedAt));
+export const sortByScore = (list) =>
+  [...list].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.savedAt.localeCompare(a.savedAt));
 
 export async function listApplications(storage) {
   return sortByScore(asList(await storage.get(APPLICATIONS_KEY)));

@@ -73,3 +73,17 @@ test("apply marks the job applying, and an applied job stays applied", async () 
   storage.data.applications[0].status = "applied";
   assert.equal((await save(run(card), storage, "skipped")).data.saved.status, "applied");
 });
+
+test("a job picked from the quick check is saved with no score", async () => {
+  const session = memoryStorage();
+  await session.set("quickChecks", [{ id: "q1", title: "Dev at Acme", url: "https://jobs.example/1" }]);
+  const saveJob = createSaveJob({
+    currentRun: async () => assert.fail("the last review is another job"),
+    session,
+    storage: memoryStorage(),
+    clock: { now: () => new Date("2026-01-01T00:00:00Z") },
+  });
+  const { data } = await saveJob("saved", "q1");
+  assert.deepEqual([data.saved.title, data.saved.status, data.saved.score], ["Dev at Acme", "saved", undefined]);
+  assert.equal((await saveJob("saved", "gone")).ok, false);
+});
