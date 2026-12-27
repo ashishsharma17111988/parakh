@@ -10,7 +10,7 @@
 import { fail } from "../tools/result.js";
 import { activeTabId, inject } from "../ports/inject.js";
 import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
-import { NAME_BOXES, learnedEntries, planBlocks } from "../tools/blocks.js";
+import { NAME_BOXES, learnedEntries, planBlocks, swapBlocks } from "../tools/blocks.js";
 import { learnEntries, readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
 import {
@@ -24,6 +24,7 @@ import {
   stillThere,
 } from "../tools/form-rules.js";
 import { modelField } from "../tools/model-choice.js";
+import { asQuestion, asValue } from "../tools/panel-items.js";
 import { readProfile } from "../tools/profile.js";
 import { readKeptResume } from "../tools/resume-file.js";
 
@@ -42,6 +43,7 @@ const MAX_SENT_OPTIONS = 2000;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
 
+const NOT_SAVED = "That college is no longer in Your details.";
 const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
 
 // A locked vault goes on to the message handler, which shows the unlock screen.
@@ -117,6 +119,7 @@ export function createFillForm({
     return held ? { frameId: held.frameId, fields: held.result } : { frameId: 0, fields: top };
   }
   const readFields = async (tabId) => (await readForm(tabId)).fields;
+  const readEducation = async () => (await readDetails(storage))?.education ?? [];
   const typeIn = async (tabId, plan, frameId) =>
     (await run(tabId, page.fillFields, [plan], frameId)) ?? { filled: [], failed: [] };
 
@@ -195,9 +198,9 @@ export function createFillForm({
       const unplanned = (field) => ["buttons", "checkbox", "checkboxes"].includes(field.type);
       const theirs = empty.filter(unplanned).map((field) => field.id);
       // College blocks are filled here from the saved list. The server never sees them.
-      const blocks = planBlocks(fields, (await readDetails(storage))?.education ?? []);
+      const blocks = planBlocks(fields, await readEducation());
       const asked = empty
-        .filter((field) => !unplanned(field) && !blocks.titles.has(field.id))
+        .filter((field) => !unplanned(field) && !blocks.blockOf.has(field.id))
         .map((field) => ({ ...field, resume: undefined }));
       // With no plan, every empty question is still put to the person.
       const unfilled = (error) => ({ plan: [], left: asked.map(({ id }) => id), askable: [], note: error.message });
@@ -207,28 +210,22 @@ export function createFillForm({
       const plan = [...blocks.plan, ...answered.plan];
       const left = [...blocks.open, ...answered.left];
       const { filled, failed } = await typeIn(tabId, plan, frameId);
-      const titled = (id, label) => (blocks.titles.has(id) ? `${label} \u00b7 ${blocks.titles.get(id)}` : label);
       const typed = plan
         .filter((item) => filled.includes(item.id))
-        .map((item) => ({
-          label: titled(item.id, labelsOf(fields, [item.id])[0]),
-          value: item.value,
-          ai: item.by !== "code",
-        }));
-      const values = [...attached, ...typed];
+        .map((item) =>
+          asValue(labelsOf(fields, [item.id])[0], item.value, item.by !== "code", blocks.blockOf.get(item.id)),
+        );
       const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || theirs.includes(id));
       await show(tabId, {
         mode: "done",
-        values,
-        open: open.filter(offerable).map(({ id, label, type, options, required }) => ({
-          id,
-          label,
-          type,
-          options,
-          required,
-          draft: askable.includes(id),
-          group: blocks.titles.get(id),
-        })),
+        values: [...attached, ...typed],
+        open: open
+          .filter(offerable)
+          .map((field) => asQuestion(field, askable.includes(field.id), blocks.blockOf.get(field.id))),
+        // A college's name can be swapped only if Parakh typed it.
+        blocks: blocks.blocks.map(({ choices, ...block }) =>
+          choices && filled.includes(block.id) ? { ...block, choices } : block,
+        ),
         // A file or button with no label has no name to list.
         left: open
           .filter((field) => !offerable(field))
@@ -344,7 +341,7 @@ export function createFillForm({
         // Nor is an answer to one of several boxes with the same name, such as two
         // degrees: it would be typed into all of them next time.
         const namedOnce = ({ label }) => fields.filter((field) => field.label === label).length === 1;
-        const blocks = planBlocks(fields, []).titles;
+        const blocks = planBlocks(fields, []).blockOf;
         const ticked = ["checkbox", "checkboxes"];
         const kept = entries.filter(
           (entry) => !ticked.includes(entry.type) && !blocks.has(entry.id) && namedOnce(entry),
@@ -364,6 +361,38 @@ export function createFillForm({
           ok: true,
           filled: typed.map(({ panelId }) => panelId),
           saved: saved + (learned.length ? inBlocks : 0),
+        };
+      });
+    },
+
+    // Gives college blocks Parakh chose for another saved college.
+    async swap(tabId, answers) {
+      const target = tabId ?? (await activeTabId(chromeApi));
+      return alone(target, async () => {
+        const { frameId, fields } = await readForm(target);
+        const entries = await readEducation();
+        const picks = answers.flatMap((answer) => {
+          const box = stillThere(fields, answer);
+          return box ? [{ id: box.id, school: answer.value, panelId: answer.id }] : [];
+        });
+        if (picks.length !== answers.length) return fail(PAGE_CHANGED);
+        const { plan, open, blockOf } = swapBlocks(fields, entries, picks);
+        if (plan.length === 0) return fail(NOT_SAVED);
+        const { filled, failed } = await typeIn(target, plan, frameId);
+        // The panel goes on knowing each block by the id it already has.
+        const panelBlock = (id) => {
+          const block = blockOf.get(id);
+          return { ...block, id: picks.find((pick) => pick.id === block.id).panelId };
+        };
+        return {
+          ok: true,
+          values: plan
+            .filter(({ id, value }) => value && filled.includes(id))
+            .map(({ id, value }) => asValue(labelsOf(fields, [id])[0], value, false, panelBlock(id))),
+          open: fields
+            .filter((field) => open.includes(field.id) && offerable(field))
+            .map((field) => asQuestion(field, false, panelBlock(field.id))),
+          missed: failed.length,
         };
       });
     },

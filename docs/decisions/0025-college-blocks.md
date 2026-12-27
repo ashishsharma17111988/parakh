@@ -18,3 +18,4 @@ A form asks for each college as its own block of boxes under the same names, suc
 
 - A dropdown is filled only when a saved value reads the same as one of its options, so a degree written another way is asked once, and the pick is remembered.
 - A block is only found when its college name box comes before its other boxes.
+- Where Parakh named a block itself, the panel offers the other saved colleges. A swap replaces or empties only a box that still reads as what Parakh typed there, and only a real pick by the person starts it.

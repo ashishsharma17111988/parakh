@@ -362,3 +362,50 @@ test("a consent box is ticked only when the person ticks it and saves", async ()
   await site.close();
   await settings.close();
 });
+
+test("the college Parakh chose for an empty block can be swapped", async () => {
+  const block = `<fieldset><label>School or University <input></label>
+    <label>Degree <select><option value="">Please Select</option><option value="m">Master of Science</option>
+      <option value="b">Bachelor of Technology</option></select></label>
+    <label>Overall result (GPA) <input></label></fieldset>`;
+  pages["/swap"] = block + block;
+  const site = await context.newPage();
+  await site.goto("http://careers.test/swap");
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    const { createProtectedStorage } = await import(chrome.runtime.getURL("vault/compose.js"));
+    await createProtectedStorage(chrome).storage.set("details", {
+      details: {},
+      answers: {},
+      education: [
+        { school: "Lake University", degree: "Master of Science", to: "2015", gpa: "9" },
+        { school: "Hill College", degree: "Bachelor of Technology", to: "2012" },
+      ],
+    });
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/swap" });
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.runtime.sendMessage({ action: "form", step: "fill" });
+  });
+  const panel = site.locator("parakh-fill");
+  // The page's own boxes: the panel has boxes with the same labels.
+  const onPage = (name) => site.locator("fieldset").getByLabel(name);
+  const schools = onPage("School or University");
+  await expect(schools.first()).toHaveValue("Lake University");
+  const pickers = panel.getByLabel("College picked for this block");
+  await expect(pickers).toHaveCount(2);
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/picker.png` });
+  // A real key press: the box ignores a change the page could make itself.
+  await pickers.first().press("ArrowDown");
+  await expect(schools.first()).toHaveValue("Hill College");
+  await expect(schools.last()).toHaveValue("Lake University");
+  await expect(onPage("Degree").first()).toHaveValue("b");
+  await expect(onPage("Degree").last()).toHaveValue("m");
+  // Hill College has no GPA, so the one Parakh typed there goes and is asked.
+  await expect(onPage("Overall result (GPA)").first()).toHaveValue("");
+  await expect(onPage("Overall result (GPA)").last()).toHaveValue("9");
+  await expect(panel.locator(".group")).toHaveText(["Hill College", "Lake University"]);
+  await expect(panel.getByLabel("Overall result (GPA)")).toHaveCount(1);
+  await site.close();
+  await settings.close();
+});

@@ -369,3 +369,18 @@ test("a lone box is ticked only with the person's own agreement", async ({ page 
   expect((await fill({ agreed: true })).filled).toEqual([consent.id]);
   await expect(page.locator("input")).toBeChecked();
 });
+
+test("replaces or empties only what Parakh itself typed", async ({ page }) => {
+  await page.setContent(`<label>School <input value="MIT"></label><label>GPA <input value="my own"></label>
+    <label>Degree <select><option value="">Please Select</option><option value="b" selected>BTech</option></select></label>`);
+  const [school, gpa, degree] = await page.evaluate(readFormFields);
+  const result = await page.evaluate(fillFormFields, [
+    { id: school.id, value: "Stanford", was: "MIT" },
+    { id: gpa.id, value: "", was: "8" },
+    { id: degree.id, value: "", was: "BTech" },
+  ]);
+  expect(result).toEqual({ filled: [school.id, degree.id], failed: [gpa.id] });
+  await expect(page.getByLabel("School")).toHaveValue("Stanford");
+  await expect(page.getByLabel("GPA")).toHaveValue("my own");
+  await expect(page.getByLabel("Degree")).toHaveValue("");
+});
