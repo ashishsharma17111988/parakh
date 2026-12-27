@@ -45,3 +45,20 @@ test("after the extension is reloaded, an old page drops its icon without an err
   await page.addScriptTag({ content: script });
   await expect(page.locator("parakh-float")).toHaveCount(1);
 });
+
+test("a small close button shows on hover, and takes Parakh off the page", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await page.setContent("<h1>A job</h1>");
+  await page.evaluate(start);
+  await page.addScriptTag({ content: script });
+  await expect(page.locator("parakh-float")).toHaveCount(1);
+  const badge = { x: 1000 - 21, y: 700 - 67 }; // the shadow root is closed
+
+  await page.mouse.click(badge.x, badge.y); // hidden until the icon is under the pointer
+  await expect(page.locator("parakh-float")).toHaveCount(1);
+  await page.mouse.move(1000 - 40, 700 - 48);
+  await page.mouse.move(badge.x, badge.y);
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-x.png` });
+  await page.mouse.click(badge.x, badge.y);
+  await expect(page.locator("parakh-float")).toHaveCount(0);
+});
