@@ -20,3 +20,5 @@ The owner wants to open Parakh from the page itself, not only from the toolbar, 
 - A hostile page could try to draw over the panel to steer a click. It cannot read the panel. Nothing in it submits an application.
 - The popup cannot act on its own frame, so it sends the page one of three fixed messages: minimize, close, or done filling. The content script takes them only from its own frame.
 - A new tab cannot be opened from inside a page's frame, so the panel asks the background to do it.
+
+Added 2026-12-27: the person can drag the icon, or move it with the arrow keys, when it covers something. Its place is kept in local storage as two numbers, used on every site.
