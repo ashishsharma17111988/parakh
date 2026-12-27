@@ -14,8 +14,9 @@ export function readFormFields(nameBoxes) {
   for (const old of document.querySelectorAll("[data-parakh-field]")) old.removeAttribute("data-parakh-field");
   const MAX_FIELDS = 100;
   const MAX_TEXT = 200;
+  const MAX_STATEMENT = 1000; // a consent is shown whole, so it can be agreed to
   const SKIP = new Set(["hidden", "password", "submit", "button", "reset", "image", "search"]);
-  const clean = (text) => (text ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_TEXT);
+  const clean = (text, most = MAX_TEXT) => (text ?? "").replace(/\s+/g, " ").trim().slice(0, most);
   const byIds = (ids) =>
     (ids ?? "")
       .split(/\s+/)
@@ -54,7 +55,7 @@ export function readFormFields(nameBoxes) {
     return words.charAt(0).toUpperCase() + words.slice(1);
   };
   const ownLabel = (element) =>
-    clean(labelText(element.labels?.[0])) ||
+    clean(labelText(element.labels?.[0]), element.type === "checkbox" ? MAX_STATEMENT : MAX_TEXT) ||
     clean(element.getAttribute("aria-label")) ||
     clean(byIds(element.getAttribute("aria-labelledby"))) ||
     nearLabel(element) ||
@@ -175,12 +176,16 @@ export function readFormFields(nameBoxes) {
     group.required ||= element.required;
     group.filled ||= element.checked;
   };
+  // A box marked as required, with an attribute or a star, is a statement to
+  // agree to by itself, not one option of a question.
+  const markedMust = (element) => element.required || element.getAttribute("aria-required") === "true";
+  const ownMust = (box) => markedMust(box) || (box.type === "checkbox" && ownLabel(box).startsWith("*"));
   // Tick boxes that share a name or a fieldset ask one question. One on its own is consent.
   const tickGroup = (element) => {
-    const several = (boxes) => (boxes?.length ?? 0) > 1;
-    if (element.name && several(document.getElementsByName(element.name))) return element.name;
+    const together = (boxes) => boxes.length > 1 && ![...boxes].some(ownMust);
+    if (element.name && together(document.getElementsByName(element.name))) return element.name;
     const set = element.closest("fieldset");
-    return several(set?.querySelectorAll("input[type='checkbox']")) ? set : null;
+    return set && together(set.querySelectorAll("input[type='checkbox']")) ? set : null;
   };
   // A dropdown a site draws itself keeps what was chosen beside its box.
   const chosen = (element) =>
@@ -211,7 +216,7 @@ export function readFormFields(nameBoxes) {
       label,
       type,
       options: isSelect ? offered(element).map((o) => clean(o.textContent)) : [],
-      required: element.required || element.getAttribute("aria-required") === "true",
+      required: ownMust(element),
       filled: holds(element, combo),
       ...(combo && { combo }),
       ...heldName(element, label),

@@ -384,3 +384,18 @@ test("replaces or empties only what Parakh itself typed", async ({ page }) => {
   await expect(page.getByLabel("GPA")).toHaveValue("my own");
   await expect(page.getByLabel("Degree")).toHaveValue("");
 });
+
+test("required boxes that share a name are each a statement to agree to, shown whole", async ({ page }) => {
+  const long = `*I acknowledge the policy ${"and every one of its terms ".repeat(10)}end.`;
+  await page.setContent(`<label><input type="checkbox" name="eeoUK">*Yes, I consent to the terms</label>
+    <label><input type="checkbox" name="eeoUK">${long}</label>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map(({ type, required }) => [type, required])).toEqual([
+    ["checkbox", true],
+    ["checkbox", true],
+  ]);
+  expect(fields[1].label).toBe(long);
+  const { filled } = await page.evaluate(fillFormFields, [{ id: fields[0].id, value: "yes", agreed: true }]);
+  expect(filled).toEqual([fields[0].id]);
+  await expect(page.locator("input").last()).not.toBeChecked();
+});

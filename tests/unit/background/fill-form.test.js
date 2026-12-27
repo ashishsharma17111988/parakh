@@ -139,7 +139,8 @@ test("a server problem still asks every empty question, and says what went wrong
 
 test("a very long dropdown is cut down for the server, never for the person", async () => {
   const options = Array.from({ length: 2500 }, (_, number) => `Field ${number}`);
-  const fields = [field("p0", "Field of study", { type: "select", options }), ...FIELDS.slice(1)];
+  const long = field("p9", "Tell us more ".repeat(40), { type: "textarea" });
+  const fields = [field("p0", "Field of study", { type: "select", options }), ...FIELDS.slice(1), long];
   const sent = [];
   const server = { fillForm: async (body) => (sent.push(body.fields), { plan: [], left: ["p0"], note: null }) };
   const { fillForm, seen } = setup({ fields, server });
@@ -147,6 +148,7 @@ test("a very long dropdown is cut down for the server, never for the person", as
     await fillForm.start()
   ).done;
   assert.equal(sent[0][0].options.length, 2000);
+  assert.equal(sent[0].at(-1).label.length, 200);
   assert.equal(seen.panels.at(-1).open[0].options.length, 2500);
 });
 
