@@ -568,3 +568,22 @@ test("a later page of a filled tab counts as a form in the popup too", async () 
   fields.splice(0, fields.length, ...later);
   assert.equal((await fillForm.detect()).data.found, true);
 });
+
+test("a later page with only boxes to tick gets the Fill button and lists them", async () => {
+  const consent = [field("p0", "I consent to the terms", { type: "checkbox", required: true })];
+  const fields = [...FIELDS];
+  const { fillForm, seen } = setup({ fields });
+  await (
+    await fillForm.start()
+  ).done;
+  fields.splice(0, fields.length, ...consent);
+  const { data } = await fillForm.detect();
+  assert.equal(data.found, true);
+  assert.deepEqual(data.yours, ["I consent to the terms"]);
+  await fillForm.onUpdated(7, { status: "complete" });
+  assert.equal(seen.panels.at(-1).mode, "button");
+
+  // One box to type in on its own could be anything, such as a newsletter.
+  fields.splice(0, fields.length, field("p0", "Your email"));
+  assert.equal((await fillForm.detect()).data.found, false);
+});
