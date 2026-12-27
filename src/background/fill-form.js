@@ -40,6 +40,8 @@ const SETTLE = { every: 1500, same: 3, most: 8 };
 const LOOKS = [0, 1500];
 // The most choices the server takes for one question (MAX_OPTIONS in api.py).
 const MAX_SENT_OPTIONS = 2000;
+// The server refuses a longer label (FormField in api.py).
+const MAX_SENT_LABEL = 200;
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
 
@@ -92,7 +94,11 @@ export function createFillForm({
     if (known.rest.length === 0) return { plan: known.plan, left: known.left, askable: [], note: null };
 
     const reply = await server.fillForm({
-      fields: known.rest.map((field) => ({ ...field, options: field.options?.slice(0, MAX_SENT_OPTIONS) })),
+      fields: known.rest.map((field) => ({
+        ...field,
+        label: field.label?.slice(0, MAX_SENT_LABEL),
+        options: field.options?.slice(0, MAX_SENT_OPTIONS),
+      })),
       ...about,
       answers: { ...about.answers, ...typed },
       useAi,

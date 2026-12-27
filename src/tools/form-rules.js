@@ -22,6 +22,8 @@ export const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(f
 // Ticking a lone box is consent, a file is theirs to attach, a secret is never asked for here,
 // and a button pair still listed as buttons would send the form.
 export const answerable = ({ type, label }) => !["checkbox", "file", "buttons"].includes(type) && !neverSave(label);
+// A long consent statement is only named there.
+const brief = (label) => (label.length > 80 ? `${label.slice(0, 80)}\u2026` : label);
 // What the popup says about the form: how much is in, and what Fill cannot do.
 export function progressOf(fields, hasResume) {
   const theirs = (field) => !field.filled && !answerable(field) && !(field.resume && hasResume);
@@ -30,7 +32,7 @@ export function progressOf(fields, hasResume) {
     total: fields.length,
     yours: fields
       .filter(theirs)
-      .map((field) => field.label)
+      .map((field) => brief(field.label))
       .filter(Boolean),
   };
 }
