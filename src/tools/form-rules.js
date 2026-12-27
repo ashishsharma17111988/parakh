@@ -15,6 +15,9 @@ export const framedApplication = (fields) =>
   (fields.some(({ resume }) => resume) || WHO_YOU_ARE.every((asks) => fields.some(asks)));
 
 export const isTick = ({ type }) => type === "checkbox" || type === "checkboxes";
+// What the panel puts to the person: all of the above, and a lone box, which
+// only their own pick may tick.
+export const offerable = (field) => answerable(field) || (field.type === "checkbox" && Boolean(field.label));
 export const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
 // Ticking a lone box is consent, a file is theirs to attach, a secret is never asked for here,
 // and a button pair still listed as buttons would send the form.

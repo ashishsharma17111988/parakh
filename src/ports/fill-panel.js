@@ -259,9 +259,14 @@ export function showFillPanel(state) {
       .filter(({ id }) => !reply.filled.includes(id))
       .map((question) => ({ ...question, value: boxes.get(question.id).value() }));
     const count = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
-    let saved = `\u2713 ${count(reply.saved, "answer")} saved.`;
+    let saved = reply.saved
+      ? `\u2713 ${count(reply.saved, "answer")} saved.`
+      : `\u2713 ${count(typed.length, "field")} filled.`;
     if (missed) saved += ` ${missed} did not fit the form, so check there.`;
-    else if (open.length) saved += ` ${count(open.length, "question")} still open.`;
+    else {
+      const unanswered = open.filter(({ type }) => type !== "checkbox").length;
+      if (unanswered) saved += ` ${count(unanswered, "question")} still open.`;
+    }
     showFillPanel({ mode: "done", values: [...state.values, ...typed], open, left: state.left, saved });
   }
 
@@ -289,6 +294,20 @@ export function showFillPanel(state) {
     boxes.set(id, { value });
     wrap.append(name, group);
     return wrap;
+  }
+
+  // A lone box is the person's to agree to, ticked here or not at all.
+  function agreement({ id, label, value: typed, required }) {
+    const row = make("label", "", "tick");
+    const box = make("input");
+    box.type = "checkbox";
+    box.checked = typed === "yes";
+    const words = make("span");
+    if (required) words.append(make("span", "* ", "star"));
+    words.append(label.replace(/^\*\s*|\s*\*$/g, ""));
+    row.append(box, words);
+    boxes.set(id, { value: () => (box.checked ? "yes" : "") });
+    return row;
   }
 
   function field(question) {
@@ -357,9 +376,11 @@ export function showFillPanel(state) {
     const { values = [], open = [], left = [] } = state;
     const parts = [];
     if (values.length) parts.push(filledList(values));
-    if (open.length) {
-      parts.push(make("strong", `Not filled yet (${open.length})`));
-      const writable = open.filter((question) => question.draft);
+    const agreements = open.filter(({ type }) => type === "checkbox");
+    const questions = open.filter(({ type }) => type !== "checkbox");
+    if (questions.length) {
+      parts.push(make("strong", `Not filled yet (${questions.length})`));
+      const writable = questions.filter((question) => question.draft);
       if (writable.length > 0) {
         // nothing AI may write, no button
         const all = button("", "outline", (node) => draft(writable, node));
@@ -367,23 +388,29 @@ export function showFillPanel(state) {
         parts.push(all);
       }
       let group;
-      for (const question of open) {
+      for (const question of questions) {
         // Boxes under one college sit together under its name.
         if (question.group && question.group !== group) parts.push(make("p", question.group, "group"));
         group = question.group;
         parts.push(field(question));
       }
     }
+    if (agreements.length) {
+      parts.push(make("strong", `For you to agree to (${agreements.length})`));
+      parts.push(...agreements.map(agreement));
+    }
     if (left.length) parts.push(make("p", `Only you can do: ${left.join(", ")}`, "warn"));
     parts.push(status);
     if (open.length) {
       parts.push(button("Save", "primary", save));
-      parts.push(make("p", "Fills the page and remembers your answers", "hint"));
+      const remembers = "Fills the page and remembers your answers.";
+      const ticksOnly = "Ticks what you picked. Parakh never ticks these on its own and never remembers them.";
+      parts.push(make("p", questions.length ? remembers : ticksOnly, "hint"));
     } else {
       parts.push(make("p", "Check them, then send the form yourself."));
     }
     // A form that changes without loading a new page needs this again.
-    parts.push(press("Fill this page", "fill", open.length ? "quiet" : "primary"));
+    parts.push(press("Fill this form", "fill", open.length ? "quiet" : "primary"));
     return parts;
   }
 

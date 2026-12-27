@@ -14,12 +14,12 @@ import { NAME_BOXES, learnedEntries, planBlocks } from "../tools/blocks.js";
 import { learnEntries, readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
 import {
-  answerable,
   framedApplication,
   isEmail,
   isTick,
   labelsOf,
   looksLikeApplication,
+  offerable,
   progressOf,
   stillThere,
 } from "../tools/form-rules.js";
@@ -98,7 +98,8 @@ export function createFillForm({
     });
     await cache.keep(known.rest, reply.asked ?? [], reply.plan);
     return {
-      plan: [...known.plan, ...reply.plan],
+      // Only these three, so a reply can never claim the person agreed to a tick.
+      plan: [...known.plan, ...reply.plan.map(({ id, value, by }) => ({ id, value, by }))],
       left: [...known.left, ...reply.left],
       askable: reply.askable ?? [],
       note: reply.note,
@@ -191,7 +192,7 @@ export function createFillForm({
       }
       // The server has nothing to plan for a pair of buttons, and tick boxes are
       // only ever the person's pick.
-      const unplanned = (field) => ["buttons", "checkboxes"].includes(field.type);
+      const unplanned = (field) => ["buttons", "checkbox", "checkboxes"].includes(field.type);
       const theirs = empty.filter(unplanned).map((field) => field.id);
       // College blocks are filled here from the saved list. The server never sees them.
       const blocks = planBlocks(fields, (await readDetails(storage))?.education ?? []);
@@ -219,7 +220,7 @@ export function createFillForm({
       await show(tabId, {
         mode: "done",
         values,
-        open: open.filter(answerable).map(({ id, label, type, options, required }) => ({
+        open: open.filter(offerable).map(({ id, label, type, options, required }) => ({
           id,
           label,
           type,
@@ -230,7 +231,7 @@ export function createFillForm({
         })),
         // A file or button with no label has no name to list.
         left: open
-          .filter((field) => !answerable(field))
+          .filter((field) => !offerable(field))
           .map((field) => field.label)
           .filter(Boolean),
         note,
@@ -336,7 +337,7 @@ export function createFillForm({
         const { frameId, fields } = await readForm(target);
         const entries = answers
           .map((answer) => ({ ...stillThere(fields, answer), value: answer.value, panelId: answer.id }))
-          .filter((entry) => entry.id && answerable(entry));
+          .filter((entry) => entry.id && offerable(entry));
         if (entries.length === 0) return fail(PAGE_CHANGED);
         const { url = "" } = await chromeApi.tabs.get(target);
         // What was ticked is said once and never kept.
@@ -344,8 +345,9 @@ export function createFillForm({
         // degrees: it would be typed into all of them next time.
         const namedOnce = ({ label }) => fields.filter((field) => field.label === label).length === 1;
         const blocks = planBlocks(fields, []).titles;
+        const ticked = ["checkbox", "checkboxes"];
         const kept = entries.filter(
-          (entry) => entry.type !== "checkboxes" && !blocks.has(entry.id) && namedOnce(entry),
+          (entry) => !ticked.includes(entry.type) && !blocks.has(entry.id) && namedOnce(entry),
         );
         // A college's boxes are remembered with that college instead.
         const learned = learnedEntries(fields, entries);
@@ -353,7 +355,7 @@ export function createFillForm({
         const saved = await rememberAnswers(storage, kept, url);
         const { filled } = await typeIn(
           target,
-          entries.map(({ id, value }) => ({ id, value })),
+          entries.map(({ id, value, type }) => ({ id, value, ...(type === "checkbox" && { agreed: true }) })),
           frameId,
         );
         const typed = entries.filter(({ id }) => filled.includes(id));

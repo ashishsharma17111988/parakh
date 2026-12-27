@@ -359,3 +359,13 @@ test("a Please Select line is not an answer, even when it has a value", async ({
   expect(filled).toEqual([degree.id]);
   await expect(page.locator("select")).toHaveValue("b");
 });
+
+test("a lone box is ticked only with the person's own agreement", async ({ page }) => {
+  await page.setContent(`<label><input type="checkbox"> I consent</label>`);
+  const [consent] = await page.evaluate(readFormFields);
+  const fill = (more) => page.evaluate(fillFormFields, [{ id: consent.id, value: "yes", ...more }]);
+  expect((await fill({})).failed).toEqual([consent.id]);
+  await expect(page.locator("input")).not.toBeChecked();
+  expect((await fill({ agreed: true })).filled).toEqual([consent.id]);
+  await expect(page.locator("input")).toBeChecked();
+});
