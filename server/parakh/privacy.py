@@ -9,6 +9,8 @@ import traceback
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from .tools.job_page import PAGE_TEXT
+
 _PATTERNS = [
     (re.compile(r"\b(?:sk|xai)-[A-Za-z0-9_-]{8,}"), "[key hidden]"),
     (re.compile(r"\bAIza[A-Za-z0-9_-]{20,}"), "[key hidden]"),
@@ -89,9 +91,9 @@ def _describe(message: dict, names: list[str]) -> str:
         asked = [call["function"]["name"] for call in message.get("tool_calls") or []]
         return f"assistant  {'asks for ' + ', '.join(map(str, asked)) if asked else 'final answer, ' + size}"
     data = _data(message)
-    if "untrustedPageText" not in data:  # the job is the one thing shown
+    if PAGE_TEXT not in data:  # the job is the one thing shown
         return f"{role:<10} {size}"
-    lines = [data.get("title", ""), _clean_link(data.get("url", "")), data["untrustedPageText"]]
+    lines = [data.get("title", ""), _clean_link(data.get("url", "")), data[PAGE_TEXT]]
     text = "\n".join(line for line in lines if line)
     for name in names:
         text = re.sub(re.escape(name), "[name hidden]", text, flags=re.IGNORECASE)

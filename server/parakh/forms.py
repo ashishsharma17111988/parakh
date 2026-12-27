@@ -16,7 +16,7 @@ from .registry import Registry
 from .tools import RunState, Tool
 from .tools.experience import calculate_experience_tool
 from .tools.my_profile import get_my_profile_tool
-from .tools.profile import normalize_profile
+from .tools.profile import normalize_profile, profile_text
 from .tools.result import ok
 from .tools.schema import object_schema
 from .tools.text import numbers, text_norm
@@ -188,7 +188,7 @@ def _tools(
     shared = {q: a for q, a in answers.items() if not SENSITIVE.search(text_norm(q))}
     answers = dict(list(shared.items())[-MAX_MODEL_ANSWERS:])
     by_id = {field["id"]: field for field in questions}
-    source = "\n".join([profile["resumeText"], profile["linkedinText"], *details.values(), *answers.values()])
+    source = "\n".join([profile_text(profile), *details.values(), *answers.values()])
 
     def get_form_questions(_arguments: dict) -> dict:
         keys = ("id", "label", "type")

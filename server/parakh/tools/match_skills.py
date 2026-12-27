@@ -6,7 +6,7 @@ import math
 from collections.abc import Callable
 from typing import TYPE_CHECKING
 
-from .profile import NO_PROFILE_ERROR
+from .profile import NO_PROFILE_ERROR, profile_text
 from .related import sources_of
 from .result import fail, ok
 from .skills import canonical_skill, searchable_forms, skill_forms
@@ -126,7 +126,7 @@ def match_skills_tool(profile: dict | None, state: "RunState") -> tuple[str, str
         if profile is None:
             return fail(NO_PROFILE_ERROR)
 
-        resume_norm = text_norm(f"{profile['resumeText']}\n{profile['linkedinText']}")
+        resume_norm = text_norm(profile_text(profile))
         checked = [_classify(item, state.page_text, profile, resume_norm) for item in _dedupe(arguments["skills"])]
         counted = [item for item in checked if item["status"] != "unverified"]
         unverified = [item for item in checked if item["status"] == "unverified"]

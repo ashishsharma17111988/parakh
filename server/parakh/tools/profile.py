@@ -2,6 +2,7 @@
 
 MAX_RESUME_CHARS = 20_000
 MAX_LINKEDIN_CHARS = 20_000
+NEEDS_RESUME = "Save your resume first."
 
 NO_PROFILE_ERROR = "No resume is saved yet. Ask the user to open Parakh settings and add their resume, then try again."
 
@@ -14,6 +15,11 @@ def _clean(values: object) -> list[str]:
 
 def _text(value: object) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def profile_text(profile: dict) -> str:
+    """Everything the person wrote about themselves, which facts are checked against."""
+    return f"{profile['resumeText']}\n{profile['linkedinText']}"
 
 
 def normalize_profile(raw: object) -> dict | None:

@@ -14,7 +14,7 @@ class Settings:
     anthropic_api_key: str | None = None
     provider: str = "openai"
     claude_model: str = CLAUDE_MODEL
-    openai_model: str = ""  # chosen in the extension's settings
+    openai_model: str = ""
     base_url: str = ""
     model: str = ""
     api_key: str | None = None

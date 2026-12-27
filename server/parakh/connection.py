@@ -2,13 +2,14 @@
 call a tool when asked? Reviews need both. No user data is sent."""
 
 from .ports import LanguageModel
+from .tools.schema import object_schema
 
 PING = {
     "type": "function",
     "function": {
         "name": "ping",
         "description": "Check the connection.",
-        "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        "parameters": object_schema({}),
     },
 }
 MESSAGES = [
