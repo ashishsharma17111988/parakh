@@ -16,6 +16,9 @@ from .text import contains_term, text_norm, verify_evidence
 WEIGHTS = {"required": 2, "preferred": 1, "unstated": 1}
 MAX_QUOTE_CHARS = 120
 
+# Words that lengthen a skill's name without making it another skill.
+FILLER = {"framework", "programming", "language", "development", "experience", "skill", "skills", "tool", "tools"}
+
 _STRING = {"type": "string", "maxLength": 200}
 PARAMETERS = {
     "type": "object",
@@ -120,6 +123,12 @@ def _classify(item: dict, page_text: str, profile: dict, resume_norm: str, *, qu
     return {**base, "status": "missing"}
 
 
+def _same_skill_key(name: str) -> str:
+    """ "Spring Boot framework" and "Java 17" are Spring Boot and Java."""
+    words = [word for word in text_norm(name).split() if word not in FILLER and not word.isdigit()]
+    return canonical_skill(" ".join(words) or name)[0]
+
+
 def _line_naming(page_text: str, skill: str) -> str | None:
     forms = searchable_forms(skill)
     for line in page_text.splitlines():
@@ -134,10 +143,10 @@ def _left_out(
 ) -> list[dict]:
     """Skills the extension saw in the posting that the model did not list with a
     good quote. Without them a review shows less than the free quick check did."""
-    seen = {canonical_skill(item["skill"])[0] for item in listed}
+    seen = {_same_skill_key(item["skill"]) for item in listed}
     added = []
     for skill in spotted:
-        key = canonical_skill(skill)[0]
+        key = _same_skill_key(skill)
         quote = None if key in seen else _line_naming(page_text, skill)
         if quote:
             seen.add(key)
@@ -167,9 +176,9 @@ def match_skills_tool(
         checked = [_classify(item, state.page_text, profile, resume_norm) for item in _dedupe(arguments["skills"])]
         counted = [item for item in checked if item["status"] != "unverified"]
         counted += _left_out(spotted, counted, state.page_text, profile, resume_norm)
-        kept = {canonical_skill(item["skill"])[0] for item in counted}
+        kept = {_same_skill_key(item["skill"]) for item in counted}
         unverified = [
-            item for item in checked if item["status"] == "unverified" and canonical_skill(item["skill"])[0] not in kept
+            item for item in checked if item["status"] == "unverified" and _same_skill_key(item["skill"]) not in kept
         ]
 
         if not counted:

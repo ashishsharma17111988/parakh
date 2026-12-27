@@ -142,3 +142,20 @@ def test_skills_the_model_left_out_are_added_back():
     assert data["missing"][0]["evidence"] == "We use Kubernetes and Terraform."
     assert data["unverified"] == []
     assert data["score"] == 75
+
+
+def test_a_longer_name_for_a_listed_skill_is_not_added_twice():
+    page = "We need the Spring Boot framework, Java 17 and AWS Lambda on AWS."
+    state = RunState(page_text=page)
+    built = create_tools(
+        page={"title": "", "url": "", "text": "", "spotted": ["spring boot", "java", "amazon web services"]},
+        profile=normalize_profile(PROFILE),
+        now=lambda: datetime(2026, 6, 15, tzinfo=UTC),
+        state=state,
+    )
+    match = next(tool for tool in built if tool.name == "match_skills")
+    listed = ["Spring Boot framework", "Java 17", "AWS Lambda"]
+    data = match.run({"skills": [{"skill": name, "evidence": page} for name in listed]})["data"]
+    names = [item["skill"] for item in data["matched"] + data["missing"]]
+    # AWS Lambda is a thing of its own, so AWS is still added.
+    assert names == [*listed, "amazon web services"]
