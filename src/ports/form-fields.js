@@ -75,11 +75,25 @@ export function readFormFields() {
     .filter((yes) => text(yes) === "yes" && visible(yes))
     .map((yes) => ({ yes, box: yes.parentElement }))
     .filter(({ box }) => [...box.querySelectorAll("button")].map(text).join() === "yes,no");
-  // Sites often hide the file box itself and show their own button round it.
+  const namesResume = (words) => /r[eé]sum[eé]|\bcv\b|curriculum/i.test(words) && !/cover/i.test(words);
+  // The words a person sees round a file box, as far up as it is the only field.
+  const resumeAskedRound = (element) => {
+    let box = element.parentElement;
+    for (let up = 0; box && up < 5; up++, box = box.parentElement) {
+      if (box.querySelectorAll("input:not([type='hidden']), textarea, select").length > 1) return false;
+      if (visible(box) && /r[eé]sum[eé]|\bcv\b|curriculum|cover/i.test(box.innerText))
+        return namesResume(box.innerText);
+    }
+    return false;
+  };
+  // Sites often hide the file box itself and show their own button round it, or
+  // further off, where only the words about a resume say what it is for.
   const shown = (element) =>
     visible(element) ||
     drawnOver(element) ||
-    (element.type === "file" && [element.labels?.[0], element.parentElement].some((near) => near && visible(near)));
+    (element.type === "file" &&
+      ([element.labels?.[0], element.parentElement].some((near) => near && visible(near)) ||
+        resumeAskedRound(element)));
   const usable = (element) => !SKIP.has(element.type) && !element.disabled && !element.readOnly && shown(element);
 
   // Some sites empty the file box once they have the file and only show its name.
@@ -93,7 +107,8 @@ export function readFormFields() {
   };
   const asksForResume = (element, label) => {
     const said = `${label} ${element.name} ${element.id}`.replace(/_/g, " ");
-    return /r[eé]sum[eé]|\bcv\b|curriculum/i.test(said) && !/cover/i.test(said);
+    if (/cover/i.test(said)) return false;
+    return namesResume(said) || resumeAskedRound(element);
   };
 
   const fields = [];
