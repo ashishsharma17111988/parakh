@@ -156,3 +156,10 @@ def test_drafting_answers_on_a_form_has_a_lower_fixed_limit():
     with client(lambda: llm) as http:
         http.post("/forms", json={"profile": SAMPLE_PROFILE, "fields": [field], "useAi": True})
     assert len(llm.calls) == 6
+
+
+def test_a_long_dropdown_is_accepted():
+    # A list of fields of study or schools can run past a thousand.
+    listed = {"id": "p0", "label": "Field of study", "type": "select", "options": [f"o{n}" for n in range(2000)]}
+    with client(lambda: ScriptedLlm([])) as http:
+        assert http.post("/forms", json={"fields": [listed], "profile": {}}).status_code == 200

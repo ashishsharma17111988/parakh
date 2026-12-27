@@ -114,13 +114,43 @@ test("a full page asks the server nothing", async () => {
   assert.match(seen.panels.at(-1).note, /nothing empty/);
 });
 
-test("a server problem is shown on the page", async () => {
+test("a server problem still asks every empty question, and says what went wrong", async () => {
   const server = { fillForm: async () => Promise.reject(new Error("The Parakh server is not running.")) };
   const { fillForm, seen } = setup({ server });
   await (
     await fillForm.start()
   ).done;
-  assert.equal(seen.panels.at(-1).mode, "error");
+  const panel = seen.panels.at(-1);
+  assert.equal(panel.mode, "done");
+  assert.match(panel.note, /not running/);
+  assert.deepEqual(
+    panel.open.map(({ label }) => label),
+    FIELDS.map(({ label }) => label),
+  );
+});
+
+test("a very long dropdown is cut down for the server, never for the person", async () => {
+  const options = Array.from({ length: 2500 }, (_, number) => `Field ${number}`);
+  const fields = [field("p0", "Field of study", { type: "select", options }), ...FIELDS.slice(1)];
+  const sent = [];
+  const server = { fillForm: async (body) => (sent.push(body.fields), { plan: [], left: ["p0"], note: null }) };
+  const { fillForm, seen } = setup({ fields, server });
+  await (
+    await fillForm.start()
+  ).done;
+  assert.equal(sent[0][0].options.length, 2000);
+  assert.equal(seen.panels.at(-1).open[0].options.length, 2500);
+});
+
+test("two boxes with one name are filled as picked, and neither answer is kept", async () => {
+  const fields = [field("p0", "Degree"), field("p1", "Degree")];
+  const { fillForm } = setup({ fields });
+  const reply = await fillForm.save(7, [
+    { id: "p0", label: "Degree", value: "MBA" },
+    { id: "p1", label: "Degree", value: "BTech" },
+  ]);
+  assert.deepEqual(reply.filled, ["p0", "p1"]);
+  assert.equal(reply.saved, 0); // one saved answer would be typed into both next time
 });
 
 test("says why it cannot start", async () => {

@@ -349,3 +349,13 @@ test("a file button that only says Attach is named by its block", async ({ page 
       <label for="cover_letter">Attach</label><input type="file" id="cover_letter"></div>`);
   expect((await page.evaluate(readFormFields))[0].label).toBe("Cover Letter");
 });
+
+test("a Please Select line is not an answer, even when it has a value", async ({ page }) => {
+  await page.setContent(`<label>Degree <select>
+    <option value="-1">Please Select</option><option value="b">Bachelors</option></select></label>`);
+  const [degree] = await page.evaluate(readFormFields);
+  expect(degree).toMatchObject({ filled: false, options: ["Bachelors"] });
+  const { filled } = await page.evaluate(fillFormFields, [{ id: degree.id, value: "Bachelors" }]);
+  expect(filled).toEqual([degree.id]);
+  await expect(page.locator("select")).toHaveValue("b");
+});
