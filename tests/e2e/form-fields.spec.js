@@ -306,3 +306,46 @@ test("asks a tick-all question as one, and ticks only what was picked", async ({
   await expect(page.getByLabel("Lives in Cuba")).not.toBeChecked();
   await expect(page.getByLabel("I agree")).not.toBeChecked();
 });
+
+test("an answer already on the form, given again, counts as done and is not pressed again", async ({ page }) => {
+  await page.setContent(`
+    <fieldset><legend>Sponsorship?</legend>
+      <label><input type="radio" name="s" value="y" />Yes</label>
+      <label><input type="radio" name="s" value="n" checked />No</label></fieldset>
+    <fieldset><legend>Which apply?</legend>
+      <label><input type="checkbox" name="c" />Citizen</label>
+      <label><input type="checkbox" name="c" checked />None of these</label></fieldset>
+    <label for="x">Years</label><select id="x"><option value="">Choose</option><option value="2" selected>6 or more</option></select>
+    <div><label>Worked here?</label><button type="button">Yes</button><button type="button" aria-pressed="true">No</button></div>
+    <label id="q">Authorized?</label>
+    <div class="select__control"><div class="select__single-value">Yes</div><input role="combobox" aria-labelledby="q" style="opacity: 0"></div>`);
+  await page.evaluate(() => {
+    window.pressed = 0;
+    document.addEventListener("click", () => window.pressed++);
+  });
+  const fields = await page.evaluate(readFormFields);
+  const answers = ["No", "None of these", "6 or more", "No", "Yes"];
+  const byType = ["radio", "checkboxes", "select", "Worked", "Authorized"];
+  const id = (key) => fields.find((field) => field.type === key || field.label.startsWith(key)).id;
+  const plan = byType.map((key, i) => ({ id: id(key), value: answers[i] }));
+  const result = await page.evaluate(fillFormFields, plan);
+  expect(result.failed).toEqual([]);
+  expect(await page.evaluate(() => window.pressed)).toBe(0);
+  // A different answer never replaces what the person chose.
+  const other = await page.evaluate(fillFormFields, [{ id: id("Authorized"), value: "No" }]);
+  expect(other.failed).toEqual([id("Authorized")]);
+});
+
+test("opens a dropdown that only opens when the mouse is let go", async ({ page }) => {
+  await page.setContent(dropdown.replace('addEventListener("mousedown"', 'addEventListener("mouseup"'));
+  const [field] = await page.evaluate(readFormFields);
+  const read = await page.evaluate(fillFormFields, [{ id: field.id, read: true }]);
+  expect(read.choices[field.id]).toEqual(["Yes", "No"]);
+});
+
+test("a file button that only says Attach is named by its block", async ({ page }) => {
+  await page.setContent(`
+    <div role="group" aria-labelledby="h"><div id="h">Cover Letter</div>
+      <label for="cover_letter">Attach</label><input type="file" id="cover_letter"></div>`);
+  expect((await page.evaluate(readFormFields))[0].label).toBe("Cover Letter");
+});

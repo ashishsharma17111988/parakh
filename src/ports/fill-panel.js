@@ -11,11 +11,85 @@ export function showFillPanel(state) {
   const HOST = "parakh-fill";
   const NO_ANSWER = "Parakh did not answer.";
   const TYPED = ["number", "email", "tel", "url", "date", "month"];
+  const SPOT = "fillSpot"; // local: where the person dragged the box to
+  const HANDLE = ".brand, .pill";
+  const STEP = 16;
+  const ARROWS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+
+  // Held inside the window. It has to beat the rule that lifts it over the icon.
+  function place(box, { right, bottom }) {
+    const { width, height } = box.getBoundingClientRect();
+    const within = (value, room) => Math.min(Math.max(value, 0), Math.max(room, 0));
+    const spot = {
+      right: within(right, document.documentElement.clientWidth - width),
+      bottom: within(bottom, window.innerHeight - height),
+    };
+    box.style.setProperty("right", `${spot.right}px`, "important");
+    box.style.setProperty("bottom", `${spot.bottom}px`, "important");
+    box.dataset.moved = "yes";
+    return spot;
+  }
+  const shownAt = (box) => {
+    const { right, bottom } = box.getBoundingClientRect();
+    return { right: document.documentElement.clientWidth - right, bottom: window.innerHeight - bottom };
+  };
+  // After the extension is reloaded an old page can no longer read or save.
+  const local = async (work) => {
+    try {
+      return await work(chrome.storage.local);
+    } catch {
+      return undefined;
+    }
+  };
+  const keep = (spot) => local((store) => store.set({ [SPOT]: spot }));
+
+  // Dragged by its header, or by the small button, and by the arrow keys.
+  function makeMovable(box) {
+    let start = null;
+    let dragged = false;
+    const root = box.shadowRoot;
+    root.addEventListener("pointerdown", (event) => {
+      if (!event.isTrusted || event.button !== 0 || !event.target.closest(HANDLE)) return;
+      dragged = false;
+      start = { x: event.clientX, y: event.clientY, from: shownAt(box) };
+      // The pointer outruns the box, so its moves must keep coming here.
+      event.target.setPointerCapture(event.pointerId);
+    });
+    root.addEventListener("pointermove", (event) => {
+      if (!start) return;
+      const x = event.clientX - start.x;
+      const y = event.clientY - start.y;
+      // A shaky click is still a click.
+      if (!dragged && Math.hypot(x, y) <= 5) return;
+      dragged = true;
+      place(box, { right: start.from.right - x, bottom: start.from.bottom - y });
+    });
+    const drop = () => {
+      if (start && dragged) keep(shownAt(box));
+      start = null;
+    };
+    root.addEventListener("pointerup", drop);
+    root.addEventListener("pointercancel", drop);
+    // The click that ends a drag presses nothing.
+    root.addEventListener("click", (event) => dragged && event.stopImmediatePropagation(), true);
+    root.addEventListener("keydown", (event) => {
+      dragged = false;
+      if (!event.isTrusted || !Object.hasOwn(ARROWS, event.key) || !event.target.closest(HANDLE)) return;
+      event.preventDefault();
+      const [x, y] = ARROWS[event.key];
+      const { right, bottom } = shownAt(box);
+      keep(place(box, { right: right + x * STEP, bottom: bottom + y * STEP }));
+    });
+  }
+
   let host = document.querySelector(HOST);
   if (!host) {
     host = document.createElement(HOST);
     host.attachShadow({ mode: "open" });
+    makeMovable(host);
     document.documentElement.append(host);
+    const made = host;
+    local((store) => store.get(SPOT)).then((saved) => saved?.[SPOT] && place(made, saved[SPOT]));
   }
 
   const make = (tag, text, className) => {
@@ -30,7 +104,7 @@ export function showFillPanel(state) {
     .box{display:flex;flex-direction:column;gap:12px;width:300px;max-height:70vh;overflow:auto;padding:0 0 16px;background:#fff;border:1px solid #d5d8e0;border-radius:14px;box-shadow:0 10px 30px rgb(0 0 0/20%)}
     .box>*{flex-shrink:0}
     .box>:not(.brand){margin-inline:16px}
-    .pill{display:flex;gap:4px;padding:4px;background:#0f766e;border-radius:999px;box-shadow:0 6px 18px rgb(0 0 0/25%)}
+    .pill{cursor:move;touch-action:none;display:flex;gap:4px;padding:4px;background:#0f766e;border-radius:999px;box-shadow:0 6px 18px rgb(0 0 0/25%)}
     button{border:1px solid transparent;border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer;background:none;color:inherit}
     button:disabled{opacity:.6;cursor:default}
     .pill button{color:#fff}
@@ -45,7 +119,8 @@ export function showFillPanel(state) {
     svg{width:17px;height:17px;vertical-align:-3px}
     .outline svg{margin-right:6px}
     .pen{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;bottom:6px;width:26px;height:26px;padding:0;background:#e6f5f2;color:#0f766e}
-    .brand{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;padding:12px 16px;background:#0f766e;color:#fff}
+    .brand{cursor:move;touch-action:none;user-select:none;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;padding:12px 16px;background:#0f766e;color:#fff}
+    .grip{font-size:18px;opacity:.75;margin-right:-4px}
     .brand b{display:block;font-size:19px;font-weight:800;line-height:1.1}
     .brand small{display:block;font-size:11px;opacity:.9}
     .brand svg{width:34px;height:34px;flex:none}
@@ -124,7 +199,11 @@ export function showFillPanel(state) {
     const words = make("span");
     words.append(make("b", "Parakh"), make("small", "Know your fit before you apply"));
     const bar = make("div", "", "brand");
-    bar.append(logo, words, close());
+    bar.tabIndex = 0;
+    bar.title = "Drag to move, or use the arrow keys";
+    const grip = make("span", "\u283f", "grip");
+    grip.setAttribute("aria-hidden", "true");
+    bar.append(grip, logo, words, close());
     return bar;
   };
   const press = (text, step, className) =>
@@ -174,7 +253,10 @@ export function showFillPanel(state) {
     if (!reply?.ok) return void (status.textContent = reply?.error ?? NO_ANSWER);
     const typed = answers.filter(({ id }) => reply.filled.includes(id));
     const missed = answers.length - typed.length;
-    const open = state.open.filter(({ id }) => !reply.filled.includes(id));
+    // What did not go in stays in its box.
+    const open = state.open
+      .filter(({ id }) => !reply.filled.includes(id))
+      .map((question) => ({ ...question, value: boxes.get(question.id).value() }));
     const count = (number, word) => `${number} ${word}${number === 1 ? "" : "s"}`;
     let saved = `\u2713 ${count(reply.saved, "answer")} saved.`;
     if (missed) saved += ` ${missed} did not fit the form, so check there.`;
@@ -183,7 +265,7 @@ export function showFillPanel(state) {
   }
 
   // Nothing is ticked until the person ticks it.
-  function ticks({ id, options }, name, wrap) {
+  function ticks({ id, options, value: typed = "" }, name, wrap) {
     const group = make("div", "", "ticks");
     group.setAttribute("role", "group");
     name.id = `q-${id}`;
@@ -192,6 +274,7 @@ export function showFillPanel(state) {
       const box = make("input");
       box.type = "checkbox";
       box.value = option;
+      box.checked = typed.split("\n").includes(option);
       const row = make("label", "", "tick");
       row.append(box, option);
       group.append(row);
@@ -238,6 +321,7 @@ export function showFillPanel(state) {
     }
     input.id = `q-${id}`;
     input.required = required;
+    input.value = question.value ?? "";
     const mark = make("p", "", "warn hint");
     boxes.set(id, { input, mark, value: () => input.value.trim() });
     const holder = make("div", "", question.draft ? "wrap pencil" : "wrap");
@@ -324,4 +408,6 @@ export function showFillPanel(state) {
     if (state.mode === "error") box.append(press("Fill this page", "fill", "primary"));
   }
   host.shadowRoot.replaceChildren(style, box);
+  // A taller box than before must not leave its header off the screen.
+  if (host.dataset.moved) place(host, shownAt(host));
 }
