@@ -170,6 +170,48 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   await expect.poll(panel).toBeTruthy();
 });
 
+test("fills a form that another site holds in a frame", async () => {
+  const { context } = extension;
+  await context.route("http://forms.test/**", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<label>Full name <input></label><label>Email <input></label><label>Resume <input type="file"></label>`,
+    }),
+  );
+  await context.route("http://careers.test/framed", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<h1>Apply</h1><iframe src="http://forms.test/embed" width="600" height="400"></iframe>`,
+    }),
+  );
+  await context.route("http://127.0.0.1:8000/forms", (route) => {
+    const { fields } = route.request().postDataJSON();
+    const name = fields.find((field) => field.label === "Full name");
+    return route.fulfill({
+      json: { plan: [{ id: name.id, value: "Asha Rao", by: "code" }], left: [], askable: [], asked: [], note: null },
+    });
+  });
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    await createProtectedStorage(chrome).storage.set("profile", { resumeText: "Engineer" });
+  });
+  const site = await context.newPage();
+  await site.goto("http://careers.test/framed");
+  const form = site.frameLocator("iframe[src='http://forms.test/embed']");
+  await expect(form.getByLabel("Full name")).toBeVisible();
+  await settings.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/framed" });
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.runtime.sendMessage({ action: "form", step: "fill" });
+  });
+  await expect(form.getByLabel("Full name")).toHaveValue("Asha Rao");
+  await expect(site.locator("parakh-fill")).toContainText("Parakh filled 1 field");
+  await site.close();
+  await settings.close();
+});
+
 test("the icon can be dragged out of the way, and stays there", async () => {
   const site = await extension.context.newPage();
   await site.setViewportSize({ width: 1000, height: 700 });
