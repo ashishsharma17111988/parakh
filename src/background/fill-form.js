@@ -70,8 +70,9 @@ export function createFillForm({
 }) {
   const busy = new Set();
 
-  async function inject(tabId, func, args = []) {
-    const [injection] = await chromeApi.scripting.executeScript({ target: { tabId }, func, args });
+  async function inject(tabId, func, args = [], frameId = 0) {
+    const target = { tabId, ...(frameId && { frameIds: [frameId] }) };
+    const [injection] = await chromeApi.scripting.executeScript({ target, func, args });
     return injection?.result;
   }
   const show = (tabId, state) => inject(tabId, page.showPanel, [state]);
@@ -117,8 +118,21 @@ export function createFillForm({
     };
   }
 
-  const readFields = async (tabId) => (await inject(tabId, page.readFields)) ?? [];
-  const typeIn = async (tabId, plan) => (await inject(tabId, page.fillFields, [plan])) ?? { filled: [], failed: [] };
+  // Many career pages hold the form in a frame from the hiring system. Only a
+  // frame that asks for a resume counts, so an advert's sign-up box is left alone.
+  async function readForm(tabId) {
+    const top = (await inject(tabId, page.readFields)) ?? [];
+    if (looksLikeApplication(top)) return { frameId: 0, fields: top };
+    const target = { tabId, allFrames: true };
+    const frames = await chromeApi.scripting.executeScript({ target, func: page.readFields }).catch(() => []);
+    const held = frames.find(
+      ({ frameId, result }) => frameId && result?.some(({ resume }) => resume) && looksLikeApplication(result),
+    );
+    return held ? { frameId: held.frameId, fields: held.result } : { frameId: 0, fields: top };
+  }
+  const readFields = async (tabId) => (await readForm(tabId)).fields;
+  const typeIn = async (tabId, plan, frameId) =>
+    (await inject(tabId, page.fillFields, [plan], frameId)) ?? { filled: [], failed: [] };
 
   // A short create-account page gets the saved email and nothing else. Nothing
   // is sent to the server, and the password boxes are never read or filled.
@@ -144,7 +158,7 @@ export function createFillForm({
   async function fill(tabId, profile) {
     const stopKeepAlive = keepAlive();
     try {
-      const fields = await readFields(tabId);
+      const { frameId, fields } = await readForm(tabId);
       if (await isSignUp(tabId, fields)) return await fillEmail(tabId, fields);
       const empty = fields.filter((field) => !field.filled);
       if (empty.length === 0) {
@@ -161,7 +175,7 @@ export function createFillForm({
         .map((field) => ({ ...field, resume: undefined }));
       const { plan, left, askable, note } = await planFor(tabId, asked, profile, false);
       if (box) plan.push({ id: box.id, value: file.name, file, by: "code" });
-      const { filled, failed } = await typeIn(tabId, plan);
+      const { filled, failed } = await typeIn(tabId, plan, frameId);
       const values = plan
         .filter((item) => filled.includes(item.id))
         .map((item) => ({
@@ -284,7 +298,7 @@ export function createFillForm({
     async save(tabId, answers) {
       const target = tabId ?? (await activeTab());
       return alone(target, async () => {
-        const fields = await readFields(target);
+        const { frameId, fields } = await readForm(target);
         const entries = answers
           .map((answer) => ({ ...stillThere(fields, answer), value: answer.value, panelId: answer.id }))
           .filter((entry) => entry.id && answerable(entry));
@@ -294,6 +308,7 @@ export function createFillForm({
         const { filled } = await typeIn(
           target,
           entries.map(({ id, value }) => ({ id, value })),
+          frameId,
         );
         const typed = entries.filter(({ id }) => filled.includes(id));
         return { ok: true, filled: typed.map(({ panelId }) => panelId), saved };

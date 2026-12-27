@@ -34,6 +34,7 @@ function setup({
   server,
   saved,
   blocked = false,
+  frames = [],
   newAccount = false,
   at = () => "https://careers.example/apply",
 } = {}) {
@@ -44,7 +45,8 @@ function setup({
       executeScript: async ({ target, func, args }) => {
         if (blocked) throw new Error("Cannot access contents of the page.");
         if (func === page.showPanel) seen.panels.push({ tab: target.tabId, ...args[0] });
-        if (func === page.readFields) return [{ result: fields }];
+        if (func === page.readFields) return target.allFrames ? frames : [{ result: fields }];
+        if (func === page.fillFields) seen.frame = target.frameIds?.[0] ?? 0;
         if (func === page.asksForNewPassword) return [{ result: newAccount }];
         if (func === page.fillFields) {
           seen.typed = args[0];
@@ -417,4 +419,29 @@ test("a renumbered box is not guessed when two share its name", async () => {
   const fields = [field("p2", "Years"), field("p3", "Years")];
   const reply = await setup({ fields }).fillForm.save(7, [{ id: "p0", label: "Years", value: "4" }]);
   assert.equal(reply.ok, false);
+});
+
+const BOXES = [field("p0", "Full name"), field("p1", "Email"), field("p2", "Why us?")];
+const RESUME = field("p3", "Resume", { type: "file", resume: true });
+
+test("a form held in a frame is found and typed into there", async () => {
+  const frames = [
+    { frameId: 0, result: [] },
+    { frameId: 4, result: [...BOXES, RESUME] },
+  ];
+  const { fillForm, seen } = setup({ fields: [], frames });
+  assert.equal((await fillForm.detect()).data.total, 4);
+  await (
+    await fillForm.start()
+  ).done;
+  assert.equal(seen.frame, 4);
+});
+
+test("a framed sign-up box, with no resume to attach, gets nothing typed", async () => {
+  const { fillForm, seen } = setup({ fields: [], frames: [{ frameId: 9, result: BOXES }] });
+  assert.equal((await fillForm.detect()).data.found, false);
+  await (
+    await fillForm.start()
+  ).done;
+  assert.equal(seen.typed, undefined);
 });
