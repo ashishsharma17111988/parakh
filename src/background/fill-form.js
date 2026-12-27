@@ -50,8 +50,12 @@ function progressOf(fields, hasResume) {
       .filter(Boolean),
   };
 }
-// The panel sends ids back. The label must still match, or the page has changed.
-const stillThere = (fields, asked) => fields.find(({ id, label }) => id === asked.id && label === asked.label);
+// The panel sends ids back, and the label must still match. A form that added or
+// dropped a box has new numbers, so then the label alone does, if only one has it.
+function stillThere(fields, asked) {
+  const named = fields.filter(({ label }) => label === asked.label);
+  return named.find(({ id }) => id === asked.id) ?? (named.length === 1 ? named[0] : undefined);
+}
 
 // page holds the functions that run inside the web page.
 export function createFillForm({
@@ -262,13 +266,17 @@ export function createFillForm({
       const target = tabId ?? (await activeTab());
       return alone(target, async () => {
         const fields = await readFields(target);
-        const wanted = asked
-          .map((one) => stillThere(fields, one))
-          .filter((field) => field?.type === "textarea" || field?.type === "text");
+        const panelId = new Map(); // the panel knows each box by its old number
+        const wanted = asked.flatMap((one) => {
+          const field = stillThere(fields, one);
+          if (field?.type !== "textarea" && field?.type !== "text") return [];
+          panelId.set(field.id, one.id);
+          return [field];
+        });
         if (wanted.length === 0) return fail("The page has changed. Press Fill this page again.");
         const { plan, note } = await planFor(target, wanted, await readProfile(storage), true);
         if (plan.length === 0) return fail(note ?? "AI could not write this from your profile. Type your own answer.");
-        return { ok: true, drafts: plan.map(({ id, value }) => ({ id, value })) };
+        return { ok: true, drafts: plan.map(({ id, value }) => ({ id: panelId.get(id), value })) };
       });
     },
 
@@ -278,7 +286,7 @@ export function createFillForm({
       return alone(target, async () => {
         const fields = await readFields(target);
         const entries = answers
-          .map((answer) => ({ ...stillThere(fields, answer), value: answer.value }))
+          .map((answer) => ({ ...stillThere(fields, answer), value: answer.value, panelId: answer.id }))
           .filter((entry) => entry.id && answerable(entry));
         if (entries.length === 0) return fail("The page has changed. Press Fill this page again.");
         const { url = "" } = await chromeApi.tabs.get(target);
@@ -287,7 +295,8 @@ export function createFillForm({
           target,
           entries.map(({ id, value }) => ({ id, value })),
         );
-        return { ok: true, filled, saved };
+        const typed = entries.filter(({ id }) => filled.includes(id));
+        return { ok: true, filled: typed.map(({ panelId }) => panelId), saved };
       });
     },
 

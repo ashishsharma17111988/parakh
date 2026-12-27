@@ -402,3 +402,19 @@ test("the popup is told how much is filled and what only the person can do", asy
   const { data } = await setup({ fields }).fillForm.detect();
   assert.deepEqual([data.filled, data.total, data.yours], [1, 4, ["Resume", "I consent"]]);
 });
+
+test("an answer still goes in when the page has renumbered its boxes", async () => {
+  const fields = [...FIELDS];
+  const { fillForm, seen } = setup({ fields });
+  // A box appeared above, so what the panel knows as p1 is now p2.
+  fields.splice(0, 9, field("p0", "Full name"), field("p1", "Middle name"), field("p2", "Why us?"));
+  const reply = await fillForm.save(7, [{ id: "p1", label: "Why us?", value: "Because." }]);
+  assert.deepEqual(seen.typed, [{ id: "p2", value: "Because." }]);
+  assert.equal(reply.saved, 1);
+});
+
+test("a renumbered box is not guessed when two share its name", async () => {
+  const fields = [field("p2", "Years"), field("p3", "Years")];
+  const reply = await setup({ fields }).fillForm.save(7, [{ id: "p0", label: "Years", value: "4" }]);
+  assert.equal(reply.ok, false);
+});

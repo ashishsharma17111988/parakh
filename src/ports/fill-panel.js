@@ -189,7 +189,8 @@ export function showFillPanel(state) {
       star.title = "Required";
       name.append(star);
     }
-    name.append(label);
+    // The star is already drawn, so the form's own one is left out.
+    name.append(required ? label.replace(/\s*\*$/, "") : label);
     let input;
     if (options?.length) {
       input = make("select");

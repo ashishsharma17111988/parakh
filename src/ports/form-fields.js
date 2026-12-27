@@ -7,6 +7,8 @@
 // Returns [{ id, label, type, options, required, filled, resume }]. Each field is
 // marked in the page with its id, so fillFormFields can find it again.
 export function readFormFields() {
+  // Numbers from an earlier read would send an answer to the wrong box.
+  for (const old of document.querySelectorAll("[data-parakh-field]")) old.removeAttribute("data-parakh-field");
   const MAX_FIELDS = 100;
   const MAX_TEXT = 200;
   const SKIP = new Set(["hidden", "password", "submit", "button", "reset", "image", "search"]);
@@ -37,13 +39,22 @@ export function readFormFields() {
     }
     return "";
   };
+  // "mobilePhone.countryCode" is the page's own name for it: say it in words.
+  const inWords = (name) => {
+    if (!/^[a-z]+(?:(?:[A-Z]|[._])[a-z]*)+$/i.test(name)) return name;
+    const words = name
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
+      .replace(/[._]+/g, " ")
+      .toLowerCase();
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  };
   const ownLabel = (element) =>
     clean(labelText(element.labels?.[0])) ||
     clean(element.getAttribute("aria-label")) ||
     clean(byIds(element.getAttribute("aria-labelledby"))) ||
     nearLabel(element) ||
     clean(element.placeholder) ||
-    clean(element.name);
+    clean(inWords(element.name));
   const groupLabel = (radio) =>
     clean(radio.closest("fieldset")?.querySelector("legend")?.textContent) ||
     clean(byIds(radio.closest("[role='radiogroup']")?.getAttribute("aria-labelledby"))) ||
@@ -202,7 +213,9 @@ export function fillFormFields(plan) {
     if (element.type === "radio" || element.tagName === "BUTTON") return choose(elements, value);
     if (element.type === "file") return Boolean(file) && attach(element, file);
     // Ticking a box is consent.
-    if (element.type === "checkbox" || element.value !== "") return false;
+    if (element.type === "checkbox") return false;
+    // What is already there stays. The same answer needs no typing.
+    if (element.value !== "") return element.tagName !== "SELECT" && same(element.value, value);
     if (element.tagName === "SELECT") {
       const option = [...element.options].find((o) => o.value && same(o.textContent, value));
       if (!option) return false;
