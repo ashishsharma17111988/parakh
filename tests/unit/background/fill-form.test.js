@@ -443,6 +443,20 @@ test("a form held in a frame is found and typed into there", async () => {
   assert.equal(seen.frame, 4);
 });
 
+// Greenhouse, as Databricks embeds it, swaps its file box for the file's name.
+const APPLICANT = [field("p0", "First name"), field("p1", "Email"), field("p2", "Phone")];
+
+test("a framed form is still filled once its resume box has gone", async () => {
+  const frames = [{ frameId: 4, result: [...APPLICANT] }];
+  const { fillForm, seen } = setup({ fields: [], frames });
+  assert.equal((await fillForm.detect()).data.found, true);
+  await (
+    await fillForm.start()
+  ).done;
+  assert.equal(seen.frame, 4);
+  assert.ok(seen.typed);
+});
+
 test("a framed sign-up box, with no resume to attach, gets nothing typed", async () => {
   const { fillForm, seen } = setup({ fields: [], frames: [{ frameId: 9, result: BOXES }] });
   assert.equal((await fillForm.detect()).data.found, false);
