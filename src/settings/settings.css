@@ -98,6 +98,30 @@ input[type="number"] {
   flex: 1;
   min-width: 0;
 }
+.entry {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.6rem;
+}
+.entry summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.entry-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 0.6rem;
+}
+.entry-label label {
+  margin: 0 0 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.entry button {
+  margin-top: 0.6rem;
+}
 .how {
   margin: 0.9rem 0 0.25rem;
   padding: 0.75rem 0.9rem 0.75rem 2.1rem;

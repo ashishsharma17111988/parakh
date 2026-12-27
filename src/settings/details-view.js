@@ -1,5 +1,5 @@
-import { FIELDS, QUESTIONS, sourceOf } from "../tools/details.js";
-import { el, withChildren } from "../ui/dom.js";
+import { FIELDS, QUESTIONS, SECTIONS, sourceOf } from "../tools/details.js";
+import { button, el, withChildren } from "../ui/dom.js";
 
 function row({ group, name, label, value, tag, area }) {
   const id = `details-${group}-${name.replace(/\W+/g, "-")}`;
@@ -8,6 +8,42 @@ function row({ group, name, label, value, tag, area }) {
   input.value = value;
   const field = withChildren(el("div", "", { class: "grow" }), el("label", label, { for: id }), input);
   return withChildren(el("li"), field, ...(tag ? [el("span", tag, { class: "tag good" })] : []));
+}
+
+let cards = 0; // so every box has its own id, however many are added
+
+// One college, closed to its name until opened.
+function entryCard(name, { key, one, fields }, entry, profile) {
+  const card = el("details", "", { class: "entry", "data-section": name });
+  const number = cards++;
+  const boxes = Object.entries(fields).map(([field, label]) => {
+    const id = `${name}-${number}-${field}`;
+    const input = el("input", "", { id, "data-field": field });
+    input.value = entry[field] ?? "";
+    const tag = sourceOf(input.value, profile);
+    const title = withChildren(el("div", "", { class: "entry-label" }), el("label", label, { for: id }));
+    if (tag) title.append(el("span", tag, { class: "tag good" }));
+    return withChildren(el("div"), title, input);
+  });
+  const remove = button("Remove", () => card.remove(), { class: "link", "aria-label": `Remove this ${one}` });
+  return withChildren(card, el("summary", entry[key] || `New ${one}`), ...boxes, remove);
+}
+
+function sectionList([name, section], values, profile) {
+  const list = el("div");
+  list.append(...(values[name] ?? []).map((entry) => entryCard(name, section, entry, profile)));
+  if (list.firstElementChild) list.firstElementChild.open = true;
+  const add = button(
+    `Add a ${section.one}`,
+    () => {
+      const card = entryCard(name, section, {}, profile);
+      card.open = true;
+      list.append(card);
+      card.querySelector("input").focus();
+    },
+    { class: "secondary" },
+  );
+  return [el("p", section.title, { class: "group" }), list, add];
 }
 
 export function renderDetails(host, values, profile) {
@@ -21,6 +57,7 @@ export function renderDetails(host, values, profile) {
   host.replaceChildren(
     el("p", "Your details", { class: "group" }),
     withChildren(el("ul", "", { class: "fields" }), ...fields),
+    ...Object.entries(SECTIONS).flatMap((section) => sectionList(section, values, profile)),
     withChildren(el("p", "Standard answers ", { class: "group" }), el("span", "Drafted by AI", { class: "tag brand" })),
     el(
       "p",
@@ -35,5 +72,9 @@ export function readDetailsForm(host) {
   const values = { details: {}, answers: {} };
   for (const input of host.querySelectorAll("[data-group]"))
     values[input.dataset.group][input.dataset.name] = input.value;
+  for (const name of Object.keys(SECTIONS))
+    values[name] = [...host.querySelectorAll(`[data-section="${name}"]`)].map((card) =>
+      Object.fromEntries([...card.querySelectorAll("[data-field]")].map((box) => [box.dataset.field, box.value])),
+    );
   return values;
 }

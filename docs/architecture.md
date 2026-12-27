@@ -89,7 +89,7 @@ The last rating of each job page is kept (`tools/saved-reviews.js`), so reopenin
 
 ## Your details
 
-`POST /details` drafts details and standard answers from the profile with the agent loop. It runs when the settings page sees a new resume or LinkedIn text and nothing is approved yet. The draft is kept encrypted as `detailsDraft`, which nothing fills from. The person checks it before it is saved as `details` (`tools/details.js`).
+`POST /details` drafts details and standard answers from the profile with the agent loop. It runs when the settings page sees a new resume or LinkedIn text and nothing is approved yet. The draft is kept encrypted as `detailsDraft`, which nothing fills from. The person checks it before it is saved as `details` (`tools/details.js`). It also lists education, one entry per college with degree, field, dates and GPA, most recent first. `SECTIONS` in `details.js` names those parts, and the server offers them to the model with `save_education`, refusing a value the profile does not state (for dates, only a year it does not state).
 
 ## Resume suggestions
 
