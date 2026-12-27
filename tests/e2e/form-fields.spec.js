@@ -16,7 +16,7 @@ async function open(page) {
   await page.evaluate(() => {
     window.pressed = [];
     document.addEventListener("submit", (event) => (event.preventDefault(), window.pressed.push("submit")));
-    document.addEventListener("click", () => window.pressed.push("click"));
+    document.addEventListener("click", (event) => window.pressed.push(`click ${event.target.type}`));
   });
   const fields = await page.evaluate(readFormFields);
   return { fields, id: (label) => fields.find((field) => field.label.startsWith(label)).id };
@@ -43,7 +43,7 @@ test("reads the questions of a form and none of what is typed in it", async ({ p
   expect(JSON.stringify(fields)).not.toMatch(/98000|secret-token/);
 });
 
-test("fills what it is given and never presses anything", async ({ page }) => {
+test("fills what it is given and presses nothing but the chosen radio button", async ({ page }) => {
   const { id } = await open(page);
   const result = await page.evaluate(fillFormFields, [
     { id: id("Full name"), value: "Asha Rao" },
@@ -56,7 +56,7 @@ test("fills what it is given and never presses anything", async ({ page }) => {
   await expect(page.getByLabel("Full name")).toHaveValue("Asha Rao");
   await expect(page.getByLabel("Total experience")).toHaveValue("3");
   await expect(page.getByLabel("No", { exact: true })).toBeChecked();
-  expect(await page.evaluate(() => window.pressed)).toEqual([]);
+  expect(await page.evaluate(() => window.pressed)).toEqual(["click radio"]);
 });
 
 test("leaves alone what is the person's to do or does not fit", async ({ page }) => {
@@ -161,4 +161,19 @@ test("puts a file only in an empty resume box that takes its type", async ({ pag
   expect(await attach(fields[0].id)).toEqual({ filled: [fields[0].id], failed: [] });
   expect(await attach(fields[0].id)).toEqual({ filled: [], failed: [fields[0].id] }); // never replaced
   expect(await page.locator("#a").evaluate((box) => box.files[0].name)).toBe("cv.pdf");
+});
+
+test("a radio button stays chosen on a page that only listens for clicks", async ({ page }) => {
+  // React keeps its own copy of the answer and puts it back over a box set any other way.
+  await page.setContent(`<fieldset><legend>Sponsorship?</legend>
+    <label><input type="radio" name="q"> Yes</label><label><input type="radio" name="q"> No</label></fieldset>`);
+  await page.evaluate(() => {
+    let kept = null;
+    document.addEventListener("click", (event) => (kept = event.target));
+    document.addEventListener("change", (event) => (event.target.checked = event.target === kept));
+  });
+  const [field] = await page.evaluate(readFormFields);
+  const result = await page.evaluate(fillFormFields, [{ id: field.id, value: "No" }]);
+  expect(result).toEqual({ filled: [field.id], failed: [] });
+  await expect(page.getByLabel("No")).toBeChecked();
 });

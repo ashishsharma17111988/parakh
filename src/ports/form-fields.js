@@ -1,7 +1,8 @@
 // Reads and fills the fields of an application form. These functions run inside
 // the web page through chrome.scripting.executeScript, so each must stay self
-// contained: no imports and no outside variables. Neither clicks or submits
-// anything (ADR 0005), and reading never returns what a field holds.
+// contained: no imports and no outside variables. The only thing clicked is a
+// radio button being chosen, and nothing is submitted (ADR 0005, ADR 0024).
+// Reading never returns what a field holds.
 
 // Returns [{ id, label, type, options, required, filled, resume }]. Each field is
 // marked in the page with its id, so fillFormFields can find it again.
@@ -179,9 +180,9 @@ export function fillFormFields(plan) {
     if (element.type === "radio") {
       const choice = elements.find((radio) => same(radio.labels?.[0]?.textContent ?? radio.value, value));
       if (!choice || elements.some((radio) => radio.checked)) return false;
-      choice.checked = true;
-      changed(choice);
-      return true;
+      // React and others only notice a radio that is clicked. A radio cannot submit.
+      choice.click();
+      return choice.checked;
     }
     if (element.type === "file") return Boolean(file) && attach(element, file);
     // Ticking a box is consent.

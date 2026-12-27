@@ -2,7 +2,8 @@
 // questions, lets the server plan the answers, types them in and offers the rest
 // on the page: the person types them, or presses Draft with AI, which alone
 // costs money. What they save is used on later forms. A resume file they
-// uploaded is attached too. Nothing here clicks or submits (ADR 0005). Tabs that got the button are
+// uploaded is attached too. Only a radio button being chosen is
+// clicked, and nothing is submitted (ADR 0005). Tabs that got the button are
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
 
