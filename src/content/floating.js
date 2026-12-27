@@ -25,7 +25,7 @@
   let frame = null;
   let root = null;
 
-  const STYLE = `:host{all:initial!important;position:fixed!important;z-index:2147483647!important;right:0!important;bottom:0!important;opacity:1!important;visibility:visible!important;display:block!important;transform:none!important;filter:none!important}
+  const STYLE = `:host{all:initial!important;position:fixed!important;z-index:2147483646!important;right:0!important;bottom:0!important;opacity:1!important;visibility:visible!important;display:block!important;transform:none!important;filter:none!important}
     [hidden]{display:none!important}
     button{all:unset;cursor:pointer;position:fixed;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgb(0 0 0/28%)}
     button:focus-visible{outline:3px solid #0f766e}
@@ -40,8 +40,8 @@
   const hideFill = document.createElement("style");
   hideFill.textContent = "parakh-fill{display:none!important}";
 
-  // While the icon is on the page, it stays on top of the Fill box, and the box
-  // sits above it when the icon is in the corner.
+  // The Fill box draws over the icon, so its words are never covered, and sits
+  // above the corner when the icon is there.
   const liftFill = document.createElement("style");
 
   const width = () => Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
@@ -55,8 +55,7 @@
     icon.style.bottom = `${bottom}px`;
     closer.style.right = `${right - 2}px`;
     closer.style.bottom = `${bottom + SIZE - BADGE + 2}px`;
-    const lift = right < 80 && bottom < 84 ? ";bottom:84px!important" : "";
-    liftFill.textContent = `parakh-fill{z-index:2147483646!important${lift}}`;
+    liftFill.textContent = right < 80 && bottom < 84 ? "parakh-fill{bottom:84px!important}" : "";
   }
 
   // After the extension is reloaded an old page can no longer save, which is fine.

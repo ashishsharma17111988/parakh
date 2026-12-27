@@ -210,7 +210,7 @@ button:disabled {
 }
 button.primary,
 .button.primary,
-button[type="submit"] {
+button[type="submit"]:not(.secondary) {
   border-color: var(--brand-fill);
   background: var(--brand-fill);
   box-shadow: 0 2px 8px rgb(15 118 110 / 30%);

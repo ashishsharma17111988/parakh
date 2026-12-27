@@ -130,6 +130,10 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   await panel().evaluate(() => (document.body.dataset.kept = "yes"));
   await site.mouse.click(200, 400);
   await expect(fill).toBeVisible();
+  // The box draws over the icon wherever it was dragged, so its words stay readable.
+  const layer = (tag) =>
+    site.locator(tag).evaluate((node) => Number(node.ownerDocument.defaultView.getComputedStyle(node).zIndex));
+  expect(await layer("parakh-fill")).toBeGreaterThan(await layer("parakh-float"));
   // The Fill box stays above the icon in the corner.
   const box = await fill.boundingBox();
   expect(box.y + box.height).toBeLessThanOrEqual(700 - 24 - 48);
