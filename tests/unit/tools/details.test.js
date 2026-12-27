@@ -23,7 +23,12 @@ test("saves only known, filled fields", async () => {
   const storage = memory();
   assert.equal(await readDetails(storage), null);
   await saveDetails(storage, { details: { email: " a@b.co ", city: "", password: "x" }, answers: { Other: "no" } });
-  assert.deepEqual(await storage.get(DETAILS_KEY), { details: { email: "a@b.co" }, answers: {}, education: [] });
+  assert.deepEqual(await storage.get(DETAILS_KEY), {
+    details: { email: "a@b.co" },
+    answers: {},
+    education: [],
+    experience: [],
+  });
 });
 
 test("a new draft never replaces what the person wrote", () => {

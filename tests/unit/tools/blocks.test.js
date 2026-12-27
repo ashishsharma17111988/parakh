@@ -45,7 +45,7 @@ test("no empty block is guessed while a college on the form is not recognised", 
 
 test("plans what is saved and asks for the rest, under each college's name", () => {
   const fields = [...block(1), ...block(2)];
-  const { plan, open, blockOf } = planBlocks(fields, [USF]);
+  const { plan, open, blockOf } = planBlocks(fields, { education: [USF] });
   assert.deepEqual(plan, [
     { id: "s1", value: USF.school, by: "code" },
     { id: "d1", value: "MS", by: "code" },
@@ -57,7 +57,7 @@ test("plans what is saved and asks for the rest, under each college's name", () 
 
 test("a dropdown takes a saved value only as one of its own options", () => {
   const fields = [block(1)[0], field("d", "Degree", { type: "select", options: ["Master of Science"] })];
-  assert.deepEqual(planBlocks(fields, [USF]).open, ["d"]);
+  assert.deepEqual(planBlocks(fields, { education: [USF] }).open, ["d"]);
 });
 
 test("what was saved in a block is learned under the college typed or shown", () => {
@@ -67,11 +67,11 @@ test("what was saved in a block is learned under the college typed or shown", ()
     { id: "s2", value: "City Institute" },
     { id: "g2", value: "8" },
   ];
-  assert.deepEqual(learnedEntries(fields, answers), [
+  assert.deepEqual(learnedEntries(fields, answers).education, [
     { school: "MIT", degree: "BTech" },
     { school: "City Institute", gpa: "8" },
   ]);
-  assert.deepEqual(learnedEntries(block(3), [{ id: "d3", value: "BA" }]), []);
+  assert.deepEqual(learnedEntries(block(3), [{ id: "d3", value: "BA" }]).education, []);
 });
 
 test("learning a college adds to it and does not count as approving the details", async () => {
@@ -86,7 +86,7 @@ test("learning a college adds to it and does not count as approving the details"
 });
 
 test("choices are offered only for a block Parakh names, and never a college already written", () => {
-  const names = (fields, entries) => planBlocks(fields, entries).blocks.map(({ choices }) => choices);
+  const names = (fields, entries) => planBlocks(fields, { education: entries }).blocks.map(({ choices }) => choices);
   assert.deepEqual(names([...block(1), ...block(2)], [MIT, USF]), [
     ["MIT", USF.school],
     ["MIT", USF.school],
@@ -98,7 +98,7 @@ test("choices are offered only for a block Parakh names, and never a college alr
 test("a swap replaces only what Parakh typed, and empties what the new college lacks", () => {
   const fields = [...block(1, "MIT")];
   const entries = [{ ...MIT, gpa: "8" }, USF];
-  const swapped = swapBlocks(fields, entries, [{ id: "s1", school: USF.school }]);
+  const swapped = swapBlocks(fields, { education: entries }, [{ id: "s1", from: "MIT", to: USF.school }]);
   assert.deepEqual(swapped.plan, [
     { id: "s1", value: USF.school, was: "MIT" },
     { id: "d1", value: "MS", was: "BTech" },
@@ -106,5 +106,70 @@ test("a swap replaces only what Parakh typed, and empties what the new college l
   ]);
   assert.deepEqual(swapped.open, ["g1"]);
   assert.equal(swapped.blockOf.get("d1").title, USF.school);
-  assert.deepEqual(swapBlocks(fields, entries, [{ id: "s1", school: "Nowhere" }]).plan, []);
+  assert.deepEqual(swapBlocks(fields, { education: entries }, [{ id: "s1", from: "MIT", to: "Nowhere" }]).plan, []);
+});
+
+// Some sites ask the job title before the company.
+const job = (n, held = "") => [
+  field(`t${n}`, "Job Title*"),
+  field(`c${n}`, "Company*", { held, filled: held !== "" }),
+  field(`l${n}`, "Location"),
+  field(`w${n}`, "I currently work here", { type: "checkbox" }),
+  field(`f${n}`, "From*"),
+  field(`u${n}`, "To*"),
+  field(`r${n}`, "Role Description", { type: "textarea" }),
+];
+const NOW = { company: "Acme", title: "Lead", from: "03/2021", to: "Present", description: "Leads." };
+const BEFORE = { company: "Acme", title: "Engineer", from: "2018", to: "2021" };
+
+test("a job block takes the title before its company, and its own tick box", () => {
+  const found = findBlocks([...job(1), ...job(2)]);
+  assert.deepEqual(
+    found.map(({ kind, slots }) => [kind, slots.map(([name]) => name)]),
+    [
+      ["experience", ["title", "location", "from", "to", "description"]],
+      ["experience", ["title", "location", "from", "to", "description"]],
+    ],
+  );
+  assert.deepEqual(
+    found.map(({ ticks }) => ticks.map(({ id }) => id)),
+    [["w1"], ["w2"]],
+  );
+});
+
+test("jobs fill the latest first, never typing Present, and two at one company are told apart", () => {
+  const fields = [...job(1), ...job(2)];
+  const { plan, open, blockOf, blocks } = planBlocks(fields, { experience: [BEFORE, NOW] });
+  const typed = Object.fromEntries(plan.map(({ id, value }) => [id, value]));
+  assert.equal(typed.t1, "Lead");
+  assert.equal(typed.t2, "Engineer");
+  assert.equal(typed.u2, "2021");
+  assert.ok(open.includes("u1"));
+  assert.equal(blockOf.get("w1").title, "Acme, Lead");
+  assert.deepEqual(blocks[0].choices, ["Acme, Engineer", "Acme, Lead"]);
+});
+
+test("a lone company and title is an ordinary question until a job is saved", () => {
+  const fields = [field("c", "Company"), field("t", "Job title")];
+  assert.equal(planBlocks(fields, {}).blockOf.size, 0);
+  assert.equal(planBlocks(fields, { experience: [NOW] }).plan.length, 2);
+  assert.deepEqual(
+    learnedEntries(fields, [
+      { id: "c", value: "Acme" },
+      { id: "t", value: "Lead" },
+    ]).experience,
+    [{ company: "Acme", title: "Lead" }],
+  );
+});
+
+test("learning a second job at one company keeps both", async () => {
+  const storage = memoryStorage();
+  await learnEntries(storage, [{ company: "Acme", title: "Lead" }], "experience");
+  await learnEntries(storage, [{ company: "Acme", title: "Engineer" }], "experience");
+  await learnEntries(storage, [{ company: "Acme", title: "Lead", location: "Pune" }], "experience");
+  const { experience } = await readDetails(storage);
+  assert.deepEqual(experience, [
+    { company: "Acme", title: "Lead", location: "Pune" },
+    { company: "Acme", title: "Engineer" },
+  ]);
 });

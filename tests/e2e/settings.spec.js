@@ -112,6 +112,7 @@ test("saving returns to the guide, and details are drafted as soon as a resume i
         details: { email: "asha@example.com" },
         answers: { "Tell us about yourself": "I build services." },
         education: [{ school: "State College", degree: "B.Tech" }],
+        experience: [{ company: "Acme", title: "Tester", description: "Built payments." }],
       },
     });
   });
@@ -140,6 +141,8 @@ test("saving returns to the guide, and details are drafted as soon as a resume i
   expect(sent.answers).toEqual({ "Tell us about yourself": "I build services, mostly payments." });
   await page.getByLabel("City").fill("Pune");
   await expect(page.getByLabel("School or university")).toHaveValue("State College");
+  await expect(page.getByLabel("Description")).toHaveValue("Built payments.");
+  await expect(page.getByRole("button", { name: "Add a job" })).toBeVisible();
   await page.getByRole("button", { name: "Add a college" }).click();
   await page.getByLabel("School or university").last().fill("City Institute");
   await page.getByLabel("Degree").last().fill("Diploma");

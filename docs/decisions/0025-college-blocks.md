@@ -19,3 +19,7 @@ A form asks for each college as its own block of boxes under the same names, suc
 - A dropdown is filled only when a saved value reads the same as one of its options, so a degree written another way is asked once, and the pick is remembered.
 - A block is only found when its college name box comes before its other boxes.
 - Where Parakh named a block itself, the panel offers the other saved colleges. A swap replaces or empties only a box that still reads as what Parakh typed there, and only a real pick by the person starts it.
+
+## Work experience
+
+Jobs work the same way, matched on the company name box, which Parakh also reads. Some sites put the job title before the company, so that box joins the block that follows. "I currently work here" is shown with its job and ticked only by the person. "Present" is never typed as a date. Two jobs at one company are told apart by their titles. A lone company and title pair is an ordinary question until a job history is saved.

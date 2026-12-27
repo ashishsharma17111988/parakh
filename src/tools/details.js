@@ -35,6 +35,21 @@ export const SECTIONS = Object.freeze({
       gpa: "GPA",
     },
   },
+  experience: {
+    title: "Work experience",
+    one: "job",
+    key: "company",
+    also: "title",
+    long: ["description"],
+    fields: {
+      company: "Company",
+      title: "Job title",
+      location: "Location",
+      from: "From",
+      to: "To",
+      description: "Description",
+    },
+  },
 });
 const MAX_ENTRIES = 10;
 
@@ -49,6 +64,10 @@ export const sameName = (a, b) => {
       .trim();
   return plain(a) !== "" && plain(a) === plain(b);
 };
+
+// Two entries are one when the name matches and, for jobs, the titles do not differ.
+export const sameEntry = ({ key, also }, a, b) =>
+  sameName(a[key], b[key]) && (!a[also] || !b[also] || sameName(a[also], b[also]));
 
 const clean = (values, keys) =>
   Object.fromEntries(keys.map((key) => [key, String(values?.[key] ?? "").trim()]).filter(([, value]) => value));
@@ -84,10 +103,11 @@ export const isApproved = (saved) =>
 // Adds to the saved entries what the person typed into a form.
 export async function learnEntries(storage, entries, name = "education") {
   if (entries.length === 0) return;
-  const { key } = SECTIONS[name];
+  const section = SECTIONS[name];
+  const { key } = section;
   const saved = normalizeDetails(await storage.get(DETAILS_KEY));
   for (const entry of entries) {
-    const at = saved[name].findIndex((own) => sameName(own[key], entry[key]));
+    const at = saved[name].findIndex((own) => sameEntry(section, own, entry));
     if (at === -1) saved[name].push(entry);
     else saved[name][at] = { ...saved[name][at], ...entry, [key]: saved[name][at][key] };
   }
@@ -107,8 +127,8 @@ export function mergeDraft(current, draft, sent = current) {
   const refined = Object.entries(drafted.answers).filter(
     ([question]) => mine.answers[question] === before.answers[question],
   );
-  const entries = Object.entries(SECTIONS).map(([name, { key }]) => {
-    const match = (entry) => (other) => sameName(entry[key], other[key]);
+  const entries = Object.entries(SECTIONS).map(([name, section]) => {
+    const match = (entry) => (other) => sameEntry(section, entry, other);
     const kept = mine[name].map((own) => ({ ...drafted[name].find(match(own)), ...own }));
     return [name, [...kept, ...drafted[name].filter((one) => !mine[name].some(match(one)))]];
   });
