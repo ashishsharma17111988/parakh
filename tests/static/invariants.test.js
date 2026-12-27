@@ -41,10 +41,15 @@ test("the icon loader only reads files inside the extension", () => {
   assert.deepEqual(source.match(/fetch\([^)]*\)/g), ["fetch(chromeApi.runtime.getURL(`icons/icon${size}.png`)"]);
 });
 
-test("the form filler never clicks, submits or presses a key", () => {
+test("the form filler clicks only a radio button it is choosing, and never submits", () => {
   const source = read(join(root, "src", "ports", "form-fields.js"));
   assert.match(read(join(root, "src", "ports", "fill-panel.js")), /if \(!event\.isTrusted\) return/);
-  assert.doesNotMatch(source, /\.click\(|\.submit\(|requestSubmit|KeyboardEvent|"submit"\)/);
+  // The one click allowed (ADR 0024). The end to end tests check what it lands on.
+  assert.equal(source.split("choice.click()").length, 2);
+  assert.doesNotMatch(
+    source.replace("choice.click()", ""),
+    /\.click\(|\.submit\(|requestSubmit|KeyboardEvent|"submit"\)/,
+  );
 });
 
 test("the extension holds no API key and never calls OpenAI itself", () => {
