@@ -3,7 +3,8 @@
 // applied, with an Undo. When Parakh cannot tell, the popup asks. It only sees
 // pages Chrome already lets it into, and only a yes or no leaves the page.
 
-import { findFinished, listApplications, setStatus, updateApplication } from "../tools/applications.js";
+import { activeTabId, inject } from "../ports/inject.js";
+import { findFinished, jobName, listApplications, setStatus, updateApplication } from "../tools/applications.js";
 
 export const WATCH_KEY = "appliedWatch"; // session: { tabs, notYet, undo }
 
@@ -16,11 +17,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
   const read = async () => ({ tabs: {}, notYet: [], undo: null, ...(await session.get(WATCH_KEY)) });
   const write = (watch) => session.set(WATCH_KEY, watch);
 
-  async function inject(tabId, func, args = []) {
-    const [injection] = await chromeApi.scripting.executeScript({ target: { tabId }, func, args });
-    return injection?.result;
-  }
-  const activeTab = async () => (await chromeApi.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
+  const run = (tabId, func, args) => inject(chromeApi, { tabId }, func, args);
 
   // The jobs still at applying, the one Apply was last pressed for first.
   async function waiting(skip = []) {
@@ -49,18 +46,17 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     const tabs = { ...watch.tabs };
     delete tabs[tabId];
     await write({ ...watch, tabs, undo: { tabId, id: job.id, status: job.status } });
-    await inject(tabId, page.showPanel, [panel]);
+    await run(tabId, page.showPanel, [panel]);
     return true;
   }
 
-  const named = ({ title, company }) => (company ? `${title} at ${company}` : title);
   const jobById = async (id) => (await listApplications(storage)).find((job) => job.id === id);
 
   // True when the page says the job takes no more applications.
   async function closed(tabId, jobId) {
     const job = await jobById(jobId);
-    if (!job || job.status === "applied" || (await inject(tabId, page.showsClosed)) !== true) return false;
-    const note = `${named(job)} no longer accepts applications. Marked Closed in your tracker.`;
+    if (!job || job.status === "applied" || (await run(tabId, page.showsClosed)) !== true) return false;
+    const note = `${jobName(job)} no longer accepts applications. Marked Closed in your tracker.`;
     return settle(tabId, job, "closed", { mode: "closed", note });
   }
 
@@ -69,10 +65,10 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
   async function outcome(tabId, jobId) {
     try {
       if (await closed(tabId, jobId)) return true;
-      if ((await inject(tabId, page.showsConfirmation)) !== true) return false;
+      if ((await run(tabId, page.showsConfirmation)) !== true) return false;
       const job = await jobById(jobId);
       if (job?.status !== "applying") return false;
-      const note = `This page says your application for ${named(job)} was received.`;
+      const note = `This page says your application for ${jobName(job)} was received.`;
       return await settle(tabId, job, "applied", { mode: "applied", note });
     } catch {
       return false; // another website, or Parakh is locked: the popup will ask
@@ -99,7 +95,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     // Apply was pressed on the page in front.
     async started(jobId) {
       await updateApplication(storage, { id: jobId }, { applyingSince: clock.now().toISOString() });
-      await watchTab(await activeTab(), jobId);
+      await watchTab(await activeTabId(chromeApi), jobId);
     },
 
     // A form is being filled in this tab.

@@ -9,10 +9,12 @@ import { readProfile } from "../tools/profile.js";
 import { showsSkill } from "../tools/quick-check.js";
 import { jobTabs } from "../ports/job-tab.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
+import { shortDate } from "../ui/dates.js";
 import { el, withChildren } from "../ui/dom.js";
 import { createFollowView } from "../ui/follow-view.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
+import { createJobNotices } from "./job-notices.js";
 import { renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
 import { createWindowBar } from "./window-bar.js";
@@ -41,6 +43,8 @@ const PLUS_EXPLAINED_KEY = "plusExplained"; // a plain yes or no, nothing person
 let onScreen = {}; // the run and the quick check now shown, to redraw after +
 let onProfile = false; // a profile page offers to save it, not to review it
 let shownId = null; // the run on screen, so a new one resets the job buttons
+
+const { askIfApplied, checkApplied, sayApplied, saySkipped } = createJobNotices({ $, send, say, markButtons });
 
 const jobButtons = () => [
   { button: $("apply-job"), action: "apply_job", label: "Apply", done: "Applying", status: "applying" },
@@ -149,8 +153,7 @@ const skillActions = {
 function showSaved(run) {
   $("saved").hidden = !run?.savedAt || run.status !== "done";
   if ($("saved").hidden) return;
-  const when = new Date(run.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  $("saved-when").textContent = `Saved review · ${when} · no AI call`;
+  $("saved-when").textContent = `Saved review · ${shortDate(run.savedAt)} · no AI call`;
   $("saved-changed").hidden = !run.profileChanged;
 }
 
@@ -276,13 +279,6 @@ for (const { button, action } of jobButtons()) {
   });
 }
 
-// Focus goes to the pop-up itself, not its first button. Done here, because the
-// autofocus attribute is blocked in the panel, which is a frame on another site.
-$("finished-open").addEventListener("click", () => {
-  $("finished-dialog").showModal();
-  $("finished-dialog").focus();
-});
-$("finished-close").addEventListener("click", () => $("finished-dialog").close());
 $("fill-form").addEventListener("click", async () => {
   $("fill-form").disabled = true;
   const reply = await send({ action: "form", step: "fill" });
@@ -312,96 +308,6 @@ async function offerFill() {
 // A browser pop-up, a panel on the page, or a tab of its own.
 const windowBar = createWindowBar({ win: window, chromeApi: chrome });
 document.documentElement.classList.add(windowBar.view);
-
-// Jobs left at applying are asked about, since Parakh cannot always tell.
-function finishedRow({ id, title, company }) {
-  const name = company ? `${title} at ${company}` : title;
-  const row = el("li");
-  const press = (text, applied, props) => {
-    const button = el("button", text, { type: "button", "aria-label": `${text}: ${name}`, ...props });
-    button.addEventListener("click", async () => {
-      await send({ action: "form", step: "applied_answer", jobId: id, applied });
-      row.remove();
-      showFinishedCount();
-    });
-    return button;
-  };
-  const buttons = el("div", "", { class: "pair" });
-  buttons.append(press("Yes, applied", true, { class: "primary" }), press("Not yet", false));
-  row.append(el("p", name), buttons);
-  return row;
-}
-
-async function askIfApplied() {
-  const jobs = (await send({ action: "form", step: "applied_pending" })).data?.jobs ?? [];
-  $("finished-list").replaceChildren(...jobs.map(finishedRow));
-  showFinishedCount();
-}
-
-// Only the count shows until it is pressed, so a long list does not fill the popup.
-function showFinishedCount() {
-  const left = $("finished-list").children.length;
-  $("finished-count").textContent = left;
-  $("finished").hidden = left === 0;
-  if (!left) $("finished-dialog").close();
-}
-
-function sayApplied({ title, company, appliedAt }) {
-  const when = appliedAt ? `, on ${shortDate(appliedAt)}` : "";
-  $("already-note").textContent = `${title}${company ? ` at ${company}` : ""}${when}.`;
-  $("already").hidden = false;
-  $("already-mark").hidden = true;
-}
-
-const shortDate = (when) => new Date(when).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-
-function sayClosed({ id, title, company, closedAt, closedSeen }) {
-  const name = company ? `${title} at ${company}` : title;
-  const how = closedSeen ? "Parakh saw the closed notice" : "You marked it closed";
-  $("closed-note").textContent =
-    `${name} no longer accepts applications.${closedAt ? ` ${how} on ${shortDate(closedAt)}.` : ""}`;
-  $("closed-reopen").dataset.job = id;
-  $("closed-notice").hidden = false;
-  $("review").classList.add("job-closed"); // nothing else to do with this job
-}
-
-// A job the person passed over shows that, and a way back, and nothing else.
-function saySkipped({ id, title, company, skippedAt, score, missing }) {
-  const name = el("p");
-  name.append(el("strong", title), company ? ` at ${company}` : "");
-  $("skipped-name").replaceChildren(name);
-  const parts = [];
-  if (score !== undefined) {
-    const skills = missing ? `, ${missing} ${missing === 1 ? "skill" : "skills"} missing` : "";
-    parts.push(`${score < 70 ? "Not a match: " : ""}${score} out of 100${skills}.`);
-  }
-  parts.push(`Skipped on ${shortDate(skippedAt)}.`);
-  $("skipped-why").textContent = parts.join(" ");
-  $("unskip").dataset.job = id;
-  $("skipped-notice").hidden = false;
-  $("review").classList.add("job-skipped");
-}
-
-$("unskip").addEventListener("click", async (event) => {
-  const reply = await send({ action: "form", step: "unskip", jobId: event.target.dataset.job });
-  if (!reply.ok) return say(reply.error);
-  $("skipped-notice").hidden = true;
-  $("review").classList.remove("job-skipped");
-  markButtons(null);
-});
-
-async function checkApplied() {
-  const job = (await send({ action: "form", step: "applied_here" })).data?.job;
-  if (job?.status === "skipped") saySkipped(job);
-  else if (job?.status === "applied") sayApplied(job);
-  else if (job) sayClosed(job);
-}
-
-$("closed-reopen").addEventListener("click", async (event) => {
-  const reply = await send({ action: "form", step: "closed_undo", jobId: event.target.dataset.job });
-  if (!reply.ok) return say(reply.error);
-  location.reload(); // draws the page again as a job that is open
-});
 
 $("already-mark").addEventListener("click", async () => {
   const reply = await send({ action: "form", step: "applied_rated", ...quickJob() });
@@ -439,12 +345,12 @@ chrome.storage.session.onChanged.addListener((changes) => {
 async function start() {
   if (!(await showGate())) return;
   tabUrl = await openTabUrl();
-  askIfApplied();
+  void askIfApplied();
   onProfile = parseLinkedInUrl(tabUrl) !== null;
   $("linkedin").hidden = !onProfile;
   $("start-form").hidden = onProfile;
   if (onProfile) return;
-  offerFill();
+  void offerFill();
   await loadSkills();
   const reply = await send({ action: "get_run" });
   if (!reply.ok) return say(reply.error);
@@ -481,4 +387,4 @@ renderBrandBar($("app-bar"), { popup: true, inline: windowBar.view === "tabbed" 
 windowBar.addTo($("app-bar"));
 addFollowSwitch();
 createFollowView();
-start();
+void start();

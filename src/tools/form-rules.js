@@ -1,0 +1,34 @@
+// What Parakh makes of the fields read from a form. No browser here, only rules.
+
+import { neverSave } from "./answer-bank.js";
+
+export const isEmail = ({ type, label }) => type === "email" || (type === "text" && /e-?mail/i.test(label));
+// An application form takes a resume, or asks at least two of who you are. A
+// comment box with attachments, a search or a sign-in does neither.
+const WHO_YOU_ARE = [isEmail, ({ label }) => /\bname\b/i.test(label), ({ label }) => /phone|mobile/i.test(label)];
+export const looksLikeApplication = (fields) =>
+  fields.length >= 3 &&
+  (fields.some(({ resume }) => resume) || WHO_YOU_ARE.filter((asks) => fields.some(asks)).length >= 2);
+
+export const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
+// Ticking a lone box is consent, a file is theirs to attach, a secret is never asked for here,
+// and a button pair still listed as buttons would send the form.
+export const answerable = ({ type, label }) => !["checkbox", "file", "buttons"].includes(type) && !neverSave(label);
+// What the popup says about the form: how much is in, and what Fill cannot do.
+export function progressOf(fields, hasResume) {
+  const theirs = (field) => !field.filled && !answerable(field) && !(field.resume && hasResume);
+  return {
+    filled: fields.filter((field) => field.filled).length,
+    total: fields.length,
+    yours: fields
+      .filter(theirs)
+      .map((field) => field.label)
+      .filter(Boolean),
+  };
+}
+// The panel sends ids back, and the label must still match. A form that added or
+// dropped a box has new numbers, so then the label alone does, if only one has it.
+export function stillThere(fields, asked) {
+  const named = fields.filter(({ label }) => label === asked.label);
+  return named.find(({ id }) => id === asked.id) ?? (named.length === 1 ? named[0] : undefined);
+}

@@ -2,14 +2,9 @@
 // they survive the worker being stopped and restarted.
 import { createAgentServer } from "../ports/agent-server.js";
 import { showFillPanel } from "../ports/fill-panel.js";
-import {
-  asksForNewPassword,
-  fillFormFields,
-  readFormFields,
-  showsClosed,
-  showsConfirmation,
-} from "../ports/form-fields.js";
+import { fillFormFields, readFormFields } from "../ports/form-fields.js";
 import { jobTabs } from "../ports/job-tab.js";
+import { asksForNewPassword, showsClosed, showsConfirmation } from "../ports/page-checks.js";
 import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";

@@ -145,7 +145,6 @@ export function showFillPanel(state) {
   // Asks for drafts and puts them in the boxes. Nothing reaches the page yet.
   async function draft(questions, pressed) {
     pressed.disabled = true;
-    status.textContent = "Drafting...";
     status.textContent = "";
     const reply = await send(
       "draft",

@@ -7,9 +7,11 @@
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
 
-import { answersFor, cleanQuestion, neverSave, readSaved, rememberAnswers } from "../tools/answer-bank.js";
+import { activeTabId, inject } from "../ports/inject.js";
+import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
 import { readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
+import { answerable, isEmail, labelsOf, looksLikeApplication, progressOf, stillThere } from "../tools/form-rules.js";
 import { modelField } from "../tools/model-choice.js";
 import { readProfile } from "../tools/profile.js";
 import { readKeptResume } from "../tools/resume-file.js";
@@ -18,14 +20,6 @@ export const FILL_TABS_KEY = "fillTabs";
 const FILL_SITES_KEY = "fillSites"; // the website each of those tabs was on
 const NO_ACCESS = "Parakh cannot reach this page. Click the Parakh icon while the form is open.";
 const fail = (error) => ({ ok: false, error });
-
-const isEmail = ({ type, label }) => type === "email" || (type === "text" && /e-?mail/i.test(label));
-// An application form takes a resume, or asks at least two of who you are. A
-// comment box with attachments, a search or a sign-in does neither.
-const WHO_YOU_ARE = [isEmail, ({ label }) => /\bname\b/i.test(label), ({ label }) => /phone|mobile/i.test(label)];
-export const looksLikeApplication = (fields) =>
-  fields.length >= 3 &&
-  (fields.some(({ resume }) => resume) || WHO_YOU_ARE.filter((asks) => fields.some(asks)).length >= 2);
 
 // A site that reads an attached resume redraws its form, wiping what was typed
 // meanwhile. The form has settled once it looks the same this many times over.
@@ -36,29 +30,6 @@ const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
 
 const NO_EMAIL = "Add your email under Your details in Parakh settings first.";
-
-const labelsOf = (fields, ids) => fields.filter((field) => ids.includes(field.id)).map((field) => field.label);
-// Ticking a lone box is consent, a file is theirs to attach, a secret is never asked for here,
-// and a button pair still listed as buttons would send the form.
-const answerable = ({ type, label }) => !["checkbox", "file", "buttons"].includes(type) && !neverSave(label);
-// What the popup says about the form: how much is in, and what Fill cannot do.
-function progressOf(fields, hasResume) {
-  const theirs = (field) => !field.filled && !answerable(field) && !(field.resume && hasResume);
-  return {
-    filled: fields.filter((field) => field.filled).length,
-    total: fields.length,
-    yours: fields
-      .filter(theirs)
-      .map((field) => field.label)
-      .filter(Boolean),
-  };
-}
-// The panel sends ids back, and the label must still match. A form that added or
-// dropped a box has new numbers, so then the label alone does, if only one has it.
-function stillThere(fields, asked) {
-  const named = fields.filter(({ label }) => label === asked.label);
-  return named.find(({ id }) => id === asked.id) ?? (named.length === 1 ? named[0] : undefined);
-}
 
 // page holds the functions that run inside the web page.
 export function createFillForm({
@@ -73,14 +44,8 @@ export function createFillForm({
 }) {
   const busy = new Set();
 
-  async function inject(tabId, func, args = [], frameId = 0) {
-    const target = { tabId, ...(frameId && { frameIds: [frameId] }) };
-    const [injection] = await chromeApi.scripting.executeScript({ target, func, args });
-    return injection?.result;
-  }
-  const show = (tabId, state) => inject(tabId, page.showPanel, [state]);
-
-  const activeTab = async () => (await chromeApi.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.id;
+  const run = (tabId, func, args, frameId) => inject(chromeApi, { tabId, frameId }, func, args);
+  const show = (tabId, state) => run(tabId, page.showPanel, [state]);
   const readTabs = async () => (await session.get(FILL_TABS_KEY)) ?? [];
   const siteOf = async (tabId) => hostOf((await chromeApi.tabs.get(tabId)).url);
   const readSites = async () => (await session.get(FILL_SITES_KEY)) ?? {};
@@ -124,7 +89,7 @@ export function createFillForm({
   // Many career pages hold the form in a frame from the hiring system. Only a
   // frame that asks for a resume counts, so an advert's sign-up box is left alone.
   async function readForm(tabId) {
-    const top = (await inject(tabId, page.readFields)) ?? [];
+    const top = (await run(tabId, page.readFields)) ?? [];
     if (looksLikeApplication(top)) return { frameId: 0, fields: top };
     const target = { tabId, allFrames: true };
     const frames = await chromeApi.scripting.executeScript({ target, func: page.readFields }).catch(() => []);
@@ -135,7 +100,7 @@ export function createFillForm({
   }
   const readFields = async (tabId) => (await readForm(tabId)).fields;
   const typeIn = async (tabId, plan, frameId) =>
-    (await inject(tabId, page.fillFields, [plan], frameId)) ?? { filled: [], failed: [] };
+    (await run(tabId, page.fillFields, [plan], frameId)) ?? { filled: [], failed: [] };
 
   // Opens each empty dropdown the site draws itself, to learn what it offers.
   // One that offers nothing until typed in stays a box to type in.
@@ -176,7 +141,7 @@ export function createFillForm({
   // A short create-account page gets the saved email and nothing else. Nothing
   // is sent to the server, and the password boxes are never read or filled.
   const isSignUp = async (tabId, fields) =>
-    !looksLikeApplication(fields) && fields.some(isEmail) && (await inject(tabId, page.asksForNewPassword)) === true;
+    !looksLikeApplication(fields) && fields.some(isEmail) && (await run(tabId, page.asksForNewPassword)) === true;
 
   async function fillEmail(tabId, fields) {
     const email = (await readDetails(storage))?.details.email;
@@ -274,7 +239,7 @@ export function createFillForm({
     // Is there an application form in front of the person?
     async detect() {
       try {
-        const tabId = await activeTab();
+        const tabId = await activeTabId(chromeApi);
         const fields = await readFields(tabId);
         const signUp = await isSignUp(tabId, fields);
         if (signUp || !looksLikeApplication(fields)) return { ok: true, data: { found: signUp, signUp } };
@@ -288,7 +253,7 @@ export function createFillForm({
     // Answers as soon as the page says it is filling, so the popup can close.
     // `done` settles when the filling ends.
     async start(tabId) {
-      const target = tabId ?? (await activeTab());
+      const target = tabId ?? (await activeTabId(chromeApi));
       if (busy.has(target)) return fail("Parakh is already filling this page.");
       busy.add(target); // taken before the first await, so a double click fills once
       let done = null;
@@ -312,7 +277,7 @@ export function createFillForm({
 
     // Writes long answers into the panel, not the page. The person reads them first.
     async draft(tabId, asked) {
-      const target = tabId ?? (await activeTab());
+      const target = tabId ?? (await activeTabId(chromeApi));
       return alone(target, async () => {
         const fields = await readFields(target);
         const panelId = new Map(); // the panel knows each box by its old number
@@ -331,7 +296,7 @@ export function createFillForm({
 
     // Types what the person wrote into the page and keeps it for later forms.
     async save(tabId, answers) {
-      const target = tabId ?? (await activeTab());
+      const target = tabId ?? (await activeTabId(chromeApi));
       return alone(target, async () => {
         const { frameId, fields } = await readForm(target);
         const entries = answers

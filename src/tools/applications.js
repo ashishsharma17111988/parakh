@@ -18,6 +18,8 @@ export function cleanUrl(raw) {
   }
 }
 
+export const jobName = ({ title, company }) => (company ? `${title} at ${company}` : title);
+
 const asList = (value) => (Array.isArray(value) ? value : []);
 export const sortByScore = (list) =>
   [...list].sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || b.savedAt.localeCompare(a.savedAt));
