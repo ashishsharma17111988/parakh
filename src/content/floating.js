@@ -8,6 +8,13 @@
   globalThis.parakhFloating = true;
 
   const KEY = "floatingIcon";
+  const SPOT = "floatingSpot"; // local: where the person dragged the icon to
+  const CORNER = { right: 16, bottom: 24 };
+  const SIZE = 48;
+  const STEP = 16; // one press of an arrow key
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  let spot = CORNER;
+  let dragged = false; // the click that ends a drag does not open Parakh
   let host = null;
   let frame = null;
   let root = null;
@@ -16,7 +23,7 @@
     [hidden]{display:none!important}
     button{all:unset;cursor:pointer;position:fixed;display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgb(0 0 0/28%)}
     button:focus-visible{outline:3px solid #0f766e}
-    .open{right:16px;bottom:24px;width:48px;height:48px}
+    .open{width:48px;height:48px;touch-action:none}
     .open img{width:34px;height:34px}
     iframe{position:fixed;top:10px;right:10px;width:380px;height:calc(100vh - 20px);border:0;border-radius:14px;background:#fff;box-shadow:0 10px 30px rgb(0 0 0/30%);color-scheme:normal}`;
 
@@ -25,9 +32,77 @@
   const hideFill = document.createElement("style");
   hideFill.textContent = "parakh-fill{display:none!important}";
 
-  // While the icon is on the page, the Fill box sits just above it.
+  // While the icon is on the page, it stays on top of the Fill box, and the box
+  // sits above it when the icon is in the corner.
   const liftFill = document.createElement("style");
-  liftFill.textContent = "parakh-fill{bottom:84px!important}";
+
+  const width = () => Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth);
+  const within = (value, room) => Math.min(Math.max(value, 0), Math.max(room - SIZE, 0));
+  const inside = ({ right, bottom }) => ({ right: within(right, width()), bottom: within(bottom, window.innerHeight) });
+
+  // A smaller window shows it at the edge, and keeps the place it was given.
+  function place(icon) {
+    const { right, bottom } = inside(spot);
+    icon.style.right = `${right}px`;
+    icon.style.bottom = `${bottom}px`;
+    const lift = right < 80 && bottom < 84 ? ";bottom:84px!important" : "";
+    liftFill.textContent = `parakh-fill{z-index:2147483646!important${lift}}`;
+  }
+
+  // After the extension is reloaded an old page can no longer save, which is fine.
+  function keep() {
+    try {
+      chrome.storage.local.set({ [SPOT]: spot }).catch(() => {});
+    } catch {
+      // Nothing to do: the icon has moved on this page all the same.
+    }
+  }
+
+  const shownAt = (icon) => ({ right: parseFloat(icon.style.right), bottom: parseFloat(icon.style.bottom) });
+
+  function moveBy(icon, from, x, y) {
+    spot = inside({ right: from.right - x, bottom: from.bottom - y });
+    place(icon);
+  }
+
+  function draggable(icon) {
+    let start = null;
+    icon.addEventListener("pointerdown", (event) => {
+      if (!event.isTrusted || event.button !== 0) return;
+      dragged = false;
+      start = { x: event.clientX, y: event.clientY, from: shownAt(icon) };
+      icon.setPointerCapture(event.pointerId);
+    });
+    icon.addEventListener("pointermove", (event) => {
+      if (!start) return;
+      const x = event.clientX - start.x;
+      const y = event.clientY - start.y;
+      // A shaky click is still a click.
+      dragged ||= Math.hypot(x, y) > 5;
+      if (dragged) moveBy(icon, start.from, x, y);
+    });
+    const drop = () => {
+      if (start && dragged) keep();
+      start = null;
+    };
+    icon.addEventListener("pointerup", drop);
+    icon.addEventListener("pointercancel", drop);
+    icon.addEventListener("keydown", (event) => {
+      dragged = false;
+      if (!event.isTrusted || !Object.hasOwn(ARROWS, event.key)) return;
+      event.preventDefault();
+      const [x, y] = ARROWS[event.key];
+      moveBy(icon, shownAt(icon), x * STEP, y * STEP);
+      keep();
+    });
+  }
+
+  // The panel opens on whichever side the icon is nearer.
+  function dock(panel) {
+    const left = inside(spot).right > (width() - SIZE) / 2;
+    panel.style.left = left ? "10px" : "auto";
+    panel.style.right = left ? "auto" : "10px";
+  }
 
   function button(className, label, onClick) {
     const node = document.createElement("button");
@@ -45,11 +120,17 @@
   let address = "";
 
   function showIcon() {
-    const open = button("open", "Open Parakh", showPanel);
+    const open = button("open", "Open Parakh", () => {
+      if (!dragged) showPanel();
+      dragged = false;
+    });
     const logo = document.createElement("img");
     logo.src = chrome.runtime.getURL("icons/icon48.png");
     logo.alt = "";
+    logo.draggable = false;
     open.append(logo);
+    draggable(open);
+    place(open);
     hideFill.remove();
     root.append(open);
   }
@@ -69,6 +150,7 @@
     document.documentElement.append(hideFill);
     root.querySelector(".open")?.remove();
     if (frame && address === location.href) {
+      dock(frame);
       frame.hidden = false;
       return;
     }
@@ -77,6 +159,7 @@
     frame = document.createElement("iframe");
     frame.src = chrome.runtime.getURL("popup/popup.html");
     frame.title = "Parakh";
+    dock(frame);
     root.append(frame);
   }
 
@@ -125,7 +208,20 @@
     reply(true);
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes[KEY]) show(changes[KEY].newValue === true);
+    if (area !== "local") return;
+    if (changes[SPOT]) {
+      spot = changes[SPOT].newValue ?? CORNER;
+      const icon = root?.querySelector(".open");
+      if (icon) place(icon);
+    }
+    if (changes[KEY]) show(changes[KEY].newValue === true);
   });
-  chrome.storage.local.get(KEY).then((saved) => show(saved[KEY] === true));
+  window.addEventListener("resize", () => {
+    const icon = root?.querySelector(".open");
+    if (icon) place(icon);
+  });
+  chrome.storage.local.get([KEY, SPOT]).then((saved) => {
+    spot = saved[SPOT] ?? CORNER;
+    show(saved[KEY] === true);
+  });
 })();
