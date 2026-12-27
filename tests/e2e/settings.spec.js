@@ -108,7 +108,11 @@ test("saving returns to the guide, and details are drafted as soon as a resume i
     sent = route.request().postDataJSON();
     if (sent.profile.resumeText.includes("Asha Rao") && ++asked === 1) await held;
     return route.fulfill({
-      json: { details: { email: "asha@example.com" }, answers: { "Tell us about yourself": "I build services." } },
+      json: {
+        details: { email: "asha@example.com" },
+        answers: { "Tell us about yourself": "I build services." },
+        education: [{ school: "State College", degree: "B.Tech" }],
+      },
     });
   });
   const page = await openSettings("resume");
@@ -135,6 +139,10 @@ test("saving returns to the guide, and details are drafted as soon as a resume i
   await expect(page.getByLabel("Tell us about yourself")).toHaveValue("I build services.");
   expect(sent.answers).toEqual({ "Tell us about yourself": "I build services, mostly payments." });
   await page.getByLabel("City").fill("Pune");
+  await expect(page.getByLabel("School or university")).toHaveValue("State College");
+  await page.getByRole("button", { name: "Add a college" }).click();
+  await page.getByLabel("School or university").last().fill("City Institute");
+  await page.getByLabel("Degree").last().fill("Diploma");
   if (process.env.PARAKH_SHOTS)
     await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/details.png`, fullPage: true });
   await page.getByRole("button", { name: "Approve and save" }).click();
@@ -142,6 +150,10 @@ test("saving returns to the guide, and details are drafted as soon as a resume i
   await page.goto(`${settingsUrl}#details`);
   await page.reload();
   await expect(page.getByLabel("City")).toHaveValue("Pune");
+  await page.getByText("City Institute").click();
+  await expect(page.getByLabel("Degree").last()).toHaveValue("Diploma");
+  await page.getByRole("button", { name: "Remove this college" }).last().click();
+  await expect(page.getByText("City Institute")).toHaveCount(0);
   expect(asked).toBe(2); // once after saving, once for Refine
   await page.goto(`${settingsUrl}#`);
   await expect(guide.getByRole("link", { name: "View or edit details" })).toBeVisible();

@@ -50,6 +50,22 @@ def test_refuses_what_the_profile_does_not_support(reply):
         draft(reply)
 
 
+def college(**values):
+    return call_tool(
+        "save_education", {name: values.get(name, "") for name in ["school", "degree", "field", "from", "to", "gpa"]}
+    )
+
+
+def test_keeps_each_college_the_profile_states():
+    profile = {"resumeText": "M.S. in Computer Science, University of South Florida, Aug 2013 to May 2015"}
+    stated = college(school="University of South Florida", degree="M.S.", field="Computer Science", to="05/2015")
+    found, llm = draft(stated, stated, college(school="MIT"), college(), profile=profile)
+    assert found["education"] == [
+        {"school": "University of South Florida", "degree": "M.S.", "field": "Computer Science"} | {"to": "05/2015"}
+    ]
+    assert "school" in last_result(llm)["error"]
+
+
 def test_needs_a_resume():
     with pytest.raises(DetailsError, match="resume"):
         asyncio.run(draft_details(profile={}, llm=ScriptedLlm([])))

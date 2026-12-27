@@ -23,7 +23,7 @@ test("saves only known, filled fields", async () => {
   const storage = memory();
   assert.equal(await readDetails(storage), null);
   await saveDetails(storage, { details: { email: " a@b.co ", city: "", password: "x" }, answers: { Other: "no" } });
-  assert.deepEqual(await storage.get(DETAILS_KEY), { details: { email: "a@b.co" }, answers: {} });
+  assert.deepEqual(await storage.get(DETAILS_KEY), { details: { email: "a@b.co" }, answers: {}, education: [] });
 });
 
 test("a new draft never replaces what the person wrote", () => {
@@ -42,6 +42,23 @@ test("refining replaces the standard answers, but not one typed while the model 
     "Tell us about yourself": "better",
     "Why should we hire you?": "typed since",
   });
+});
+
+test("a college is kept only with its name, and only its own fields", async () => {
+  const storage = memory();
+  await saveDetails(storage, { education: [{ school: " MIT ", degree: "BTech", grade: "x" }, { degree: "MS" }] });
+  assert.deepEqual((await readDetails(storage)).education, [{ school: "MIT", degree: "BTech" }]);
+});
+
+test("a new draft adds colleges and fills gaps, and never changes what is there", () => {
+  const mine = { education: [{ school: "The University of South Florida", degree: "MS" }] };
+  const draft = {
+    education: [{ school: "University of South Florida", degree: "Master", field: "CS" }, { school: "MIT" }],
+  };
+  assert.deepEqual(mergeDraft(mine, draft).education, [
+    { school: "The University of South Florida", degree: "MS", field: "CS" },
+    { school: "MIT" },
+  ]);
 });
 
 test("says where a detail was found", () => {

@@ -19,12 +19,50 @@ export const QUESTIONS = Object.freeze([
   "Describe your most recent role",
 ]);
 
+// The parts of a history a form asks about block by block. Each entry is told
+// apart by its key, and the list is kept with the most recent first.
+export const SECTIONS = Object.freeze({
+  education: {
+    title: "Education",
+    one: "college",
+    key: "school",
+    fields: {
+      school: "School or university",
+      degree: "Degree",
+      field: "Field of study",
+      from: "From",
+      to: "To",
+      gpa: "GPA",
+    },
+  },
+});
+const MAX_ENTRIES = 10;
+
+// Two spellings of a name that differ only in case or punctuation are one.
+export const sameName = (a, b) => {
+  const plain = (name) =>
+    String(name ?? "")
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .replace(/\bthe\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  return plain(a) !== "" && plain(a) === plain(b);
+};
+
 const clean = (values, keys) =>
   Object.fromEntries(keys.map((key) => [key, String(values?.[key] ?? "").trim()]).filter(([, value]) => value));
+
+const cleanEntries = (list, { key, fields }) =>
+  (Array.isArray(list) ? list : [])
+    .map((entry) => clean(entry, Object.keys(fields)))
+    .filter((entry) => entry[key])
+    .slice(0, MAX_ENTRIES);
 
 export const normalizeDetails = (raw) => ({
   details: clean(raw?.details, Object.keys(FIELDS)),
   answers: clean(raw?.answers, QUESTIONS),
+  ...Object.fromEntries(Object.entries(SECTIONS).map(([name, section]) => [name, cleanEntries(raw?.[name], section)])),
 });
 
 export const readDetails = async (storage) => {
@@ -52,9 +90,15 @@ export function mergeDraft(current, draft, sent = current) {
   const refined = Object.entries(drafted.answers).filter(
     ([question]) => mine.answers[question] === before.answers[question],
   );
+  const entries = Object.entries(SECTIONS).map(([name, { key }]) => {
+    const match = (entry) => (other) => sameName(entry[key], other[key]);
+    const kept = mine[name].map((own) => ({ ...drafted[name].find(match(own)), ...own }));
+    return [name, [...kept, ...drafted[name].filter((one) => !mine[name].some(match(one)))]];
+  });
   return {
     details: { ...drafted.details, ...mine.details },
     answers: { ...mine.answers, ...Object.fromEntries(refined) },
+    ...Object.fromEntries(entries),
   };
 }
 
