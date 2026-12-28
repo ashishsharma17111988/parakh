@@ -99,6 +99,10 @@ export function readFormFields(nameBoxes) {
   const form = [document, ...document.querySelectorAll("dialog:modal")].findLast(
     (place) => place === document || place.querySelector("input:not([type='hidden']), textarea, select"),
   );
+  // A pop-up headed "Apply to ..." is an application, whatever this step asks.
+  const applying =
+    form !== document &&
+    [...form.querySelectorAll("h1, h2, h3")].some((h) => /^\s*apply (to|for)\b/i.test(h.textContent));
   const yesNo = [...form.querySelectorAll("button")]
     .filter((yes) => text(yes) === "yes" && visible(yes))
     .map((yes) => ({ yes, box: yes.parentElement }))
@@ -274,7 +278,7 @@ export function readFormFields(nameBoxes) {
   }
   document.querySelectorAll("button[aria-haspopup='listbox']").forEach(addDropdown);
   yesNo.forEach(addPair);
-  return fields;
+  return applying ? fields.map((field) => ({ ...field, applying })) : fields;
 }
 
 // plan: [{ id, value, file }]. A field the person already filled is left alone,

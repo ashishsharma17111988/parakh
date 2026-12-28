@@ -464,6 +464,17 @@ test("leaves out a box that is there to catch programs", async ({ page }) => {
   expect((await page.evaluate(readFormFields)).map((field) => field.label)).toEqual(["Email"]);
 });
 
+test("questions in a pop-up headed Apply to are marked as part of an application", async ({ page }) => {
+  const popUp = async (heading) => {
+    await page.setContent(`<input aria-label="Search"><dialog><h2>${heading}</h2>
+      <label>Your current annual CTC <input></label></dialog>`);
+    await page.evaluate(() => document.querySelector("dialog").showModal());
+    return page.evaluate(readFormFields);
+  };
+  expect(await popUp("Apply to Termgrid")).toMatchObject([{ label: "Your current annual CTC", applying: true }]);
+  expect((await popUp("Send a message"))[0].applying).toBeUndefined();
+});
+
 test("an Applied button counts only where nothing else offers to apply", async ({ page }) => {
   const says = async (html) => {
     await page.setContent(html);

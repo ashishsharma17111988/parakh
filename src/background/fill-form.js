@@ -276,7 +276,9 @@ export function createFillForm({
   // consent page with a box or two to tick.
   const laterStep = (fields) => fields.length >= 3 || (fields.length > 0 && fields.every(isTick));
   const isForm = async (tabId, fields) =>
-    looksLikeApplication(fields) || (laterStep(fields) && (await siteOf(tabId)) === (await readSites())[tabId]);
+    looksLikeApplication(fields) ||
+    fields.some(({ applying }) => applying) ||
+    (laterStep(fields) && (await siteOf(tabId)) === (await readSites())[tabId]);
 
   async function worthAButton(tabId) {
     const fields = await readFields(tabId);
