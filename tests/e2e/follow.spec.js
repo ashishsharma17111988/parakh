@@ -128,6 +128,24 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   }).toPass();
   await expect(panel().getByRole("heading", { name: "Parakh" })).toBeVisible();
   await expect(panel().getByRole("button", { name: "Menu" })).toBeVisible();
+  // A page's pop-up window covers everything else, so the panel moves inside it.
+  await panel().getByRole("button", { name: "Minimize" }).click();
+  await site.evaluate(() => {
+    const popup = document.body.appendChild(document.createElement("dialog"));
+    popup.showModal();
+  });
+  await expect(site.locator("dialog parakh-float")).toHaveCount(1);
+  await expect(async () => {
+    await icon();
+    await expect(panel().getByRole("button", { name: "Minimize" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await panel().getByRole("button", { name: "Minimize" }).click(); // it takes clicks in there
+  await site.evaluate(() => document.querySelector("dialog").remove());
+  await expect(site.locator("html > parakh-float")).toHaveCount(1);
+  await expect(async () => {
+    await icon();
+    await expect(panel().getByRole("button", { name: "Minimize" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
   // A box asked for while the panel is open stays out of its way.
   const asker = await extension.context.newPage();
   await asker.goto(extension.settingsUrl);

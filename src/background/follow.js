@@ -2,6 +2,7 @@
 // a new tab. Off unless they granted access to all websites in settings, and
 // even then it only acts on a tab opened from a reviewed job (ADR 0017).
 
+import { liftOverPopups } from "../ports/inject.js";
 import { cleanUrl, jobName, listApplications, setStatus } from "../tools/applications.js";
 
 export const FOLLOW_ORIGINS = ["http://*/*", "https://*/*"];
@@ -87,6 +88,7 @@ export function createFollow({ chromeApi, page, storage, session, fillForm, appl
       await appliedCheck.watch(tabId, job.id);
       await fillForm.watch(tabId);
     }
+    await liftOverPopups(chromeApi, tabId);
     const [injection] = await chromeApi.scripting.executeScript({
       target: { tabId },
       func: page.showPanel,

@@ -101,6 +101,8 @@ On such a page the popup shows how many fields are filled and what only the pers
 
 On Your details, Refine with AI covers the page with a dialog until the server answers, so nothing is pressed half way (`settings/refine-view.js`). The cover is an animation, not real progress. It then says it is done and points at Approve and save, or says why it failed.
 
+A page's pop-up window, such as LinkedIn's Easy Apply, is a modal dialog: it draws over everything and the rest of the page ignores clicks. `content/over-popups.js` moves the icon, panel and Fill box inside it while it is open, and back afterwards. While it holds a form, only its questions are read. A form in a frame from another website or in a closed part of the page is not reached this way.
+
 A short create-account page (an email box, plus a second password box or one marked new) gets the saved email only, typed by the extension with nothing sent to the server. Sign-in pages are not offered, and password boxes are never read or filled. A create-account page with only one unmarked password box is missed.
 
 ## Job page icon
