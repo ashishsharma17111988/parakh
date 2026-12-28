@@ -342,7 +342,8 @@ test("each college's degree is saved under it and filled into its own block", as
 
 test("a consent box is ticked only when the person ticks it and saves", async () => {
   pages["/consent"] = `<label>Full name <input value="Asha"></label><label>Email <input value="a@b.co"></label>
-    <label><input type="checkbox" required> I accept the privacy policy</label>`;
+    <label><input type="checkbox" required> I accept the privacy policy</label>
+    <label><input type="checkbox"> I have a preferred name</label>`;
   const site = await context.newPage();
   await site.goto("http://careers.test/consent");
   const settings = await context.newPage();
@@ -355,11 +356,14 @@ test("a consent box is ticked only when the person ticks it and saves", async ()
   const panel = site.locator("parakh-fill");
   const mine = panel.getByLabel("I accept the privacy policy");
   await expect(panel).toContainText("For you to agree to (1)");
-  await expect(site.locator("body > label > input[type='checkbox']")).not.toBeChecked();
+  await expect(panel).toContainText("Tick if it applies (1)");
+  const consent = site.getByRole("checkbox", { name: "I accept the privacy policy" }).first();
+  await expect(consent).not.toBeChecked();
   await mine.check();
   await panel.getByRole("button", { name: "Save" }).click();
   await expect(panel.getByRole("status").filter({ hasText: "filled." })).toBeVisible();
-  await expect(site.locator("body > label > input[type='checkbox']")).toBeChecked();
+  await expect(consent).toBeChecked();
+  await expect(site.locator("body > label > input[type='checkbox']").last()).not.toBeChecked();
   await site.close();
   await settings.close();
 });

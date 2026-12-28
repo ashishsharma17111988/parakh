@@ -12,7 +12,7 @@ Fill set a radio button by changing it and announcing the change. Sites built wi
 - Where a site draws Yes and No as two buttons, the panel asks the question and Fill presses the answer the person picked or saved (decided 2026-12-27). A button that would send a form is only listed for the person.
 - A dropdown the site draws itself takes no typed text. Fill opens it, reads its options, and clicks the one that matches the answer (decided 2026-12-27).
 - Tick boxes that ask one question (a shared name or fieldset) are shown in the panel, and only the ones the person ticks there are clicked. The pick is never saved, sent to the server or drafted by AI (decided 2026-12-27).
-- A lone box, such as consent, is shown in the panel under "For you to agree to". It is clicked only when the person ticks it there and presses Save (decided 2026-12-27). The pick is never remembered, sent to the server or drafted.
+- A lone box, such as consent, is shown in the panel under "For you to agree to", or under "Tick if it applies" when the form does not require it and its words agree to nothing. It is clicked only when the person ticks it there and presses Save (decided 2026-12-27). The pick is never remembered, sent to the server or drafted.
 - Nothing else is clicked. Submit, Next and Apply buttons stay with the person. A static test allows exactly these clicks.
 
 ## Consequences
