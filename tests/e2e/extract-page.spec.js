@@ -67,3 +67,20 @@ test("for a check, See more is pressed and a link is left alone", async ({ page 
   await page.setContent(`<main><h1>Data Engineer</h1><p>${job}</p><a href="/all">Read more</a></main>`);
   expect(await page.evaluate(extractPageText, true)).toMatchObject({ cut: true });
 });
+
+test("for a check, an opened job is not called cut off by a link elsewhere", async ({ page }) => {
+  const job = "You will lead engineering teams. ".repeat(10);
+  await page.setContent(`<div><h1>Manager</h1><p>${job}</p><p id="rest" hidden>10 years needed.</p>
+    <span id="toggle" style="cursor: pointer">Read More</span></div><aside></aside>
+    <div><p>About the company</p><a href="/about">Read more</a></div>`);
+  await page.evaluate(() => {
+    document.getElementById("toggle").addEventListener("click", (event) => {
+      document.getElementById("rest").hidden = false;
+      event.target.textContent = "Read Less";
+    });
+  });
+  for (let check = 0; check < 2; check++) {
+    expect(await page.evaluate(extractPageText, true)).toMatchObject({ cut: false });
+    await expect(page.locator("#toggle")).toHaveText("Read Less");
+  }
+});
