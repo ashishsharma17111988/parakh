@@ -161,6 +161,9 @@ test("an application form is filled from saved details, and the AI only writes w
   await expect(page.locator('textarea[name="why"]')).toHaveValue("I build services in Node.js daily.");
   await expect(page.locator('input[name="salary"]')).toHaveValue(PRIVATE_SALARY);
   expect(page.url()).toBe("http://careers.test/apply"); // nothing was submitted
+  // Save reads the page once more. Leaving before that ends draws its result on
+  // the next page instead of the button.
+  await expect(panel).toContainText(/saved\./);
 
   // The saved salary fills the next form. An answer written for one employer
   // does not. The model is told of the other saved answers, never the salary.
