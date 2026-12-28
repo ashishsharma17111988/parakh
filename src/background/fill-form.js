@@ -20,6 +20,7 @@ import {
   labelsOf,
   looksLikeApplication,
   offerable,
+  withoutDialCode,
   progressOf,
   stillThere,
 } from "../tools/form-rules.js";
@@ -212,7 +213,7 @@ export function createFillForm({
       const nothing = { plan: [], left: [], askable: [], note: null };
       const answered = asked.length ? await planFor(tabId, asked, profile, false).catch(unfilled) : nothing;
       const { askable, note } = answered;
-      const plan = [...blocks.plan, ...answered.plan];
+      const plan = [...blocks.plan, ...withoutDialCode(answered.plan, fields)];
       const left = [...blocks.open, ...answered.left];
       const { filled, failed } = await typeIn(tabId, plan, frameId);
       const typed = plan
