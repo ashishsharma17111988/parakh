@@ -253,6 +253,14 @@ test("finds the file box hidden behind a site's own upload button", async ({ pag
 
 // The shape of a react-select dropdown: a text box whose options exist only
 // while it is open, and whose choice is kept beside the box.
+test("knows a résumé box however the page writes the accents", async ({ page }) => {
+  await page.setContent(`
+    <label>Add re\u0301sume\u0301 <input type="file"></label>
+    <label>Name <input></label>`);
+  const [box] = await page.evaluate(readFormFields);
+  expect(box.resume).toBe(true);
+});
+
 const dropdown = `
   <label id="q">Are you legally authorized to work here?</label>
   <div class="select__control"><div class="shown"></div>
