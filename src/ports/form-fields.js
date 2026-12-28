@@ -11,7 +11,10 @@
 // for those is what they hold returned, as held, to match it on this computer.
 export function readFormFields(nameBoxes) {
   // Numbers from an earlier read would send an answer to the wrong box.
-  for (const old of document.querySelectorAll("[data-parakh-field]")) old.removeAttribute("data-parakh-field");
+  for (const old of document.querySelectorAll("[data-parakh-field]")) {
+    old.removeAttribute("data-parakh-field");
+    old.removeAttribute("data-parakh-says");
+  }
   const MAX_FIELDS = 100;
   const MAX_TEXT = 200;
   const MAX_STATEMENT = 1000; // a consent is shown whole, so it can be agreed to
@@ -64,6 +67,7 @@ export function readFormFields(nameBoxes) {
   const groupLabel = (radio) =>
     clean(radio.closest("fieldset")?.querySelector("legend")?.textContent) ||
     clean(byIds(radio.closest("[role='radiogroup']")?.getAttribute("aria-labelledby"))) ||
+    clean(radio.closest("[role='radiogroup']")?.getAttribute("aria-label")) ||
     nearLabel(radio) ||
     clean(radio.name);
 
@@ -217,6 +221,55 @@ export function readFormFields(nameBoxes) {
   // A dropdown a site draws itself keeps what was chosen beside its box.
   const chosen = (element) =>
     Boolean(element.closest('[class*="control"]')?.querySelector('[class*="single-value"], [class*="multi-value"]'));
+  // A choice's own words: what is written in the part of the page that holds it
+  // and no other choice. A tick box with no value of its own reads "on".
+  const wordsBeside = (choice, choices) => {
+    let part = choice;
+    while (part.parentElement && choices.every((one) => one === choice || !part.parentElement.contains(one)))
+      part = part.parentElement;
+    const value = choice.value === "on" ? "" : choice.value;
+    return clean(part.textContent) || clean(choice.nextSibling?.textContent) || clean(value);
+  };
+  // The words written above a set of choices, where nothing marks them as its
+  // question. Each choice's own words are left out.
+  const textAbove = (choices) => {
+    const ofOneChoice = (node, box) => {
+      for (let at = node.parentElement; at !== box; at = at.parentElement)
+        if (at.control?.type === choices[0].type || choices.filter((one) => at.contains(one)).length === 1) return true;
+      return false;
+    };
+    let box = choices[0].parentElement;
+    for (let up = 0; box && up < 5; up++, box = box.parentElement) {
+      const fieldsIn = box.querySelectorAll("input:not([type='hidden']), textarea, select");
+      if ([...fieldsIn].some((one) => !choices.includes(one))) return "";
+      const walker = document.createTreeWalker(box, window.NodeFilter.SHOW_TEXT);
+      const words = [];
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const above = node.compareDocumentPosition(choices[0]) & window.Node.DOCUMENT_POSITION_FOLLOWING;
+        if (above && node.parentElement.checkVisibility() && !ofOneChoice(node, box)) words.push(node.textContent);
+      }
+      const said = clean(words.join(" "));
+      if (said) return said;
+    }
+    return "";
+  };
+  // Some sites name every choice alike, with the question or with nothing. Each
+  // then takes the words beside it, kept on the box so filling reads the same ones.
+  function nameChoices(group) {
+    const choices = [...document.querySelectorAll(`[data-parakh-field="${group.id}"]`)];
+    const [first] = group.options;
+    const alike = choices.length > 1 && group.options.every((option) => option === first);
+    const unnamed = !group.label || group.label === clean(choices[0].name);
+    if (unnamed) group.label = textAbove(choices) || (alike && first) || group.label;
+    if (!alike) return;
+    group.options = choices.map((choice) => {
+      const said = wordsBeside(choice, choices);
+      choice.setAttribute("data-parakh-says", said);
+      return said;
+    });
+    // A choice nobody can name is never picked for the person.
+    if (group.options.includes("")) Object.assign(group, { type: "buttons", options: [] });
+  }
   for (const element of form.querySelectorAll("input, textarea, select")) {
     // A button pair can carry a hidden box of its own, which is not another question.
     if (!usable(element) || yesNo.some(({ box }) => box.contains(element)) || fields.length >= MAX_FIELDS) continue;
@@ -278,6 +331,7 @@ export function readFormFields(nameBoxes) {
     const options = pressable ? ["Yes", "No"] : [];
     fields.push({ id, label, type: pressable ? "radio" : "buttons", options, required: false, filled });
   }
+  groups.forEach(nameChoices);
   document.querySelectorAll("button[aria-haspopup='listbox']").forEach(addDropdown);
   yesNo.forEach(addPair);
   return applying ? fields.map((field) => ({ ...field, applying })) : fields;
@@ -323,7 +377,8 @@ export async function fillFormFields(plan) {
 
   function choose(elements, value) {
     const pair = elements[0].tagName === "BUTTON";
-    const reads = (one) => (pair ? one.textContent : (one.labels?.[0]?.textContent ?? one.value));
+    const reads = (one) =>
+      pair ? one.textContent : (one.dataset.parakhSays ?? one.labels?.[0]?.textContent ?? one.value);
     const choice = elements.find((one) => same(reads(one), value));
     if (!choice) return false;
     // The answer they already gave counts. A second press could take it back.
@@ -343,10 +398,11 @@ export async function fillFormFields(plan) {
 
   // Each tick box the person picked, and no other. One already ticked means hands off.
   function tick(elements, value) {
-    const reads = (box) => (box.labels?.[0]?.textContent ?? box.value).replace(/\s+/g, " ").trim().slice(0, 200);
-    const wanted = String(value).split("\n");
+    const reads = (box) =>
+      (box.dataset.parakhSays ?? box.labels?.[0]?.textContent ?? box.value).replace(/\s+/g, " ").trim().slice(0, 200);
+    const wanted = String(value).split("\n").filter(Boolean);
     const picked = elements.filter((box) => wanted.some((one) => same(reads(box), one)));
-    if (picked.length !== wanted.length) return false;
+    if (wanted.length === 0 || picked.length !== wanted.length) return false;
     if (elements.some((box) => box.checked)) return elements.every((box) => box.checked === picked.includes(box));
     return clickAll(picked);
   }
