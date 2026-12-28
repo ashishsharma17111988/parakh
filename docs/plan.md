@@ -96,7 +96,7 @@ Sign-up pages: a create-account page offers to fill the saved email, never the p
 
 Preferred locations: picked from a built-in list of cities with their state and country, so other spellings such as Gurgaon match and nothing typed leaves the computer.
 
-Applied check: a page that says the application was received marks the job applied, with Undo. When Parakh cannot tell, the popup and the tracker ask whether you finished.
+Applied check: a page that says the application was received, or that you already applied to the job it names, marks the job applied, with Undo. When Parakh cannot tell, the popup and the tracker ask whether you finished.
 
 Parakh on the page: while access to all websites is allowed, a floating icon in the bottom right corner and the toolbar icon both open Parakh as a panel on the page. The panel can be minimized, closed, or moved to its own tab (ADR 0019).
 

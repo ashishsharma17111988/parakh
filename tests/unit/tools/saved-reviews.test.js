@@ -100,7 +100,8 @@ test("+ and × work the rating out again, in the card, the saved review and the 
   assert.equal(storage.data.reviews[0].card.match.score, 100);
   assert.equal(storage.data.applications[0].score, 100);
   assert.equal(storage.data.applications[0].status, "skipped");
-  assert.deepEqual(storage.data.applications[0].missingSkills, []);
+  // Added with no resume to show it, so it is still worth a resume line.
+  assert.deepEqual(storage.data.applications[0].missingSkills, [{ skill: "Kafka", importance: "required" }]);
 
   await set({ skill: "Kafka", have: false, runId: record.id });
   assert.equal(current.card.match.score, 50);

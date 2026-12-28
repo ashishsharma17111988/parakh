@@ -3,6 +3,7 @@
 // from the worker's own record of the review or the quick check, so a page or
 // the popup cannot supply a different score.
 
+import { resumeGaps } from "../tools/rescore.js";
 import { cleanUrl, saveApplication, setStatus } from "../tools/applications.js";
 import { QUICK_KEY } from "./quick-check.js";
 
@@ -10,7 +11,7 @@ export const matchFields = (match) => ({
   score: match.score,
   matched: match.matched.length,
   missing: match.missing.length,
-  missingSkills: match.missing.map(({ skill, importance }) => ({ skill, importance })),
+  missingSkills: resumeGaps(match).map(({ skill, importance }) => ({ skill, importance })),
   matchedSkills: match.matched.map((item) => item.skill),
 });
 

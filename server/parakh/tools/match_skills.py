@@ -77,11 +77,12 @@ def _dedupe(items: list[dict]) -> list[dict]:
 
 
 def _found_in_profile(skill: str, profile: dict, resume_norm: str) -> str | None:
+    """ "profile skills" means only the skills list names it, so the resume does not show it."""
+    if any(contains_term(resume_norm, form) for form in searchable_forms(skill)):
+        return "resume or profile text"
     key = canonical_skill(skill)[0]
     if any(canonical_skill(own)[0] == key for own in profile["skills"]):
         return "profile skills"
-    if any(contains_term(resume_norm, form) for form in searchable_forms(skill)):
-        return "resume or profile text"
     return None
 
 

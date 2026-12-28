@@ -33,6 +33,7 @@ function setup() {
     scripting: {
       getRegisteredContentScripts: async () => state.scripts,
       registerContentScripts: async (scripts) => state.scripts.push(...scripts),
+      updateContentScripts: async (scripts) => (state.scripts = scripts),
       unregisterContentScripts: async () => (state.scripts = []),
       executeScript: async ({ target }) => {
         if (target.tabId === 2) throw new Error("This page cannot be scripted.");

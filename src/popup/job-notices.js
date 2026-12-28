@@ -3,6 +3,7 @@
 
 import { ACTIONS, STEPS } from "../tools/actions.js";
 import { jobName } from "../tools/applications.js";
+import { closedWhy, skippedWhy } from "../tools/job-words.js";
 import { shortDate } from "../ui/dates.js";
 import { button, el } from "../ui/dom.js";
 
@@ -55,9 +56,8 @@ export function createJobNotices({ $, send, say, markButtons }) {
 
   function sayClosed({ id, title, company, closedAt, closedSeen }) {
     const name = jobName({ title, company });
-    const how = closedSeen ? "Parakh saw the closed notice" : "You marked it closed";
     $("closed-note").textContent =
-      `${name} no longer accepts applications.${closedAt ? ` ${how} on ${shortDate(closedAt)}.` : ""}`;
+      `${name} no longer accepts applications. ${closedWhy({ closedAt, closedSeen })}`.trim();
     $("closed-reopen").dataset.job = id;
     $("closed-notice").hidden = false;
     $("review").classList.add("job-closed"); // nothing else to do with this job
@@ -68,13 +68,7 @@ export function createJobNotices({ $, send, say, markButtons }) {
     const name = el("p");
     name.append(el("strong", title), company ? ` at ${company}` : "");
     $("skipped-name").replaceChildren(name);
-    const parts = [];
-    if (score !== undefined) {
-      const skills = missing ? `, ${missing} ${missing === 1 ? "skill" : "skills"} missing` : "";
-      parts.push(`${score < 70 ? "Not a match: " : ""}${score} out of 100${skills}.`);
-    }
-    parts.push(`Skipped on ${shortDate(skippedAt)}.`);
-    $("skipped-why").textContent = parts.join(" ");
+    $("skipped-why").textContent = skippedWhy({ score, missing, skippedAt });
     $("unskip").dataset.job = id;
     $("skipped-notice").hidden = false;
     $("review").classList.add("job-skipped");

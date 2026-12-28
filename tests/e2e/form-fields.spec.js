@@ -93,6 +93,11 @@ test("tells a confirmation page from a form that mentions applying", async ({ pa
   expect(await says("<p>Your application has been submitted.</p>")).toBe(true);
   expect(await says("<p>Once your application is received we will write.</p>")).toBe(false);
   expect(await says("<p>Thank you for applying to Acme. Fill this in.</p><input><input><input>")).toBe(false);
+  const already = "<p>You've already applied for this job.</p>";
+  await page.setContent(`<h2>MGR Software dev</h2>${already}`);
+  expect(await page.evaluate(showsConfirmation, "MGR Software Dev")).toBe(true);
+  expect(await page.evaluate(showsConfirmation, "Data Engineer")).toBe(false); // another job's page
+  expect(await says(already)).toBe(false);
 });
 
 test("tells a closed job from a page that only talks about closing", async ({ page }) => {
@@ -398,6 +403,22 @@ test("required boxes that share a name are each a statement to agree to, shown w
   const { filled } = await page.evaluate(fillFormFields, [{ id: fields[0].id, value: "yes", agreed: true }]);
   expect(filled).toEqual([fields[0].id]);
   await expect(page.locator("input").last()).not.toBeChecked();
+});
+
+test("replaces a country the site picked, but not one already right or one the person picked", async ({ page }) => {
+  await page.setContent(`<label>Country <select><option>United States</option><option>India</option></select></label>`);
+  const read = () => page.evaluate(readFormFields);
+  const type = (value) => page.evaluate(fillFormFields, [{ id: "p0", value, replace: true }]);
+  expect((await read())[0]).toMatchObject({ filled: true, preset: true });
+  expect(await type("United States")).toEqual({ filled: [], failed: [] });
+  expect((await type("India")).filled).toEqual(["p0"]);
+  await expect(page.getByLabel("Country")).toHaveValue("India");
+  // Typed, so the browser reports it as the person's own pick.
+  await page.getByLabel("Country").press("u");
+  await expect(page.getByLabel("Country")).toHaveValue("United States");
+  expect((await read())[0].preset).toBeUndefined();
+  await type("India");
+  await expect(page.getByLabel("Country")).toHaveValue("United States");
 });
 
 test("leaves out a box that is there to catch programs", async ({ page }) => {
