@@ -125,6 +125,9 @@ export function showFillPanel(given) {
   }
 
   let host = document.querySelector(HOST);
+  // A notice nobody asked for never takes the place of a box already in use.
+  const taken = () => given.mode === "status" && host && !host.dataset.status;
+  if (taken()) return false;
   if (!host) {
     host = document.createElement(HOST);
     host.attachShadow({ mode: "open" });
@@ -293,7 +296,7 @@ export function showFillPanel(given) {
   };
   const press = (text, step, className) =>
     button(text, className, async () => {
-      if (step === "dismiss" || step === "applied_undo") host.remove();
+      if (step === "dismiss" || step.endsWith("_undo")) host.remove();
       const reply = await send(step);
       if (reply && !reply.ok) showFillPanel({ mode: "error", note: reply.error });
     });
@@ -561,6 +564,18 @@ export function showFillPanel(given) {
     return parts;
   }
 
+  // What goes under the title, by what the box is for.
+  function below() {
+    const parts = [];
+    if (state.mode === "done") parts.push(...done());
+    else if (state.note) parts.push(make("p", state.note));
+    if (state.mode === "follow" && !state.done) parts.push(press("Fill this page", "fill", "primary"));
+    if (state.mode === "applied" || state.mode === "closed") parts.push(press("Undo", "applied_undo", "outline"));
+    if (state.undo) parts.push(press(state.undo, "status_undo", "outline"));
+    if (state.mode === "error") parts.push(press("Fill this page", "fill", "primary"));
+    return parts;
+  }
+
   const box = make("div", "", state.mode === "button" ? "pill" : "box");
   if (state.mode === "button") {
     box.append(press("Fill this page", "fill"), close());
@@ -572,6 +587,7 @@ export function showFillPanel(given) {
       error: "Parakh could not fill this page",
       applied: "Marked as Applied",
       follow: state.title,
+      status: state.title,
       closed: "This job is closed",
     };
     const title = make("strong", titles[state.mode]);
@@ -582,11 +598,7 @@ export function showFillPanel(given) {
       banner.setAttribute("role", "status");
       box.append(banner);
     }
-    if (state.mode === "done") box.append(...done());
-    else if (state.note) box.append(make("p", state.note));
-    if (state.mode === "follow" && !state.done) box.append(press("Fill this page", "fill", "primary"));
-    if (state.mode === "applied" || state.mode === "closed") box.append(press("Undo", "applied_undo", "outline"));
-    if (state.mode === "error") box.append(press("Fill this page", "fill", "primary"));
+    box.append(...below());
   }
   // The icon the box comes out of, which folds it away and back. Where the
   // floating icon is on the page, the small button leaves it be, so pressing it
@@ -610,6 +622,13 @@ export function showFillPanel(given) {
   // It grows out of the icon when it appears, not each time it is redrawn.
   const before = host.shadowRoot.querySelector(".box");
   if (!before || before.hidden) box.classList.add("grow");
+  host.toggleAttribute("data-status", given.mode === "status");
   host.shadowRoot.replaceChildren(...parts);
   layout(host);
+}
+
+// Takes away the notice about a job the page no longer shows. Injected, so it
+// uses nothing from outside itself.
+export function removeStatusNotice() {
+  document.querySelector("parakh-fill[data-status]")?.remove();
 }

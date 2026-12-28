@@ -236,7 +236,12 @@ test("the page's button fills its own tab, and only this extension may ask", asy
     draft: async (tab) => (asked.push(`draft ${tab}`), { ok: true }),
     save: async (tab) => (asked.push(`save ${tab}`), { ok: true }),
   };
-  const send = (step, sender, answers) => handleMessage({ action: "form", step, answers }, sender, "me", { fillForm });
+  const statusNotice = {
+    dismiss: async (tab) => asked.push(`unnotice ${tab}`),
+    undo: async (tab) => (asked.push(`undo ${tab}`), { ok: true }),
+  };
+  const send = (step, sender, answers) =>
+    handleMessage({ action: "form", step, answers }, sender, "me", { fillForm, statusNotice });
   assert.deepEqual(await send("fill", { id: "me", tab: { id: 9 } }), { ok: true });
   assert.deepEqual(await send("fill", { id: "me" }), { ok: false, error: "no" });
   await send("fill", { id: "me", tab: { id: 4 }, url: "chrome-extension://me/popup/popup.html" });
@@ -249,7 +254,8 @@ test("the page's button fills its own tab, and only this extension may ask", asy
   await send("save", tab, answers);
   assert.match((await send("save", tab, [{ id: 1 }])).error, /needs a step/);
   assert.equal((await send("fill", { id: "other" })).ok, false);
-  assert.deepEqual(asked, [9, undefined, undefined, "dismiss 9", "draft 5", "save 5"]);
+  await send("status_undo", tab);
+  assert.deepEqual(asked, [9, undefined, undefined, "unnotice 9", "dismiss 9", "draft 5", "save 5", "undo 5"]);
 });
 
 const WHY = field("p1", "Why us?", { type: "textarea" });

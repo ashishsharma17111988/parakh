@@ -1,7 +1,9 @@
 // Service worker entry. Wiring only: listeners are registered at top level so
 // they survive the worker being stopped and restarted.
 import { createAgentServer } from "../ports/agent-server.js";
-import { showFillPanel } from "../ports/fill-panel.js";
+import { removeStatusNotice, showFillPanel } from "../ports/fill-panel.js";
+import { extractPageText } from "../ports/extract-page.js";
+import { createStatusNotice } from "./status-notice.js";
 import { fillFormFields, readFormFields } from "../ports/form-fields.js";
 import { jobTabs } from "../ports/job-tab.js";
 import { asksForNewPassword, showsClosed, showsConfirmation } from "../ports/page-checks.js";
@@ -97,6 +99,14 @@ const follow = createFollow({
   clock,
 });
 
+const statusNotice = createStatusNotice({
+  chromeApi: chrome,
+  page: { showPanel: showFillPanel, removeNotice: removeStatusNotice, readText: extractPageText },
+  storage,
+  session: createStorage(chrome.storage.session),
+  appliedCheck,
+});
+
 const floating = createFloating({ chromeApi: chrome, store: chrome.storage.local });
 for (const event of [chrome.runtime.onInstalled, chrome.runtime.onStartup, chrome.permissions.onAdded]) {
   event.addListener(() => void floating.sync());
@@ -105,10 +115,12 @@ chrome.permissions.onRemoved.addListener(() => void floating.sync());
 chrome.tabs.onUpdated.addListener((...update) => void floating.onUpdated(...update));
 chrome.action.onClicked.addListener((tab) => void floating.open(tab));
 chrome.tabs.onCreated.addListener((tab) => void follow.onCreated(tab));
-// A page gets one notice: that the job followed here, or was received, or else the Fill button.
+// A page gets one notice: that the job was followed here, was received or is
+// already done with, or else the Fill button.
 chrome.tabs.onUpdated.addListener(async (tabId, change) => {
   if (await follow.onUpdated(tabId, change)) return;
-  if (!(await appliedCheck.onUpdated(tabId, change))) await fillForm.onUpdated(tabId, change);
+  if (await appliedCheck.onUpdated(tabId, change)) return;
+  if (!(await statusNotice.onUpdated(tabId, change))) await fillForm.onUpdated(tabId, change);
 });
 
 chrome.runtime.onInstalled.addListener(() => void lightUpOn(chrome, [...JOB_PAGES, ...PROFILE_PAGES]));
@@ -124,6 +136,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     setSkill,
     fillForm,
     appliedCheck,
+    statusNotice,
     openTab: floating.openTab,
   };
   handleMessage(message, sender, chrome.runtime.id, actions)

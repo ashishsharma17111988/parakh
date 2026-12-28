@@ -47,6 +47,10 @@ test("a confirmation page in the tab Apply was pressed on marks that job, and Un
   assert.equal(await status("b"), "applied");
   assert.equal(await status("a"), "applying");
   assert.match(panels[0].note, /Job b at Acme was received/);
+  // The notice on finished jobs leaves this one, with its Undo, alone.
+  assert.equal(await check.marked(7, "b"), true);
+  assert.equal(await check.marked(8, "b"), false);
+  assert.equal(await check.marked(7, "a"), false);
   assert.equal((await check.undo(8)).ok, false);
   assert.equal((await check.undo(7)).ok, true);
   assert.equal(await status("b"), "applying");

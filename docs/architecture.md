@@ -91,6 +91,10 @@ The last rating of each job page is kept (`tools/saved-reviews.js`), so reopenin
 
 `POST /details` drafts details and standard answers from the profile with the agent loop. It runs when the settings page sees a new resume or LinkedIn text and nothing is approved yet. The draft is kept encrypted as `detailsDraft`, which nothing fills from. The person checks it before it is saved as `details` (`tools/details.js`). It also lists education, one entry per college with degree, field, dates and GPA, and work experience, one per job, most recent first. `SECTIONS` in `details.js` names those parts, and the server offers them to the model with `save_education` and `save_experience`, refusing a value the profile does not state (for dates and descriptions, only a year or number it does not state).
 
+## Notice on a finished job's page
+
+While access to all websites is allowed, `background/status-notice.js` looks at each tab's address and title, and if they point at a job the person applied to, skipped or found closed, shows that on the page in the same box the Fill button uses (ADR 0026). It reads the page's text only then, and only to find the company name. It does not replace a box already in use, or the "Marked as Applied" notice with its Undo. Closing it keeps it away while the tab shows that job, and it goes when the site moves on to another job.
+
 ## Resume suggestions
 
 The resume page (`resume-page/`) takes one rated job from the tracker and lists its missing skills. If the user says what they did with one, the worker (`suggest-line.js`) checks the skill is missing for that job and sends the skill and that description to the server, and nothing else from the profile. `suggest.py` makes one model call and checks the draft in code: it must name the skill and add no number the user did not give. The employer is used only if the user typed it. The line is shown with "If true:". Drafts are kept only while the page is open. What the user wrote is saved (`tools/skill-notes.js`, encrypted), filled in again when a later job misses the same skill, and can be deleted there or in settings. The score is unchanged until the resume is.
