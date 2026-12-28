@@ -42,7 +42,8 @@ const captureLinkedIn = createCaptureLinkedIn({ readPage, storage });
 const server = createAgentServer();
 const clock = { now: () => new Date() };
 const newId = () => crypto.randomUUID();
-const jobPage = createJobPage(readPage);
+// A check reads the job alone; the other readers need the whole page.
+const jobPage = createJobPage(createPageReader({ chromeApi: pageChrome, jobOnly: true }));
 const session = createStorage(chrome.storage.session);
 const quickCheck = createQuickCheck({ storage, jobPage, session, newId });
 

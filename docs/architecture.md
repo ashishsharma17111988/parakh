@@ -95,6 +95,8 @@ The last rating of each job page is kept (`tools/saved-reviews.js`), so reopenin
 
 While access to all websites is allowed, `background/status-notice.js` looks at each tab's address and title, and if they point at a job the person applied to, skipped or found closed, shows that on the page in the same box the Fill button uses (ADR 0026). It reads the page's text only then, and only to find the company name. It does not replace a box already in use, or the "Marked as Applied" notice with its Undo. Closing it keeps it away while the tab shows that job, and it goes when the site moves on to another job.
 
+For a check, the page reader leaves out sidebars, navigation and blocks of other openings, such as "Similar jobs" (`ports/extract-page.js`), so their skills are not counted against this job.
+
 ## Resume suggestions
 
 The resume page (`resume-page/`) takes one rated job from the tracker and lists its missing skills. A skill the person added with + but that the resume and LinkedIn text do not show is still listed and counted, here and in the popup, though it counts as theirs in the score. If the user says what they did with one, the worker (`suggest-line.js`) checks the skill is missing for that job and sends the skill and that description to the server, and nothing else from the profile. `suggest.py` makes one model call and checks the draft in code: it must name the skill and add no number the user did not give. The employer is used only if the user typed it. The line is shown with "If true:". Drafts are kept only while the page is open. What the user wrote is saved (`tools/skill-notes.js`, encrypted), filled in again when a later job misses the same skill, and can be deleted there or in settings. The score is unchanged until the resume is.
