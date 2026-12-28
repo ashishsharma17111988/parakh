@@ -708,3 +708,27 @@ test("a tick in a job's block is shown with the job and never counted as saved",
   ]);
   assert.equal(reply.saved, 1);
 });
+
+test("the country and state are typed first, from the city, and listed", async () => {
+  const fields = [
+    field("c", "Country", { type: "select", options: ["United States", "India"], filled: true, preset: true }),
+    field("s", "State", { type: "select", options: ["Haryana"] }),
+    field("p0", "Full name"),
+  ];
+  const saved = {
+    profile: { resumeText: "Engineer" },
+    details: { details: { city: "Gurugram, Haryana, India" }, answers: {} },
+  };
+  const { fillForm, seen } = setup({ fields, saved, takes: ["c", "s"] });
+  await (
+    await fillForm.start(7)
+  ).done;
+  assert.deepEqual(seen.calls.slice(0, 2), [
+    [{ id: "c", value: "India", replace: true }],
+    [{ id: "s", value: "Haryana" }],
+  ]);
+  assert.deepEqual(seen.panels.at(-1).values.slice(0, 2), [
+    { label: "Country", value: "India", ai: false },
+    { label: "State", value: "Haryana", ai: false },
+  ]);
+});

@@ -7,6 +7,7 @@
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
 
+import { planHome } from "../tools/home.js";
 import { fail } from "../tools/result.js";
 import { activeTabId, inject } from "../ports/inject.js";
 import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
@@ -164,6 +165,24 @@ export function createFillForm({
     return { ...(await readForm(tabId)), attached };
   }
 
+  // Country first, since a site lists the states of the country picked. Returns
+  // the form as it is afterwards, with what to list added.
+  async function placeHome(tabId, form) {
+    const saved = await readDetails(storage);
+    let next = form;
+    for (const part of ["country", "state"]) {
+      const item = planHome(next.fields, saved, part);
+      if (!item) continue;
+      const { filled } = await typeIn(tabId, [item], next.frameId);
+      if (!filled.includes(item.id)) continue;
+      const { label } = next.fields.find((field) => field.id === item.id);
+      const attached = [...next.attached, { label, value: item.value, ai: false }];
+      await settled(tabId);
+      next = { ...(await readForm(tabId)), attached };
+    }
+    return next;
+  }
+
   // A short create-account page gets the saved email and nothing else. Nothing
   // is sent to the server, and the password boxes are never read or filled.
   const isSignUp = async (tabId, fields) =>
@@ -190,7 +209,7 @@ export function createFillForm({
     try {
       const form = await readForm(tabId);
       if (await isSignUp(tabId, form.fields)) return await fillEmail(tabId, form.fields);
-      const { frameId, fields: seen, attached } = await attachResume(tabId, form);
+      const { frameId, fields: seen, attached } = await placeHome(tabId, await attachResume(tabId, form));
       const fields = await withChoices(tabId, seen, frameId);
       // A site may empty its file box once it has the file.
       const empty = fields.filter((field) => !field.filled && !(field.resume && attached.length));
@@ -206,7 +225,7 @@ export function createFillForm({
       const blocks = planBlocks(fields, await readDetails(storage));
       const asked = empty
         .filter((field) => !unplanned(field) && !blocks.blockOf.has(field.id))
-        .map((field) => ({ ...field, resume: undefined }));
+        .map((field) => ({ ...field, resume: undefined, preset: undefined }));
       // With no plan, every empty question is still put to the person.
       const unfilled = (error) => ({ plan: [], left: asked.map(({ id }) => id), askable: [], note: error.message });
       const nothing = { plan: [], left: [], askable: [], note: null };
