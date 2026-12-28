@@ -36,3 +36,16 @@ export function showsClosed() {
     /no longer (accepting|accepts|taking) applications|(job|position|role|vacancy|posting|requisition) (is|has been) (no longer (available|open|active|accepting)|filled|closed|expired)|(job|posting) has expired|applications (for this (job|position|role) )?(are|have) (now )?closed/i;
   return said.test(document.body.innerText.slice(0, 5000));
 }
+
+// Does the site itself show this job as applied to, with an "Applied" button
+// where "Apply" would be? A page that still offers to apply does not count, nor
+// does a button among other jobs or in the navigation.
+export function showsAppliedButton() {
+  const beside = "aside, nav, [role='navigation'], [role='tablist'], [class*='similar' i], [id*='similar' i]";
+  const said = [...document.querySelectorAll("button, [role='button'], a, [class*='btn' i], [class*='button' i]")]
+    .filter((one) => one.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !one.closest(beside))
+    .map((one) => ({ link: one.tagName === "A", words: one.innerText.trim() }));
+  const offers = /^(easy )?apply( now| for (this )?job)?$/i;
+  const done = /^((already )?applied|application submitted)$/i;
+  return said.some(({ link, words }) => !link && done.test(words)) && !said.some(({ words }) => offers.test(words));
+}

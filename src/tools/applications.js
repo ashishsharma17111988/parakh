@@ -120,6 +120,12 @@ function addressNames(address, { title, company }) {
 }
 
 const samePosting = (job, address) => [job.url, job.closedUrl].map(postingOf).includes(postingOf(address));
+// The tracked job whose own posting is at this address, or undefined.
+export function jobAt(list, url) {
+  const address = cleanUrl(url);
+  return address ? list.find((job) => samePosting(job, address)) : undefined;
+}
+
 const isFinished = (job) => job.status === "applied" || job.status === "closed" || Boolean(job.skippedAt);
 
 // The finished jobs a tab's address or title points at, before its text is read.
