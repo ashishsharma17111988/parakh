@@ -3,7 +3,7 @@
 // applied, with an Undo. When Parakh cannot tell, the popup asks. It only sees
 // pages Chrome already lets it into, and only a yes or no leaves the page.
 
-import { activeTabId, inject } from "../ports/inject.js";
+import { activeTabId, inject, liftOverPopups } from "../ports/inject.js";
 import { findFinished, jobName, listApplications, setStatus, updateApplication } from "../tools/applications.js";
 
 export const WATCH_KEY = "appliedWatch"; // session: { tabs, notYet, undo }
@@ -45,6 +45,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     const tabs = { ...watch.tabs };
     delete tabs[tabId];
     await write({ ...watch, tabs, undo: { tabId, id: job.id, status: job.status } });
+    await liftOverPopups(chromeApi, tabId);
     await run(tabId, page.showPanel, [panel]);
     return true;
   }

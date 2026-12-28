@@ -3,10 +3,11 @@
 // the same access as following (ADR 0019).
 
 import { TAB_VIEW } from "../ports/job-tab.js";
+import { OVER_POPUPS } from "../ports/inject.js";
 import { FOLLOW_ORIGINS } from "./follow.js";
 
 export const FLOATING_KEY = "floatingIcon"; // local: icons already on pages watch this
-const SCRIPT = { id: "floating-icon", js: ["content/floating.js"] };
+const SCRIPT = { id: "floating-icon", js: [OVER_POPUPS, "content/floating.js"] };
 const POPUP = "popup/popup.html";
 
 export function createFloating({ chromeApi, store }) {
@@ -22,10 +23,10 @@ export function createFloating({ chromeApi, store }) {
     const on = await allowed();
     await store.set({ [FLOATING_KEY]: on });
     const registered = (await chromeApi.scripting.getRegisteredContentScripts({ ids: [SCRIPT.id] })).length > 0;
-    if (on && !registered) {
-      await chromeApi.scripting.registerContentScripts([
-        { ...SCRIPT, matches: FOLLOW_ORIGINS, runAt: "document_idle" },
-      ]);
+    if (on) {
+      // One left by an earlier version may list fewer files, so it is brought up to date.
+      const put = registered ? "updateContentScripts" : "registerContentScripts";
+      await chromeApi.scripting[put]([{ ...SCRIPT, matches: FOLLOW_ORIGINS, runAt: "document_idle" }]);
     }
     if (!on && registered) await chromeApi.scripting.unregisterContentScripts({ ids: [SCRIPT.id] });
     const tabs = await chromeApi.tabs.query({});

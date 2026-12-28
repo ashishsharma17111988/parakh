@@ -8,7 +8,7 @@
 // lasts until the person moves to another website.
 
 import { fail } from "../tools/result.js";
-import { activeTabId, inject } from "../ports/inject.js";
+import { activeTabId, inject, liftOverPopups } from "../ports/inject.js";
 import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
 import { NAME_BOXES, learnedEntries, planBlocks, swapBlocks } from "../tools/blocks.js";
 import { learnEntries, readDetails } from "../tools/details.js";
@@ -68,7 +68,10 @@ export function createFillForm({
   const busy = new Set();
 
   const run = (tabId, func, args, frameId) => inject(chromeApi, { tabId, frameId }, func, args);
-  const show = (tabId, state) => run(tabId, page.showPanel, [state]);
+  const show = async (tabId, state) => {
+    await liftOverPopups(chromeApi, tabId);
+    return run(tabId, page.showPanel, [state]);
+  };
   const readTabs = async () => (await session.get(FILL_TABS_KEY)) ?? [];
   const siteOf = async (tabId) => hostOf((await chromeApi.tabs.get(tabId)).url);
   const readSites = async () => (await session.get(FILL_SITES_KEY)) ?? {};

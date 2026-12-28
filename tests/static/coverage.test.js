@@ -10,6 +10,7 @@ import { read, rel, root, walk } from "../helpers/files.js";
 const END_TO_END_ONLY = [
   "src/background/index.js",
   "src/content/floating.js",
+  "src/content/over-popups.js",
   "src/popup/job-notices.js",
   "src/popup/popup.js",
   "src/popup/quick-view.js",

@@ -95,7 +95,11 @@ export function readFormFields(nameBoxes) {
   };
   // Yes and No drawn as two buttons, often with no box behind them.
   const text = (element) => clean(element.textContent).toLowerCase();
-  const yesNo = [...document.querySelectorAll("button")]
+  // While a pop-up window holds a form, only its questions are on offer.
+  const form = [document, ...document.querySelectorAll("dialog:modal")].findLast(
+    (place) => place === document || place.querySelector("input:not([type='hidden']), textarea, select"),
+  );
+  const yesNo = [...form.querySelectorAll("button")]
     .filter((yes) => text(yes) === "yes" && visible(yes))
     .map((yes) => ({ yes, box: yes.parentElement }))
     .filter(({ box }) => [...box.querySelectorAll("button")].map(text).join() === "yes,no");
@@ -190,7 +194,7 @@ export function readFormFields(nameBoxes) {
   // A dropdown a site draws itself keeps what was chosen beside its box.
   const chosen = (element) =>
     Boolean(element.closest('[class*="control"]')?.querySelector('[class*="single-value"], [class*="multi-value"]'));
-  for (const element of document.querySelectorAll("input, textarea, select")) {
+  for (const element of form.querySelectorAll("input, textarea, select")) {
     // A button pair can carry a hidden box of its own, which is not another question.
     if (!usable(element) || yesNo.some(({ box }) => box.contains(element)) || fields.length >= MAX_FIELDS) continue;
     const id = `p${fields.length}`;

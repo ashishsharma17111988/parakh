@@ -71,6 +71,7 @@ export default [
         DecompressionStream: "readonly",
         Event: "readonly",
         CSS: "readonly",
+        MutationObserver: "readonly",
       },
     },
     rules,

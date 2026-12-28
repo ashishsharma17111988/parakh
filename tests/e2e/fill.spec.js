@@ -525,3 +525,36 @@ test("the box comes out of the Parakh icon, folds into it and moves with it", as
   await site.close();
   await settings.close();
 });
+
+test("the Fill box works over a pop-up window, and reads only its questions", async () => {
+  pages["/popup-form"] = `<label>Search <input></label>
+    <dialog><label>Full name <input></label><label>Email <input></label><label>Phone <input></label>
+    <label>Why should we hire you? <textarea></textarea></label><label>Highest qualification <input></label>
+    <label>Expected salary <input></label></dialog>
+    <script>document.querySelector("dialog").showModal()</script>`;
+  const site = await context.newPage();
+  await site.goto("http://careers.test/popup-form");
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/popup-form" });
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.runtime.sendMessage({ action: "form", step: "fill" });
+  });
+  const panel = site.locator("dialog parakh-fill");
+  await expect(panel.getByRole("textbox", { name: "Email" })).toBeVisible();
+  await expect(panel.getByRole("textbox", { name: "Search" })).toHaveCount(0);
+  // Outside the pop-up nothing can be clicked, so a press here proves it is inside.
+  await panel.getByRole("textbox", { name: "Email" }).fill("asha@example.com");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(site.locator("dialog > label > input").nth(1)).toHaveValue("asha@example.com");
+  // It goes back to the page when the pop-up closes, or is taken away.
+  await site.evaluate(() => document.querySelector("dialog").close());
+  await expect(site.locator("html > parakh-fill")).toBeVisible();
+  await site.evaluate(() => document.querySelector("dialog").showModal());
+  await expect(panel).toBeVisible();
+  await site.evaluate(() => document.querySelector("dialog").remove());
+  await expect(site.locator("html > parakh-fill")).toBeVisible();
+  await site.close();
+  await settings.close();
+});
