@@ -42,3 +42,17 @@ export function stillThere(fields, asked) {
   const named = fields.filter(({ label }) => label === asked.label);
   return named.find(({ id }) => id === asked.id) ?? (named.length === 1 ? named[0] : undefined);
 }
+
+// A form with its own box for the country code refuses a number that starts
+// with one. Without a space or dash after it, only +91 and +1 can be told apart.
+const DIAL_CODE = /^\+\d{1,3}[\s\-\u2013().]+|^\+(91|1)(?=\d{10}$)/;
+const asksForCode = ({ label }) => /(country|phone|dial(l?ing)?)\s*(phone\s*)?code/i.test(label);
+
+// The plan, with phone numbers cut to the part the form's phone box takes.
+export function withoutDialCode(plan, fields) {
+  if (!fields.some(asksForCode)) return plan;
+  const phones = new Set(
+    fields.filter((field) => /phone|mobile/i.test(field.label) && !asksForCode(field)).map(({ id }) => id),
+  );
+  return plan.map((item) => (phones.has(item.id) ? { ...item, value: item.value.replace(DIAL_CODE, "") } : item));
+}
