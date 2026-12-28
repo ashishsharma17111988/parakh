@@ -183,7 +183,7 @@ export function showFillPanel(given) {
     .anchor{position:fixed;touch-action:none;display:grid;place-items:center;box-sizing:border-box;width:48px;height:48px;padding:0;background:#fff;border:3px solid #0f766e;box-shadow:0 4px 14px rgb(0 0 0/28%)}
     .anchor svg{width:32px;height:32px;pointer-events:none}
     .grow{animation:grow .18s ease-out}
-    @keyframes grow{from{opacity:0;transform:scale(.7)}}
+    @keyframes grow{from{opacity:0}}
     @media (prefers-reduced-motion:reduce){.grow{animation:none}}
     .box>*{flex-shrink:0}
     .box>:not(.brand){margin-inline:16px}
@@ -614,7 +614,7 @@ export function showFillPanel(given) {
     if (state.mode === "button" && document.querySelector("parakh-float")) return [];
     const anchor = button("", "anchor", () => {
       box.hidden = tail.hidden = !box.hidden;
-      box.classList.add("grow");
+      for (const part of [box, tail]) part.classList.add("grow");
       anchor.setAttribute("aria-expanded", String(!box.hidden));
       layout(host);
     });
@@ -626,9 +626,9 @@ export function showFillPanel(given) {
 
   const tail = make("div", "", "tail");
   const parts = [style, box, tail, ...anchorParts(tail)];
-  // It grows out of the icon when it appears, not each time it is redrawn.
+  // The box and its tail fade in as one when they appear, not on each redraw.
   const before = host.shadowRoot.querySelector(".box");
-  if (!before || before.hidden) box.classList.add("grow");
+  if (!before || before.hidden) for (const part of [box, tail]) part.classList.add("grow");
   host.toggleAttribute("data-status", given.mode === "status");
   host.shadowRoot.replaceChildren(...parts);
   layout(host);
