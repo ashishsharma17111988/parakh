@@ -456,3 +456,10 @@ test("reads and picks a dropdown drawn as a button, pressing nothing that sends"
   expect((await page.evaluate(readFormFields))[0].filled).toBe(true);
   expect(await page.evaluate(() => window.sent)).toBe(0);
 });
+
+test("leaves out a box that is there to catch programs", async ({ page }) => {
+  await page.setContent(`<label>Email <input></label>
+    <label>Enter website. This input is for robots only, do not enter if you're human. <input name="website"></label>
+    <input data-automation-id="beecatcher" aria-label="Website">`);
+  expect((await page.evaluate(readFormFields)).map((field) => field.label)).toEqual(["Email"]);
+});

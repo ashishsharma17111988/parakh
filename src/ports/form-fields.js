@@ -123,7 +123,12 @@ export function readFormFields(nameBoxes) {
     (element.type === "file" &&
       ([element.labels?.[0], element.parentElement].some((near) => near && visible(near)) ||
         resumeAskedRound(element)));
-  const usable = (element) => !SKIP.has(element.type) && !element.disabled && !element.readOnly && shown(element);
+  // A box only a program would fill, there to catch one. A person leaves it
+  // empty, so it is neither filled nor listed.
+  const TRAP = /\bfor robots\b|do not (enter|fill)[^.]*\bhuman\b|if you(\W?re| are) (a )?human/i;
+  const isTrap = (element) => element.dataset.automationId === "beecatcher" || TRAP.test(ownLabel(element));
+  const usable = (element) =>
+    !SKIP.has(element.type) && !element.disabled && !element.readOnly && shown(element) && !isTrap(element);
 
   // Some sites empty the file box once they have the file and only show its name.
   const showsFileName = (element) => {
