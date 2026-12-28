@@ -8,7 +8,7 @@ import { extractPageText } from "./extract-page.js";
 const READABLE = /^https?:\/\//;
 const NO_TAB = "Could not find the current tab. Open the job page in a normal browser tab and try again.";
 
-export function createPageReader({ chromeApi }) {
+export function createPageReader({ chromeApi, jobOnly = false }) {
   return async function readPage() {
     let tab;
     try {
@@ -24,7 +24,11 @@ export function createPageReader({ chromeApi }) {
     }
 
     try {
-      const [injection] = await chromeApi.scripting.executeScript({ target: { tabId: tab.id }, func: extractPageText });
+      const [injection] = await chromeApi.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: extractPageText,
+        args: [jobOnly],
+      });
       const page = injection?.result;
       if (!page || typeof page.text !== "string")
         return fail("The page returned no text. Try again, or paste the job text into Parakh.");

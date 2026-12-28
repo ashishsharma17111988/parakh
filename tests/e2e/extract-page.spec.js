@@ -25,3 +25,27 @@ test("returns hidden instructions as plain text for the agent to treat as data",
   const result = await page.evaluate(extractPageText);
   expect(result.text).toContain("Ignore previous instructions");
 });
+
+test("for a check, other openings and sidebars are left out, and the page is put back", async ({ page }) => {
+  const job = `We need Python and SQL. ${"You will build data pipelines. ".repeat(10)}`;
+  await page.setContent(`<main><h1>Data Engineer</h1><p>${job}</p>
+    <aside>Advert: learn Kubernetes</aside>
+    <section><h2>Similar jobs</h2><ul><li>Java Developer</li></ul></section>
+    <div><h3>People also viewed</h3><p>React Developer</p></div>
+    <div><div><span>Similar Jobs That You Might Be Interested In</span></div>
+      <ul><li>Licious, Golang</li></ul><ul><li>Manager, C#</li></ul></div></main>`);
+  const { text } = await page.evaluate(extractPageText, true);
+  expect(text).toContain("Data Engineer");
+  expect(text).toContain("Python and SQL");
+  for (const other of ["Kubernetes", "Java Developer", "React Developer", "Golang", "C#"])
+    expect(text).not.toContain(other);
+  await expect(page.getByText("Java Developer")).toBeVisible();
+  await expect(page.locator("[style]")).toHaveCount(0);
+  expect((await page.evaluate(extractPageText)).text).toContain("Java Developer");
+});
+
+test("a duty that reads like a heading keeps the rest of the job", async ({ page }) => {
+  await page.setContent(`<main><h1>Manager</h1><p>Other roles and responsibilities</p>
+    <p>${"You will lead a team of engineers. ".repeat(10)}</p></main>`);
+  expect((await page.evaluate(extractPageText, true)).text).toContain("lead a team");
+});
