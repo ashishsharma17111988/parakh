@@ -558,6 +558,44 @@ test("the quick check offers Apply, Save and Skip, with no model call", async ()
   await popup.close();
 });
 
+test("a description that stays cut off is said, and the AI is asked only if you say so", async () => {
+  const popup = await openPopup();
+  const job = await context.newPage();
+  await job.route("http://jobs.test/cut-off", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<main><h1>Data Engineer</h1><p>${"You will build pipelines in Python. ".repeat(8)}</p>
+        <a href="/the-rest">Read more</a></main>`,
+    }),
+  );
+  await job.goto("http://jobs.test/cut-off");
+  await popup.reload();
+  await job.bringToFront();
+  const asked = sent.length;
+  const press = (name) => popup.getByRole("button", { name, exact: true }).evaluate((button) => button.click());
+  await popup
+    .locator("#start, #again")
+    .filter({ visible: true })
+    .first()
+    .evaluate((button) => button.click());
+  const quick = popup.getByRole("region", { name: "Quick check" });
+  await expect(quick).toContainText("The description looks cut off");
+  await expect(quick.getByRole("button", { name: "Check again" })).toBeVisible();
+
+  await press("Review with AI");
+  const ask = popup.getByRole("region", { name: "Description cut off" });
+  await expect(ask).toContainText("so the AI reads the whole job");
+  await press("I opened it, review now"); // still closed, so it asks again
+  await expect(ask).toBeVisible();
+  expect(sent).toHaveLength(asked);
+  await press("Review what is there");
+  await expect(ask).toBeHidden();
+  await expect.poll(() => sent.length).toBeGreaterThan(asked);
+  await expect(popup.getByText("Review finished.")).toBeVisible();
+  await job.close();
+  await popup.close();
+});
+
 test("a job you skip shows only that, also when reopened, until you unskip it", async () => {
   const popup = await openPopup();
   const job = await reviewJobPage(popup);

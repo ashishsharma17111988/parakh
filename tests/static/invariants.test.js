@@ -59,6 +59,15 @@ test("the form filler clicks only the choice it is making, and never submits", (
   );
 });
 
+test("a check presses only what opens more of the job", () => {
+  const source = read(join(root, "src", "ports", "extract-page.js"));
+  // ADR 0027: no links, and no button that would send a form.
+  assert.ok(source.includes('control.tagName === "A" && !["#", null].includes(control.getAttribute("href"))'));
+  assert.ok(source.includes('control.type === "submit" && control.closest("form")'));
+  assert.deepEqual(source.match(/\w+\??\.click\(\)/g), ["control.click()"]);
+  assert.doesNotMatch(source, /\.submit\(|requestSubmit|KeyboardEvent/);
+});
+
 test("the extension holds no API key and never calls OpenAI itself", () => {
   const hits = srcScripts.filter((f) => /api\.openai\.com|Authorization/.test(read(f))).map(rel);
   assert.deepEqual(hits, []);

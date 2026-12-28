@@ -18,6 +18,6 @@ export function createQuickCheck({ storage, jobPage, session, newId }) {
     const { title, url } = page.data;
     const earlier = (await session.get(QUICK_KEY)) ?? [];
     await session.set(QUICK_KEY, [{ id, title, url }, ...earlier].slice(0, KEPT));
-    return { ok: true, data: { ...quickCheck(page.data, profile), id } };
+    return { ok: true, data: { ...quickCheck(page.data, profile), id, ...(page.data.cut && { cut: true }) } };
   };
 }

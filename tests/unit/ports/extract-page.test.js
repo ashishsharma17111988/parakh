@@ -35,6 +35,7 @@ function element(words, children = []) {
       delete node.attributes[name];
     },
     querySelector: () => null,
+    contains: () => false,
   };
   children.forEach((child, index) => {
     child.parentElement = node;
@@ -43,26 +44,86 @@ function element(words, children = []) {
   return node;
 }
 
-function read({ job = JOB, jobOnly = true } = {}) {
+// A control of the given kind that says what it is given.
+function control(words, { tagName = "BUTTON", href = null, type = "button", inForm = false, expands = true } = {}) {
+  const node = element(words);
+  Object.assign(node, {
+    tagName,
+    type,
+    presses: 0,
+    disabled: false,
+    closest: (selector) => (selector === "form" ? (inForm ? {} : null) : node),
+    contains: (other) => other === node,
+    getClientRects: () => [{}],
+    click() {
+      node.presses++;
+      if (expands) node.says = "See less";
+    },
+  });
+  node.says = words;
+  Object.defineProperty(node, "innerText", { get: () => node.says });
+  if (href !== null) node.attributes.href = href;
+  return node;
+}
+
+function read({ job = JOB, jobOnly = true, controls = [] } = {}) {
   const advert = element("Learn Kubernetes. ");
   const heading = element("Similar Jobs That You Might Be Interested In");
   const list = element("Manager, C#");
   const body = element("", [element(job), advert, element("", [heading]), list]);
-  body.querySelectorAll = (selector) => (selector.startsWith("h2") ? [heading] : [advert]);
+  body.querySelectorAll = (selector) => {
+    if (selector.startsWith("h2")) return [heading];
+    return selector.startsWith("button") ? controls : [advert];
+  };
   globalThis.document = { title: "T", body, querySelector: () => null };
   globalThis.location = { href: "https://jobs.example/1" };
-  const { text } = extractPageText(jobOnly);
-  return { text, left: [advert, list].filter((node) => node.hidden || "style" in node.attributes) };
+  globalThis.window = { getComputedStyle: () => ({ cursor: "auto" }) };
+  const left = () => [advert, list].filter((node) => node.hidden || "style" in node.attributes);
+  const result = extractPageText(jobOnly);
+  return jobOnly ? result.then((found) => ({ ...found, left: left() })) : result;
 }
 
-test("for a check, adverts and other openings are left out and then put back", () => {
-  const { text, left } = read();
+test("for a check, adverts and other openings are left out and then put back", async () => {
+  const { text, left } = await read();
   assert.match(text, /pipelines/);
   assert.doesNotMatch(text, /Kubernetes|Similar|C#/);
   assert.deepEqual(left, []);
 });
 
-test("the whole page is kept without a check, and when too little would be left", () => {
+test("the whole page is kept without a check, and when too little would be left", async () => {
   assert.match(read({ jobOnly: false }).text, /C#/);
-  assert.match(read({ job: "Short. " }).text, /C#/);
+  assert.match((await read({ job: "Short. " })).text, /C#/);
+});
+
+test("for a check, what opens more of the job is pressed", async () => {
+  const controls = [control("See more"), control("\u2026more"), control("Read full job description")];
+  const { cut } = await read({ controls });
+  assert.deepEqual(
+    controls.map((one) => one.presses),
+    [1, 1, 1],
+  );
+  assert.equal(cut, false);
+});
+
+test("a link or a button that sends is left alone, and the job counts as cut off", async () => {
+  const controls = [
+    control("Read more", { tagName: "A", href: "/jobs/2" }),
+    control("Show more", { type: "submit", inForm: true }),
+  ];
+  const { cut } = await read({ controls });
+  assert.deepEqual(
+    controls.map((one) => one.presses),
+    [0, 0],
+  );
+  assert.equal(cut, true);
+});
+
+test("a control that says something else is not pressed", async () => {
+  const controls = [control("See more jobs"), control("Apply"), control("More")];
+  const { cut } = await read({ controls });
+  assert.deepEqual(
+    controls.map((one) => one.presses),
+    [0, 0, 0],
+  );
+  assert.equal(cut, false);
 });

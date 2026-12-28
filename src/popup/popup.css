@@ -429,3 +429,26 @@ body:has(#finished-dialog[open]) {
 .again button + button {
   margin-left: 1.25rem;
 }
+
+#cut-ask {
+  padding: 1.25rem;
+}
+.cut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--fair);
+  border-radius: 0.6rem;
+}
+.cut strong {
+  width: 100%;
+  color: var(--fair);
+}
+.cut p {
+  margin: 0;
+}
+#cut-ask .cut {
+  margin: 0;
+}

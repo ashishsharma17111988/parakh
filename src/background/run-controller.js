@@ -65,7 +65,8 @@ export function createRunController({
   }
 
   return {
-    async start({ pastedText }) {
+    // cutOk: the person asked for a review of a page that could not be opened in full.
+    async start({ pastedText, cutOk }) {
       if (live) return fail("A review is already running.");
       const review = { abort: new AbortController(), run: null };
       live = review; // taken before the first await, so a double click starts one review
@@ -73,9 +74,15 @@ export function createRunController({
         const ready = await checkReady();
         // Read the page now: it is the one the user clicked on, even if they switch tabs later.
         const page = ready.ok ? await jobPage({ pastedText }) : ready;
-        if (!page.ok) {
+        // Asked before the model is, so no call is spent on half a job.
+        const stop = !page.ok
+          ? page
+          : page.data.cut && !cutOk
+            ? { ...fail("The description looks cut off."), cut: true }
+            : null;
+        if (stop) {
           live = null;
-          return page;
+          return stop;
         }
         review.hide = await loadHider();
         await publish(review, newRun({ id: newId(), startedAt: clock.now().toISOString() }));

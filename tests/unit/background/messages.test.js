@@ -20,7 +20,7 @@ test("run actions reach the run controller, and only the pasted text is passed o
   const ask = (m) => handleMessage(m, { id: self }, self, deps());
   assert.deepEqual(await ask({ action: ACTIONS.START_RUN, pastedText: "job", extra: 1 }), {
     ok: true,
-    data: { pastedText: "job" },
+    data: { pastedText: "job", cutOk: undefined },
   });
   assert.deepEqual(await ask({ action: ACTIONS.CANCEL_RUN }), { ok: true });
   assert.deepEqual(await ask({ action: ACTIONS.QUICK_CHECK, pastedText: "job", extra: 1 }), {
