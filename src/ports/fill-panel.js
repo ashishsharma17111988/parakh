@@ -531,7 +531,12 @@ export function showFillPanel(given) {
     const { values = [], open = [], left = [] } = state;
     const parts = [];
     if (values.length) parts.push(filledList(values));
-    const agreements = open.filter(({ type, block }) => type === "checkbox" && block === undefined);
+    // A box the form does not require, and whose words agree to nothing, such as
+    // "I have a preferred name", is not put as a consent.
+    const AGREES = /\b(agree|consent|confirm|acknowledge|certify|accept|authori[sz]e|declare|terms|privacy|policy)/i;
+    const lone = open.filter(({ type, block }) => type === "checkbox" && block === undefined);
+    const agreements = lone.filter(({ label, required }) => required || AGREES.test(label));
+    const applies = lone.filter((box) => !agreements.includes(box));
     const questions = open.filter(({ type }) => type !== "checkbox");
     if (questions.length) {
       parts.push(make("strong", `Not filled yet (${questions.length})`));
@@ -545,9 +550,11 @@ export function showFillPanel(given) {
       parts.push(...questions.filter((question) => question.block === undefined).map(field));
     }
     parts.push(...blockParts(open));
-    if (agreements.length) {
-      parts.push(make("strong", `For you to agree to (${agreements.length})`));
-      parts.push(...agreements.map(agreement));
+    for (const [title, listed] of [
+      ["Tick if it applies", applies],
+      ["For you to agree to", agreements],
+    ]) {
+      if (listed.length) parts.push(make("strong", `${title} (${listed.length})`), ...listed.map(agreement));
     }
     if (left.length) parts.push(make("p", `Only you can do: ${left.join(", ")}`, "warn"));
     parts.push(status);
