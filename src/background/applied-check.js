@@ -61,9 +61,9 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
   async function outcome(tabId, jobId) {
     try {
       if (await closed(tabId, jobId)) return true;
-      if ((await run(tabId, page.showsConfirmation)) !== true) return false;
       const job = await jobById(jobId);
       if (job?.status !== "applying") return false;
+      if ((await run(tabId, page.showsConfirmation, [job.title])) !== true) return false;
       const note = `This page says your application for ${jobName(job)} was received.`;
       return await settle(tabId, job, "applied", { mode: "applied", note });
     } catch {
