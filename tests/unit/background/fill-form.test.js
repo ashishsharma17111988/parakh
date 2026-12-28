@@ -756,3 +756,9 @@ test("a create-account page puts its consent box to the person", async () => {
   );
   assert.deepEqual(panel.left, ["Password"]);
 });
+
+test("a step of an apply pop-up counts, though it asks only its own questions", async () => {
+  const asks = { id: "p0", label: "Your current annual CTC", type: "text", options: [] };
+  assert.equal((await setup({ fields: [asks] }).fillForm.detect()).data.found, false);
+  assert.equal((await setup({ fields: [{ ...asks, applying: true }] }).fillForm.detect()).data.found, true);
+});
