@@ -17,6 +17,8 @@ export function extractPageText(jobOnly) {
   // What a control that opens the rest of a text says, and nothing longer.
   const MORE =
     /^(((\u2026|\.{3})\s*)?((see|read|show|view)\s+more|(see|read|show|view)\s+(the\s+)?(full|whole|complete|entire)\s+(job\s+)?(description|details)|expand(\s+(all|more|description))?)(\s*(\u2026|\.{3}|[\u203a\u00bb\u25bc\u25be+]))?|(\u2026|\.{3})(\s*more)?)$/i;
+  // What it says once opened.
+  const LESS = /^((see|read|show|view)\s+less|show\s+fewer|collapse)(\s*[\u25b2\u25b4])?$/i;
   const MOST_PRESSES = 5;
   const OPENING_MS = 600;
   const main = document.querySelector("main, article, [role='main']");
@@ -46,12 +48,12 @@ export function extractPageText(jobOnly) {
     return others;
   }
 
-  // The visible controls in the job that offer to show more of it.
-  function cutShort() {
+  // The visible controls in the job whose words match.
+  function controlsSaying(pattern) {
     const others = beside();
     const found = new Set();
     for (const node of root.querySelectorAll("button, [role='button'], a, span, div")) {
-      if (!MORE.test((node.innerText ?? "").trim())) continue;
+      if (!pattern.test((node.innerText ?? "").trim())) continue;
       const control = node.closest("button, a, [role='button']") ?? node;
       // Plain words such as a trailing "..." are not a control.
       const clickable = control !== node || /^(A|BUTTON)$/.test(node.tagName) || node.getAttribute("role") === "button";
@@ -85,10 +87,13 @@ export function extractPageText(jobOnly) {
   }
 
   async function openThenRead() {
-    const pressed = cutShort().filter(mayPress).slice(0, MOST_PRESSES);
+    const short = read().length;
+    const pressed = controlsSaying(MORE).filter(mayPress).slice(0, MOST_PRESSES);
     for (const control of pressed) control.click();
     if (pressed.length) await new Promise((done) => setTimeout(done, OPENING_MS));
-    return { ...page(withoutOthers()), cut: cutShort().length > 0 };
+    // Once the job has opened, a "more" left elsewhere on the page says nothing about it.
+    const opened = read().length > short || controlsSaying(LESS).length > 0;
+    return { ...page(withoutOthers()), cut: !opened && controlsSaying(MORE).length > 0 };
   }
   return openThenRead();
 }
