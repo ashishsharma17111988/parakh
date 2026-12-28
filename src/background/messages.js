@@ -87,7 +87,7 @@ async function route(message, sender, selfId, deps) {
     case ACTIONS.QUICK_CHECK:
       return quickCheck({ pastedText: message.pastedText });
     case ACTIONS.START_RUN:
-      return runs.start({ pastedText: message.pastedText });
+      return runs.start({ pastedText: message.pastedText, cutOk: message.cutOk });
     case ACTIONS.CANCEL_RUN:
       return runs.cancel();
     case ACTIONS.GET_RUN:

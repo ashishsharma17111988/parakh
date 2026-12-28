@@ -17,7 +17,7 @@ import { createFollowView } from "../ui/follow-view.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-ui.js";
 import { createJobNotices } from "./job-notices.js";
-import { renderQuick } from "./quick-view.js";
+import { renderCutAsk, renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
 import { createWindowBar } from "./window-bar.js";
 
@@ -112,7 +112,7 @@ async function loadSkills() {
 }
 
 function redraw() {
-  if (onScreen.quick) renderQuick($("quick"), onScreen.quick, reviewWithAi, skillActions);
+  if (onScreen.quick) showQuick();
   else if (onScreen.run) renderCard($("card"), onScreen.run, skillActions);
 }
 
@@ -126,6 +126,10 @@ async function changeSkill(skill, adding) {
   else removedSkills.add(name);
   redraw();
 }
+
+const checkAgain = () => $("start-form").requestSubmit();
+const showQuick = () =>
+  renderQuick($("quick"), onScreen.quick, { onReview: reviewWithAi, onAgain: checkAgain }, skillActions);
 
 const skillActions = {
   has: (skill) => mySkills.has(skill.toLowerCase()),
@@ -218,19 +222,26 @@ async function showPosting(url) {
 }
 
 // The box appears only after Parakh failed to read the open page.
-async function ask(action) {
+async function ask(action, extra = {}) {
   const pastedText = $("paste-text").value;
-  const reply = await send({ action, ...(pastedText && { pastedText }) });
-  if (!reply.ok) say(reply.error);
+  const reply = await send({ action, ...(pastedText && { pastedText }), ...extra });
+  $("cut-ask").hidden = !(reply.cut && !reply.ok);
+  if (!reply.ok && !reply.cut) say(reply.error);
   if (reply.ok || reply.offerPaste) $("paste-box").hidden = reply.ok && !pastedText;
   if (reply.offerPaste) $("paste-text").focus();
   return reply;
 }
 
-async function reviewWithAi(button) {
-  button.disabled = true;
-  const reply = await ask("start_run");
-  button.disabled = false;
+async function reviewWithAi(button, extra) {
+  if (button) button.disabled = true;
+  const reply = await ask("start_run", extra);
+  if (button) button.disabled = false;
+  if (reply.cut && !reply.ok) {
+    renderCutAsk($("cut-ask"), {
+      onOpened: () => reviewWithAi(),
+      onAsIs: () => reviewWithAi(undefined, { cutOk: true }),
+    });
+  }
   if (!reply.ok) return;
   $("quick").hidden = true;
   $("paste-text").value = "";
@@ -253,7 +264,7 @@ $("start-form").addEventListener("submit", async (event) => {
   showBusy(false);
   onScreen = { quick: reply.data };
   $("saved").hidden = true;
-  renderQuick($("quick"), reply.data, reviewWithAi, skillActions);
+  showQuick();
   $("quick").hidden = false;
   offerReview({ rated: false });
 });

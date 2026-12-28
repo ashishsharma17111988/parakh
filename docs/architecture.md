@@ -95,7 +95,7 @@ The last rating of each job page is kept (`tools/saved-reviews.js`), so reopenin
 
 While access to all websites is allowed, `background/status-notice.js` looks at each tab's address and title, and if they point at a job the person applied to, skipped or found closed, shows that on the page in the same box the Fill button uses (ADR 0026). It reads the page's text only then, and only to find the company name. It does not replace a box already in use, or the "Marked as Applied" notice with its Undo. Closing it keeps it away while the tab shows that job, and it goes when the site moves on to another job.
 
-For a check, the page reader leaves out sidebars, navigation and blocks of other openings, such as "Similar jobs" (`ports/extract-page.js`), so their skills are not counted against this job.
+For a check, the page reader leaves out sidebars, navigation and blocks of other openings, such as "Similar jobs" (`ports/extract-page.js`), so their skills are not counted against this job. It first presses "See more" and the like, and says when part of the job stayed closed (ADR 0027).
 
 ## Resume suggestions
 

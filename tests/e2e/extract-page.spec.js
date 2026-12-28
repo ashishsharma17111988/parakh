@@ -49,3 +49,21 @@ test("a duty that reads like a heading keeps the rest of the job", async ({ page
     <p>${"You will lead a team of engineers. ".repeat(10)}</p></main>`);
   expect((await page.evaluate(extractPageText, true)).text).toContain("lead a team");
 });
+
+test("for a check, See more is pressed and a link is left alone", async ({ page }) => {
+  const job = "You will build data pipelines. ".repeat(10);
+  await page.setContent(`<main><h1>Data Engineer</h1><p>${job}</p><p id="rest" hidden>You need Terraform.</p>
+    <span id="more" style="cursor: pointer">...more</span><p>Trailing words ...</p></main>`);
+  await page.evaluate(() => {
+    document.getElementById("more").addEventListener("click", (event) => {
+      document.getElementById("rest").hidden = false;
+      event.target.remove();
+    });
+  });
+  const opened = await page.evaluate(extractPageText, true);
+  expect(opened).toMatchObject({ cut: false });
+  expect(opened.text).toContain("Terraform");
+
+  await page.setContent(`<main><h1>Data Engineer</h1><p>${job}</p><a href="/all">Read more</a></main>`);
+  expect(await page.evaluate(extractPageText, true)).toMatchObject({ cut: true });
+});
