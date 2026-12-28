@@ -107,13 +107,15 @@ export function readFormFields(nameBoxes) {
     .filter((yes) => text(yes) === "yes" && visible(yes))
     .map((yes) => ({ yes, box: yes.parentElement }))
     .filter(({ box }) => [...box.querySelectorAll("button")].map(text).join() === "yes,no");
-  const namesResume = (words) => /r[eé]sum[eé]|\bcv\b|curriculum/i.test(words) && !/cover/i.test(words);
+  // NFC: a page may write an accent as a second character after the letter.
+  const saysResume = (words) => /r[eé]sum[eé]|\bcv\b|curriculum/i.test(words.normalize("NFC"));
+  const namesResume = (words) => saysResume(words) && !/cover/i.test(words);
   // The words a person sees round a file box, as far up as it is the only field.
   const resumeAskedRound = (element) => {
     let box = element.parentElement;
     for (let up = 0; box && up < 5; up++, box = box.parentElement) {
       if (box.querySelectorAll("input:not([type='hidden']), textarea, select").length > 1) return false;
-      if (visible(box) && /r[eé]sum[eé]|\bcv\b|curriculum|cover/i.test(box.innerText))
+      if (visible(box) && (saysResume(box.innerText) || /cover/i.test(box.innerText)))
         return namesResume(box.innerText);
     }
     return false;
