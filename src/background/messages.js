@@ -33,13 +33,17 @@ const appliedSteps = {
       : fail("An answer needs a job and yes or no."),
 };
 
-async function formStep({ fillForm, appliedCheck, saveJob }, message, tabId) {
+async function formStep({ fillForm, appliedCheck, statusNotice, saveJob }, message, tabId) {
   const { step, answers } = message;
   if (step === STEPS.APPLIED_RATED) return saveJob("applied", message.quickId); // "I already applied", on the rating
   if (step === STEPS.CLOSED_RATED) return saveJob("closed", message.quickId); // "Job closed", on the rating
   if (Object.hasOwn(appliedSteps, step)) return appliedSteps[step](appliedCheck, message, tabId);
   if (step === STEPS.DETECT) return fillForm.detect();
-  if (step === "dismiss") return fillForm.dismiss(tabId);
+  if (step === STEPS.STATUS_UNDO) return statusNotice.undo(tabId);
+  if (step === "dismiss") {
+    await statusNotice.dismiss(tabId);
+    return fillForm.dismiss(tabId);
+  }
   if (step === "draft" && isAnswers(answers, ["id", "label"])) return fillForm.draft(tabId, answers);
   if (step === "swap" && isAnswers(answers, ["id", "label", "from", "value"])) return fillForm.swap(tabId, answers);
   if (step === "save" && isAnswers(answers, ["id", "label", "value"])) return fillForm.save(tabId, answers);
@@ -68,6 +72,7 @@ async function route(message, sender, selfId, deps) {
     setSkill,
     fillForm,
     appliedCheck,
+    statusNotice,
     openTab,
   } = deps;
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
@@ -99,7 +104,7 @@ async function route(message, sender, selfId, deps) {
     case ACTIONS.FORM:
       // From the button on a page it is that tab. Parakh's own pages mean the one in front.
       return formStep(
-        { fillForm, appliedCheck, saveJob },
+        { fillForm, appliedCheck, statusNotice, saveJob },
         message,
         sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id,
       );

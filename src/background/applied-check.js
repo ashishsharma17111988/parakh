@@ -89,6 +89,12 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     closed,
     watch: watchTab,
 
+    // Did Parakh just mark this job in this tab, with an Undo still on the page?
+    async marked(tabId, jobId) {
+      const { undo } = await read();
+      return undo?.tabId === tabId && undo.id === jobId;
+    },
+
     // Apply was pressed on the page in front.
     async started(jobId) {
       await updateApplication(storage, { id: jobId }, { applyingSince: clock.now().toISOString() });

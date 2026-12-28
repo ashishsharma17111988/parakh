@@ -335,3 +335,37 @@ test("the icon can be dragged out of the way, and stays there", async () => {
   await expect.poll(async () => (await panel().frameElement()).isVisible()).toBe(true);
   await site.close();
 });
+
+test("a skipped job says so on its own page, with no click, and can be undone there", async () => {
+  const { context } = extension;
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async (url) => {
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    const job = { id: "j3", title: "Backend Engineer", company: "Acme", url, status: "skipped", score: 42 };
+    const skippedAt = "2026-01-02T10:00:00Z";
+    await createProtectedStorage(chrome).storage.set("applications", [{ ...job, skippedAt, savedAt: "2026-01-01" }]);
+  }, JOB_URL);
+  await settings.close();
+
+  const page = await context.newPage();
+  await page.goto(JOB_URL);
+  const panel = page.locator("parakh-fill");
+  await expect(panel).toContainText("You skipped this job");
+  await expect(panel).toContainText("Not a match: 42 out of 100.");
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/skipped-notice.png` });
+
+  // The site moves on to another job without loading a page.
+  await page.evaluate(() => {
+    window.history.pushState({}, "", "/data-scientist");
+    document.title = "Data Scientist";
+  });
+  await expect(panel).toHaveCount(0);
+  await page.goto(JOB_URL);
+  await panel.getByRole("button", { name: "Not skipped? Undo" }).click();
+  await expect(panel).toHaveCount(0);
+  await page.reload();
+  await page.waitForTimeout(1000);
+  await expect(panel).toHaveCount(0);
+  await page.close();
+});
