@@ -236,7 +236,12 @@ test("the page's button fills its own tab, and only this extension may ask", asy
     draft: async (tab) => (asked.push(`draft ${tab}`), { ok: true }),
     save: async (tab) => (asked.push(`save ${tab}`), { ok: true }),
   };
-  const send = (step, sender, answers) => handleMessage({ action: "form", step, answers }, sender, "me", { fillForm });
+  const statusNotice = {
+    dismiss: async (tab) => asked.push(`unnotice ${tab}`),
+    undo: async (tab) => (asked.push(`undo ${tab}`), { ok: true }),
+  };
+  const send = (step, sender, answers) =>
+    handleMessage({ action: "form", step, answers }, sender, "me", { fillForm, statusNotice });
   assert.deepEqual(await send("fill", { id: "me", tab: { id: 9 } }), { ok: true });
   assert.deepEqual(await send("fill", { id: "me" }), { ok: false, error: "no" });
   await send("fill", { id: "me", tab: { id: 4 }, url: "chrome-extension://me/popup/popup.html" });
@@ -249,7 +254,8 @@ test("the page's button fills its own tab, and only this extension may ask", asy
   await send("save", tab, answers);
   assert.match((await send("save", tab, [{ id: 1 }])).error, /needs a step/);
   assert.equal((await send("fill", { id: "other" })).ok, false);
-  assert.deepEqual(asked, [9, undefined, undefined, "dismiss 9", "draft 5", "save 5"]);
+  await send("status_undo", tab);
+  assert.deepEqual(asked, [9, undefined, undefined, "unnotice 9", "dismiss 9", "draft 5", "save 5", "undo 5"]);
 });
 
 const WHY = field("p1", "Why us?", { type: "textarea" });
@@ -707,4 +713,28 @@ test("a tick in a job's block is shown with the job and never counted as saved",
     { id: "p2", label: "I currently work here", value: "yes" },
   ]);
   assert.equal(reply.saved, 1);
+});
+
+test("the country and state are typed first, from the city, and listed", async () => {
+  const fields = [
+    field("c", "Country", { type: "select", options: ["United States", "India"], filled: true, preset: true }),
+    field("s", "State", { type: "select", options: ["Haryana"] }),
+    field("p0", "Full name"),
+  ];
+  const saved = {
+    profile: { resumeText: "Engineer" },
+    details: { details: { city: "Gurugram, Haryana, India" }, answers: {} },
+  };
+  const { fillForm, seen } = setup({ fields, saved, takes: ["c", "s"] });
+  await (
+    await fillForm.start(7)
+  ).done;
+  assert.deepEqual(seen.calls.slice(0, 2), [
+    [{ id: "c", value: "India", replace: true }],
+    [{ id: "s", value: "Haryana" }],
+  ]);
+  assert.deepEqual(seen.panels.at(-1).values.slice(0, 2), [
+    { label: "Country", value: "India", ai: false },
+    { label: "State", value: "Haryana", ai: false },
+  ]);
 });

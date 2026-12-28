@@ -3,7 +3,7 @@
 // applied, with an Undo. When Parakh cannot tell, the popup asks. It only sees
 // pages Chrome already lets it into, and only a yes or no leaves the page.
 
-import { activeTabId, inject } from "../ports/inject.js";
+import { activeTabId, inject, liftOverPopups } from "../ports/inject.js";
 import { findFinished, jobName, listApplications, setStatus, updateApplication } from "../tools/applications.js";
 
 export const WATCH_KEY = "appliedWatch"; // session: { tabs, notYet, undo }
@@ -45,6 +45,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     const tabs = { ...watch.tabs };
     delete tabs[tabId];
     await write({ ...watch, tabs, undo: { tabId, id: job.id, status: job.status } });
+    await liftOverPopups(chromeApi, tabId);
     await run(tabId, page.showPanel, [panel]);
     return true;
   }
@@ -61,9 +62,9 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
   async function outcome(tabId, jobId) {
     try {
       if (await closed(tabId, jobId)) return true;
-      if ((await run(tabId, page.showsConfirmation)) !== true) return false;
       const job = await jobById(jobId);
       if (job?.status !== "applying") return false;
+      if ((await run(tabId, page.showsConfirmation, [job.title])) !== true) return false;
       const note = `This page says your application for ${jobName(job)} was received.`;
       return await settle(tabId, job, "applied", { mode: "applied", note });
     } catch {
@@ -87,6 +88,12 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
   return {
     closed,
     watch: watchTab,
+
+    // Did Parakh just mark this job in this tab, with an Undo still on the page?
+    async marked(tabId, jobId) {
+      const { undo } = await read();
+      return undo?.tabId === tabId && undo.id === jobId;
+    },
 
     // Apply was pressed on the page in front.
     async started(jobId) {

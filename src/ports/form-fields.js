@@ -95,7 +95,11 @@ export function readFormFields(nameBoxes) {
   };
   // Yes and No drawn as two buttons, often with no box behind them.
   const text = (element) => clean(element.textContent).toLowerCase();
-  const yesNo = [...document.querySelectorAll("button")]
+  // While a pop-up window holds a form, only its questions are on offer.
+  const form = [document, ...document.querySelectorAll("dialog:modal")].findLast(
+    (place) => place === document || place.querySelector("input:not([type='hidden']), textarea, select"),
+  );
+  const yesNo = [...form.querySelectorAll("button")]
     .filter((yes) => text(yes) === "yes" && visible(yes))
     .map((yes) => ({ yes, box: yes.parentElement }))
     .filter(({ box }) => [...box.querySelectorAll("button")].map(text).join() === "yes,no");
@@ -153,6 +157,18 @@ export function readFormFields(nameBoxes) {
     return element.value !== "" || (combo && chosen(element));
   };
 
+  // A dropdown the person has not touched holds what the site picked. Parakh
+  // notes their own picks from the first time it reads the form.
+  const sitePicked = (element) => {
+    if (element.dataset.parakhWatched === undefined) {
+      element.dataset.parakhWatched = "";
+      element.addEventListener("change", (event) => event.isTrusted && (element.dataset.parakhChosen = ""));
+    }
+    return element.dataset.parakhChosen === undefined;
+  };
+  const presetOf = (element) =>
+    element.tagName === "SELECT" && sitePicked(element) && holds(element) ? { preset: true } : {};
+
   const named = nameBoxes ? new RegExp(nameBoxes, "i") : null;
   const textOf = (element) => {
     if (element.tagName === "SELECT") return clean(offered(element).find((o) => o.selected)?.textContent);
@@ -190,7 +206,7 @@ export function readFormFields(nameBoxes) {
   // A dropdown a site draws itself keeps what was chosen beside its box.
   const chosen = (element) =>
     Boolean(element.closest('[class*="control"]')?.querySelector('[class*="single-value"], [class*="multi-value"]'));
-  for (const element of document.querySelectorAll("input, textarea, select")) {
+  for (const element of form.querySelectorAll("input, textarea, select")) {
     // A button pair can carry a hidden box of its own, which is not another question.
     if (!usable(element) || yesNo.some(({ box }) => box.contains(element)) || fields.length >= MAX_FIELDS) continue;
     const id = `p${fields.length}`;
@@ -218,6 +234,7 @@ export function readFormFields(nameBoxes) {
       options: isSelect ? offered(element).map((o) => clean(o.textContent)) : [],
       required: ownMust(element),
       filled: holds(element, combo),
+      ...presetOf(element),
       ...(combo && { combo }),
       ...heldName(element, label),
       ...(file && asksForResume(element, label) && { resume: true }),
@@ -248,6 +265,8 @@ export function readFormFields(nameBoxes) {
 // read: true only opens a dropdown and returns what it offers. The value of a
 // tick-all question is the ticked labels, one per line. was: what Parakh typed
 // there before, the only thing it may replace, with an empty value to clear it.
+// replace: a country or state the site picked itself may be changed. One that
+// already reads right is left, and reported as neither filled nor failed.
 export async function fillFormFields(plan) {
   const same = (a, b) => (a ?? "").replace(/\s+/g, " ").trim().toLowerCase() === String(b).trim().toLowerCase();
   const changed = (element) => {
@@ -360,7 +379,10 @@ export async function fillFormFields(plan) {
     return true;
   }
 
-  async function fill(elements, { value, file, agreed, was }) {
+  // A choice the person has since made themselves is theirs again.
+  const mayReplace = (element, replace) => replace && element.dataset.parakhChosen === undefined;
+
+  async function fill(elements, { value, file, agreed, was, replace }) {
     const [element] = elements;
     if (!element || element.disabled || element.readOnly) return false;
     if (element.type === "radio" || element.tagName === "BUTTON") return choose(elements, value);
@@ -370,6 +392,9 @@ export async function fillFormFields(plan) {
     if (element.type === "checkbox") return agreed === true && clickAll([element]);
     // What is already there stays. The same answer needs no typing.
     const shown = heldBy(element);
+    if (mayReplace(element, replace)) {
+      return same(shown, value) ? "kept" : write(element, value);
+    }
     if (shown !== "" && !(was && same(shown, was))) return same(shown, value);
     if (element.getAttribute("role") === "combobox") {
       if (value === "") return false; // a dropdown the site draws cannot be emptied
@@ -390,7 +415,8 @@ export async function fillFormFields(plan) {
       elements[0]?.blur();
       continue;
     }
-    ((await fill(elements, item)) ? filled : failed).push(id);
+    const done = await fill(elements, item);
+    if (done !== "kept") (done ? filled : failed).push(id);
   }
   return { filled, failed, ...(Object.keys(choices).length > 0 && { choices }) };
 }

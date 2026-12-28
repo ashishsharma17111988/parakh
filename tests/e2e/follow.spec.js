@@ -128,6 +128,24 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   }).toPass();
   await expect(panel().getByRole("heading", { name: "Parakh" })).toBeVisible();
   await expect(panel().getByRole("button", { name: "Menu" })).toBeVisible();
+  // A page's pop-up window covers everything else, so the panel moves inside it.
+  await panel().getByRole("button", { name: "Minimize" }).click();
+  await site.evaluate(() => {
+    const popup = document.body.appendChild(document.createElement("dialog"));
+    popup.showModal();
+  });
+  await expect(site.locator("dialog parakh-float")).toHaveCount(1);
+  await expect(async () => {
+    await icon();
+    await expect(panel().getByRole("button", { name: "Minimize" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await panel().getByRole("button", { name: "Minimize" }).click(); // it takes clicks in there
+  await site.evaluate(() => document.querySelector("dialog").remove());
+  await expect(site.locator("html > parakh-float")).toHaveCount(1);
+  await expect(async () => {
+    await icon();
+    await expect(panel().getByRole("button", { name: "Minimize" })).toBeVisible({ timeout: 1000 });
+  }).toPass();
   // A box asked for while the panel is open stays out of its way.
   const asker = await extension.context.newPage();
   await asker.goto(extension.settingsUrl);
@@ -316,4 +334,38 @@ test("the icon can be dragged out of the way, and stays there", async () => {
   await site.mouse.click(1000 - 24, 700 - 40);
   await expect.poll(async () => (await panel().frameElement()).isVisible()).toBe(true);
   await site.close();
+});
+
+test("a skipped job says so on its own page, with no click, and can be undone there", async () => {
+  const { context } = extension;
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async (url) => {
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    const job = { id: "j3", title: "Backend Engineer", company: "Acme", url, status: "skipped", score: 42 };
+    const skippedAt = "2026-01-02T10:00:00Z";
+    await createProtectedStorage(chrome).storage.set("applications", [{ ...job, skippedAt, savedAt: "2026-01-01" }]);
+  }, JOB_URL);
+  await settings.close();
+
+  const page = await context.newPage();
+  await page.goto(JOB_URL);
+  const panel = page.locator("parakh-fill");
+  await expect(panel).toContainText("You skipped this job");
+  await expect(panel).toContainText("Not a match: 42 out of 100.");
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/skipped-notice.png` });
+
+  // The site moves on to another job without loading a page.
+  await page.evaluate(() => {
+    window.history.pushState({}, "", "/data-scientist");
+    document.title = "Data Scientist";
+  });
+  await expect(panel).toHaveCount(0);
+  await page.goto(JOB_URL);
+  await panel.getByRole("button", { name: "Not skipped? Undo" }).click();
+  await expect(panel).toHaveCount(0);
+  await page.reload();
+  await page.waitForTimeout(1000);
+  await expect(panel).toHaveCount(0);
+  await page.close();
 });

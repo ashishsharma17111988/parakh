@@ -9,6 +9,10 @@ const FROM_SKILLS = "profile skills"; // matched only because it is in the skill
 
 const points = (items) => items.reduce((sum, item) => sum + (WEIGHTS[item.importance] ?? WEIGHTS.required), 0);
 
+// What a resume could still show: skills the job asks for that the person lacks,
+// or has only in their skills list, with nothing in the resume or LinkedIn text.
+export const resumeGaps = (match) => [...match.missing, ...match.matched.filter((item) => item.via === FROM_SKILLS)];
+
 export function rescore(match, skill, have) {
   const name = skill.toLowerCase();
   const moves = (item) => item.skill.toLowerCase() === name && (have || item.via === FROM_SKILLS);

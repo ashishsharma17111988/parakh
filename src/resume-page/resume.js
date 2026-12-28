@@ -38,7 +38,10 @@ async function show(job) {
   drafts.clear();
   const skills = [
     ...(job.matchedSkills ?? []).map((skill) => el("li", skill, { class: "tag good" })),
-    ...job.missingSkills.map(({ skill }) => el("li", skill, { class: "tag low" })),
+    // One the person added is already shown green.
+    ...job.missingSkills
+      .filter(({ skill }) => !job.matchedSkills?.includes(skill))
+      .map(({ skill }) => el("li", skill, { class: "tag low" })),
   ];
   $("job-summary").replaceChildren(
     scoreRing(job.score),

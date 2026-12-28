@@ -1,8 +1,10 @@
 from datetime import UTC, datetime
 
-from parakh.tools import RunState, create_tools
+import pytest
+
+from parakh.tools import RunState, create_tools, match_skills
 from parakh.tools.places import same_place
-from parakh.tools.profile import normalize_profile
+from parakh.tools.profile import normalize_profile, profile_text
 from parakh.tools.skills import canonical_skill, searchable_forms
 from parakh.tools.text import contains_term, text_norm, verify_evidence
 
@@ -159,3 +161,11 @@ def test_a_longer_name_for_a_listed_skill_is_not_added_twice():
     names = [item["skill"] for item in data["matched"] + data["missing"]]
     # AWS Lambda is a thing of its own, so AWS is still added.
     assert names == [*listed, "amazon web services"]
+
+
+@pytest.mark.parametrize(
+    ("resume", "via"), [("Ran Kubernetes clusters", "resume or profile text"), ("Wrote Java", "profile skills")]
+)
+def test_profile_skills_means_the_resume_does_not_show_it(resume, via):
+    profile = {"resumeText": resume, "linkedinText": "", "skills": ["Kubernetes"], "preferences": {}}
+    assert match_skills._found_in_profile("Kubernetes", profile, text_norm(profile_text(profile))) == via

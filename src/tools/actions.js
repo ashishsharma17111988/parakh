@@ -26,4 +26,5 @@ export const STEPS = Object.freeze({
   DETECT: "detect",
   FILL: "fill",
   UNSKIP: "unskip",
+  STATUS_UNDO: "status_undo",
 });

@@ -92,9 +92,14 @@ export async function setStatus(storage, id, status, { now = new Date(), seen = 
 }
 
 // LinkedIn adds tracking to every link, so there only the posting's number counts.
+// Its search and collection pages show a posting beside the list, named by
+// currentJobId.
 function postingOf(address) {
-  const linkedIn = /^https:\/\/([a-z]+\.)?linkedin\.com\/jobs\/view\/(?:[^/?]*-)?(\d+)/.exec(address ?? "");
-  return linkedIn ? `linkedin:${linkedIn[2]}` : address;
+  const linkedIn =
+    /^https:\/\/(?:[a-z]+\.)?linkedin\.com\/jobs\/(?:view\/(?:[^/?]*-)?(\d+)|[^?]*\?(?:.*&)?currentJobId=(\d+))/.exec(
+      address ?? "",
+    );
+  return linkedIn ? `linkedin:${linkedIn[1] ?? linkedIn[2]}` : address;
 }
 
 const slug = (words) =>
@@ -114,6 +119,23 @@ function addressNames(address, { title, company }) {
   );
 }
 
+const samePosting = (job, address) => [job.url, job.closedUrl].map(postingOf).includes(postingOf(address));
+const isFinished = (job) => job.status === "applied" || job.status === "closed" || Boolean(job.skippedAt);
+
+// The finished jobs a tab's address or title points at, before its text is read.
+export function couldBeAbout(list, { url, title }) {
+  const address = cleanUrl(url);
+  if (!address) return [];
+  const heading = String(title ?? "").toLowerCase();
+  return list.filter(
+    (job) =>
+      isFinished(job) &&
+      (samePosting(job, address) ||
+        addressNames(address, job) ||
+        Boolean(job.title && heading.includes(job.title.toLowerCase()))),
+  );
+}
+
 // The job this page is about that is applied to, or else closed, or else skipped
 // by the person, or null. The same posting has a
 // different address on each website, so its title and company also count,
@@ -121,11 +143,11 @@ function addressNames(address, { title, company }) {
 export function findFinished(list, { url, title, text }) {
   const top = `${title ?? ""}\n${String(text ?? "").slice(0, 3000)}`.toLowerCase();
   const named = (part) => Boolean(part) && top.includes(part.toLowerCase());
-  const address = postingOf(cleanUrl(url));
+  const address = cleanUrl(url);
   const about = (status, counts = () => true) => {
     const jobs = list.filter((job) => job.status === status && counts(job));
     return (
-      jobs.find((job) => address && [job.url, job.closedUrl].map(postingOf).includes(address)) ??
+      jobs.find((job) => address && samePosting(job, address)) ??
       jobs.find((job) => named(job.title) && named(job.company)) ??
       jobs.find((job) => addressNames(cleanUrl(url), job))
     );
