@@ -2,6 +2,7 @@
 // keeps in session storage. It holds no review state of its own, so closing
 // and reopening it loses nothing.
 
+import { resumeGaps } from "../tools/rescore.js";
 import { ACTIONS, STEPS } from "../tools/actions.js";
 import { RUN_KEY } from "../agent/run-view.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
@@ -80,7 +81,8 @@ function showActions(run) {
 }
 
 function showImprove(run) {
-  const missing = run && run.status !== "running" ? (run.card.match?.missing ?? []) : [];
+  const match = run && run.status !== "running" ? run.card.match : null;
+  const missing = match ? resumeGaps(match) : [];
   $("improve").hidden = missing.length === 0;
   if (missing.length === 0) return;
   $("improve-count").textContent = `${missing.length} ${missing.length === 1 ? "skill" : "skills"} missing`;

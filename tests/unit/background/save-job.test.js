@@ -45,6 +45,18 @@ test("keeps the skill names for the resume page", async () => {
   assert.deepEqual(saved.missingSkills[0], { skill: "rust", importance: "required" });
 });
 
+test("a skill only in the skills list stays in the resume suggestions", async () => {
+  const matched = [
+    { skill: "node", via: "resume or profile text" },
+    { skill: "aws", via: "profile skills" },
+  ];
+  const { saved } = (await save(run({ ...card, match: { score: 70, matched, missing: [{ skill: "go" }] } }))).data;
+  assert.deepEqual(
+    saved.missingSkills.map((item) => item.skill),
+    ["go", "aws"],
+  );
+});
+
 test("falls back to the page title", async () => {
   assert.equal((await save(run({ ...card, posting: undefined }))).data.saved.title, "Job page");
 });
