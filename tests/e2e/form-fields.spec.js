@@ -420,3 +420,39 @@ test("replaces a country the site picked, but not one already right or one the p
   await type("India");
   await expect(page.getByLabel("Country")).toHaveValue("United States");
 });
+
+test("reads and picks a dropdown drawn as a button, pressing nothing that sends", async ({ page }) => {
+  await page.setContent(`<form><label for="d">Phone Device Type*</label>
+    <button type="button" id="d" aria-haspopup="listbox">Select One</button>
+    <label for="s">Send</label><button id="s" aria-haspopup="listbox">Select One</button></form>`);
+  await page.evaluate(() => {
+    window.sent = 0;
+    document.addEventListener("submit", (event) => (event.preventDefault(), window.sent++));
+    const opener = document.getElementById("d");
+    opener.addEventListener("click", () => {
+      const shownList = document.querySelector("ul");
+      if (shownList) return shownList.remove();
+      const list = document.createElement("ul");
+      list.setAttribute("role", "listbox");
+      for (const name of ["Landline", "Mobile"]) {
+        const option = document.createElement("li");
+        option.setAttribute("role", "option");
+        option.textContent = name;
+        option.addEventListener("click", () => ((opener.textContent = name), list.remove()));
+        list.append(option);
+      }
+      document.body.append(list);
+    });
+  });
+  const fields = await page.evaluate(readFormFields);
+  expect(fields).toMatchObject([{ label: "Phone Device Type*", combo: true, filled: false, required: true }]);
+  const offered = await page.evaluate(fillFormFields, [{ id: "p0", read: true }]);
+  expect(offered.choices.p0).toEqual(["Landline", "Mobile"]);
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  expect((await page.evaluate(fillFormFields, [{ id: "p0", value: "Pager" }])).failed).toEqual(["p0"]);
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  expect((await page.evaluate(fillFormFields, [{ id: "p0", value: "Mobile" }])).filled).toEqual(["p0"]);
+  await expect(page.locator("#d")).toHaveText("Mobile");
+  expect((await page.evaluate(readFormFields))[0].filled).toBe(true);
+  expect(await page.evaluate(() => window.sent)).toBe(0);
+});
