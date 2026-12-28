@@ -175,7 +175,7 @@
                 "importance": "required",
                 "evidence": "Strong Node.js and TypeScript required",
                 "status": "matched",
-                "via": "profile skills"
+                "via": "resume or profile text"
               }
             ],
             "missing": [
