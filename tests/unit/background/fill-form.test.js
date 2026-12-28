@@ -198,8 +198,8 @@ test("a create-account page gets the saved email, with nothing sent to the serve
     tab: 7,
     mode: "done",
     values: [{ label: "Email address", value: "a@b.co", ai: false }],
-    open: [],
-    left: ["Password", "I agree"],
+    open: [open("p1", "I agree")].map((one) => ({ ...one, type: "checkbox" })),
+    left: ["Password"],
   });
 });
 
@@ -737,4 +737,22 @@ test("the country and state are typed first, from the city, and listed", async (
     { label: "Country", value: "India", ai: false },
     { label: "State", value: "Haryana", ai: false },
   ]);
+});
+
+test("a create-account page puts its consent box to the person", async () => {
+  const fields = [
+    field("p0", "Email address"),
+    field("p1", "I confirm that the company can use this.", { type: "checkbox" }),
+  ];
+  const saved = { details: { details: { email: "a@b.test" }, answers: {} }, profile: { resumeText: "x" } };
+  const { fillForm, seen } = setup({ fields, saved, newAccount: true, takes: ["p0"] });
+  await (
+    await fillForm.start(7)
+  ).done;
+  const panel = seen.panels.at(-1);
+  assert.deepEqual(
+    panel.open.map((one) => [one.id, one.type]),
+    [["p1", "checkbox"]],
+  );
+  assert.deepEqual(panel.left, ["Password"]);
 });

@@ -420,3 +420,10 @@ test("replaces a country the site picked, but not one already right or one the p
   await type("India");
   await expect(page.getByLabel("Country")).toHaveValue("United States");
 });
+
+test("leaves out a box that is there to catch programs", async ({ page }) => {
+  await page.setContent(`<label>Email <input></label>
+    <label>Enter website. This input is for robots only, do not enter if you're human. <input name="website"></label>
+    <input data-automation-id="beecatcher" aria-label="Website">`);
+  expect((await page.evaluate(readFormFields)).map((field) => field.label)).toEqual(["Email"]);
+});
