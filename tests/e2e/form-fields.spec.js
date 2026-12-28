@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fillFormFields, readFormFields } from "../../src/ports/form-fields.js";
-import { asksForNewPassword, showsClosed, showsConfirmation } from "../../src/ports/page-checks.js";
+import { asksForNewPassword, showsAppliedButton, showsClosed, showsConfirmation } from "../../src/ports/page-checks.js";
 
 const form = readFileSync(new URL("./fixtures/application-form.html", import.meta.url), "utf8");
 
@@ -473,4 +473,17 @@ test("questions in a pop-up headed Apply to are marked as part of an application
   };
   expect(await popUp("Apply to Termgrid")).toMatchObject([{ label: "Your current annual CTC", applying: true }]);
   expect((await popUp("Send a message"))[0].applying).toBeUndefined();
+});
+
+test("an Applied button counts only where nothing else offers to apply", async ({ page }) => {
+  const says = async (html) => {
+    await page.setContent(html);
+    return page.evaluate(showsAppliedButton);
+  };
+  expect(await says(`<div><button>Applied</button><button>Follow-up</button></div>`)).toBe(true);
+  expect(await says(`<div><div class="MuiButton-root">Applied</div></div>`)).toBe(true);
+  expect(await says(`<button>Applied</button><a href="/x">Apply now</a>`)).toBe(false);
+  expect(await says(`<nav><button>Applied</button></nav><a href="/applied">Applied</a>`)).toBe(false);
+  expect(await says(`<section class="similar-jobs"><button>Applied</button></section>`)).toBe(false);
+  expect(await says(`<p>Applied</p><button hidden>Applied</button>`)).toBe(false);
 });

@@ -6,7 +6,7 @@ import { extractPageText } from "../ports/extract-page.js";
 import { createStatusNotice } from "./status-notice.js";
 import { fillFormFields, readFormFields } from "../ports/form-fields.js";
 import { jobTabs } from "../ports/job-tab.js";
-import { asksForNewPassword, showsClosed, showsConfirmation } from "../ports/page-checks.js";
+import { asksForNewPassword, showsAppliedButton, showsClosed, showsConfirmation } from "../ports/page-checks.js";
 import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
@@ -70,7 +70,7 @@ const runs = createRunController({
 
 const appliedCheck = createAppliedCheck({
   chromeApi: pageChrome,
-  page: { showsClosed, showsConfirmation, showPanel: showFillPanel },
+  page: { showsAppliedButton, showsClosed, showsConfirmation, showPanel: showFillPanel },
   storage,
   session: createStorage(chrome.storage.session),
   clock,

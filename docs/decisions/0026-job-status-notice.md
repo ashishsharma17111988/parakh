@@ -10,6 +10,8 @@ The popup already says that a job was applied to, skipped or closed, but only on
 - A job that was only rated is not shown, though the tracker files it under skipped. Only one the person pressed Skip on counts.
 - The page's text is read only when the address or title already matches, to find the company name. Nothing leaves the browser.
 
+- A site's own "Applied" button, with no "Apply" beside it, marks the job applied. It is looked for when the popup opens, and on the page of a job already in the tracker.
+
 ## Consequences
 
 - Without that access there is no notice, since the browser does not let Parakh see the page until its icon is pressed.

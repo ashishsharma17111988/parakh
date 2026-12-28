@@ -16,7 +16,7 @@ const job = (more) => ({
 });
 const COMPLETE = { status: "complete" };
 
-function setup({ jobs = [job()], allowed = true, marked = false, taken = false, text = "" } = {}) {
+function setup({ jobs = [job()], allowed = true, marked = false, taken = false, text = "", onSite = [] } = {}) {
   const calls = [];
   const tab = { id: 4, url: URL_1, title: "Backend Engineer | Acme | LinkedIn" };
   const page = { showPanel: "show", removeNotice: "remove", readText: "read" };
@@ -35,8 +35,13 @@ function setup({ jobs = [job()], allowed = true, marked = false, taken = false, 
     page,
     storage: memoryStorage({ [APPLICATIONS_KEY]: jobs }),
     session: memoryStorage(),
+    wait: async () => {},
     appliedCheck: {
       marked: async () => marked,
+      appliedOnSite: async (tabId, url) => {
+        calls.push(["looked", tabId, url]);
+        return onSite.shift() ?? false;
+      },
       reopen: async (id) => ({ ok: true, data: `reopen ${id}` }),
       unskip: async (id) => ({ ok: true, data: `unskip ${id}` }),
     },
@@ -135,4 +140,16 @@ test("LinkedIn's search page names its posting in the address", () => {
   }
   assert.deepEqual(couldBeAbout(list, { url: "https://www.linkedin.com/jobs/search/?currentJobId=12" }), []);
   assert.deepEqual(couldBeAbout(list, { url: "chrome://newtab" }), []);
+});
+
+test("a job only rated is looked at for the site's Applied button, twice if need be", async () => {
+  const rated = setup({ jobs: [job({ status: "skipped" })] });
+  await rated.load();
+  const looked = () => rated.calls.filter(([func]) => func === "looked").length;
+  assert.equal(looked(), 2);
+  await rated.load({ title: "x" }); // not a finished load
+  assert.equal(looked(), 2);
+  const found = setup({ jobs: [job({ status: "skipped" })], onSite: [true] });
+  await found.load();
+  assert.equal(found.calls.filter(([func]) => func === "looked").length, 1);
 });

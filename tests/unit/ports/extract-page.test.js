@@ -127,3 +127,11 @@ test("a control that says something else is not pressed", async () => {
   );
   assert.equal(cut, false);
 });
+
+test("a job that was opened is not called cut off, whatever else still says more", async () => {
+  const elsewhere = () => control("Read more", { tagName: "A", href: "/blog" });
+  // Opened by the person or by Parakh before: the page offers to close it.
+  assert.equal((await read({ controls: [control("Read Less"), elsewhere()] })).cut, false);
+  // Opened now.
+  assert.equal((await read({ controls: [control("Read more"), elsewhere()] })).cut, false);
+});
