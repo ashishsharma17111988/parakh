@@ -6,7 +6,12 @@ import { APPLICATIONS_KEY, listApplications } from "../../../src/tools/applicati
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 const job = (id, more = {}) => ({ id, title: `Job ${id}`, company: "Acme", score: 1, savedAt: "2026-01-01", ...more });
-const page = { showsClosed: () => {}, showsConfirmation: () => {}, showPanel: () => {} };
+const page = {
+  showsAppliedButton: () => {},
+  showsClosed: () => {},
+  showsConfirmation: () => {},
+  showPanel: () => {},
+};
 
 function setup({ confirmed = true, blocked = false, closed = false, wait = () => new Promise(() => {}) } = {}) {
   const panels = [];
@@ -115,6 +120,11 @@ test("the popup is told about an applied job on the page, and the page is read o
   let reads = 0;
   const check = (status, front = { ok: true, data: { url: posted.url, title: "", text: "" } }) =>
     createAppliedCheck({
+      chromeApi: {
+        tabs: { query: async () => [{ id: 7 }] },
+        scripting: { executeScript: async () => [{ result: false }] },
+      },
+      page,
       storage: memoryStorage({ applications: [{ ...posted, status, appliedAt: "2026-01-02" }] }),
       readPage: async () => (reads++, front),
     }).here();
@@ -177,4 +187,43 @@ test("the address the closed notice was seen at is kept, so the popup knows that
   await check.onUpdated(7, loaded);
   const closed = (await listApplications(storage)).find((one) => one.id === "b");
   assert.equal(closed.closedUrl, "https://careers.acme.test/jobs/1");
+});
+
+test("the site's Applied button marks the tracked posting, and speaks for an untracked one", async () => {
+  const url = "https://www.hirist.com/j/manager-1";
+  const here = async ({ jobs, button = true, blocked = false }) => {
+    const storage = memoryStorage({ [APPLICATIONS_KEY]: jobs });
+    const check = createAppliedCheck({
+      chromeApi: {
+        tabs: { query: async () => [{ id: 7 }] },
+        scripting: {
+          executeScript: async () => {
+            if (blocked) throw new Error("Cannot access contents of the page.");
+            return [{ result: button }];
+          },
+        },
+      },
+      page,
+      storage,
+      session: memoryStorage(),
+      clock: { now: () => new Date("2026-02-01") },
+      readPage: async () => ({ ok: true, data: { url, title: "Manager - NetApp", text: "" } }),
+    });
+    return { found: (await check.here()).data.job, list: await listApplications(storage) };
+  };
+
+  const rated = await here({ jobs: [job("a", { url, status: "skipped", skippedAt: "2026-01-02" })] });
+  assert.equal(rated.found.status, "applied");
+  assert.equal(rated.found.appliedAt, null);
+  assert.equal(rated.found.skippedAt, undefined);
+  assert.equal(rated.list[0].status, "applied");
+
+  const untracked = await here({ jobs: [] });
+  assert.equal(untracked.found.title, "Manager - NetApp");
+  assert.equal(untracked.found.status, "applied");
+  assert.deepEqual(untracked.list, []);
+
+  for (const options of [{ button: false }, { blocked: true }]) {
+    assert.equal((await here({ jobs: [], ...options })).found, null);
+  }
 });

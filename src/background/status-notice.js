@@ -3,7 +3,7 @@
 // A page is read only when its address or title already points at such a job.
 
 import { inject } from "../ports/inject.js";
-import { couldBeAbout, findFinished, jobName, listApplications } from "../tools/applications.js";
+import { couldBeAbout, findFinished, jobAt, jobName, listApplications } from "../tools/applications.js";
 import { closedWhy, skippedWhy } from "../tools/job-words.js";
 import { fail } from "../tools/result.js";
 import { shortDate } from "../ui/dates.js";
@@ -24,7 +24,11 @@ function noticeFor(job) {
   return { mode, title: "You skipped this job", note: skippedWhy(job), undo: "Not skipped? Undo" };
 }
 
-export function createStatusNotice({ chromeApi, page, storage, session, appliedCheck }) {
+// Many sites draw their buttons after the page has loaded.
+const LOOK_AGAIN_MS = 2000;
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+export function createStatusNotice({ chromeApi, page, storage, session, appliedCheck, wait = sleep }) {
   const read = async () => (await session.get(NOTICE_KEY)) ?? {};
   const write = (shown) => session.set(NOTICE_KEY, shown);
   const keep = async (tabId, entry) => {
@@ -38,6 +42,15 @@ export function createStatusNotice({ chromeApi, page, storage, session, appliedC
   let last = Promise.resolve();
   const inTurn = (work) => (last = last.then(work).catch(() => false)); // locked, or a page Chrome keeps closed
 
+  // A job checked here before, which the site now shows as applied to.
+  async function appliedNow(tab, loaded) {
+    const job = jobAt(await listApplications(storage), tab.url);
+    if (!loaded || !job || job.status === "applied") return;
+    if (await appliedCheck.appliedOnSite(tab.id, tab.url)) return;
+    await wait(LOOK_AGAIN_MS);
+    await appliedCheck.appliedOnSite(tab.id, tab.url);
+  }
+
   async function finishedJob(tab) {
     const maybe = couldBeAbout(await listApplications(storage), tab);
     if (maybe.length === 0) return null;
@@ -47,7 +60,9 @@ export function createStatusNotice({ chromeApi, page, storage, session, appliedC
 
   async function look(tabId, loaded) {
     if (!(await chromeApi.permissions.contains({ origins: FOLLOW_ORIGINS }))) return false;
-    const job = await finishedJob(await chromeApi.tabs.get(tabId));
+    const tab = await chromeApi.tabs.get(tabId);
+    await appliedNow(tab, loaded);
+    const job = await finishedJob(tab);
     const seen = (await read())[tabId];
     if (!job) {
       // The site moved on to another job without loading a new page.

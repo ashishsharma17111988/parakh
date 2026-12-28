@@ -4,7 +4,7 @@
 // pages Chrome already lets it into, and only a yes or no leaves the page.
 
 import { activeTabId, inject, liftOverPopups } from "../ports/inject.js";
-import { findFinished, jobName, listApplications, setStatus, updateApplication } from "../tools/applications.js";
+import { findFinished, jobAt, jobName, listApplications, setStatus, updateApplication } from "../tools/applications.js";
 
 export const WATCH_KEY = "appliedWatch"; // session: { tabs, notYet, undo }
 
@@ -72,6 +72,28 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     }
   }
 
+  // Does the site's own page show an "Applied" button?
+  async function saysApplied(tabId) {
+    try {
+      return (await run(tabId, page.showsAppliedButton)) === true;
+    } catch {
+      return false; // a page the browser keeps closed
+    }
+  }
+
+  // Marks the tracked job for this posting, with no date, since when is not known.
+  async function markApplied(url) {
+    const job = jobAt(await listApplications(storage), url);
+    if (job && job.status !== "applied")
+      await updateApplication(storage, { id: job.id }, { status: "applied", skippedAt: undefined });
+  }
+
+  async function appliedOnSite(tabId, url) {
+    if (!(await saysApplied(tabId))) return false;
+    await markApplied(url);
+    return true;
+  }
+
   // Only the latest load of a tab is looked at again.
   const looking = new Map();
   async function lookAgain(tabId) {
@@ -87,6 +109,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
 
   return {
     closed,
+    appliedOnSite,
     watch: watchTab,
 
     // Did Parakh just mark this job in this tab, with an Undo still on the page?
@@ -128,13 +151,20 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
     },
 
     // Is the job on the page in front already applied to, closed, or skipped by
-    // the person? The page is read only when there is such a job it could be.
+    // the person? The site's "Applied" button counts for a job not tracked too.
     async here() {
-      const list = await listApplications(storage);
-      if (!list.some((job) => job.status === "applied" || job.status === "closed" || job.skippedAt))
-        return { ok: true, data: { job: null } };
+      const none = { ok: true, data: { job: null } };
+      const onSite = await saysApplied(await activeTabId(chromeApi));
+      const finished = (job) => job.status === "applied" || job.status === "closed" || job.skippedAt;
+      if (!onSite && !(await listApplications(storage)).some(finished)) return none;
       const front = await readPage();
-      const job = front.ok ? findFinished(list, front.data) : null;
+      if (!front.ok) return none;
+      if (onSite) await markApplied(front.data.url);
+      const list = await listApplications(storage);
+      let job = findFinished(list, front.data);
+      // A job the tracker does not hold is named by its page.
+      if (onSite && job?.status !== "applied")
+        job = jobAt(list, front.data.url) ?? { title: front.data.title, company: "", status: "applied" };
       const found = job && {
         id: job.id,
         title: job.title,
@@ -143,7 +173,7 @@ export function createAppliedCheck({ chromeApi, page, storage, session, clock, r
         appliedAt: job.appliedAt ?? null,
         closedAt: job.closedAt ?? null,
         closedSeen: job.closedSeen === true,
-        ...(job.skippedAt && { skippedAt: job.skippedAt, score: job.score, missing: job.missing }),
+        ...(job.status === "skipped" && { skippedAt: job.skippedAt, score: job.score, missing: job.missing }),
       };
       return { ok: true, data: { job: found } };
     },
