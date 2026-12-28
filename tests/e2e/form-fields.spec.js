@@ -399,3 +399,10 @@ test("required boxes that share a name are each a statement to agree to, shown w
   expect(filled).toEqual([fields[0].id]);
   await expect(page.locator("input").last()).not.toBeChecked();
 });
+
+test("leaves out a box that is there to catch programs", async ({ page }) => {
+  await page.setContent(`<label>Email <input></label>
+    <label>Enter website. This input is for robots only, do not enter if you're human. <input name="website"></label>
+    <input data-automation-id="beecatcher" aria-label="Website">`);
+  expect((await page.evaluate(readFormFields)).map((field) => field.label)).toEqual(["Email"]);
+});

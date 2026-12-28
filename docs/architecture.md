@@ -101,7 +101,7 @@ On such a page the popup shows how many fields are filled and what only the pers
 
 On Your details, Refine with AI covers the page with a dialog until the server answers, so nothing is pressed half way (`settings/refine-view.js`). The cover is an animation, not real progress. It then says it is done and points at Approve and save, or says why it failed.
 
-A short create-account page (an email box, plus a second password box or one marked new) gets the saved email only, typed by the extension with nothing sent to the server. Sign-in pages are not offered, and password boxes are never read or filled. A create-account page with only one unmarked password box is missed.
+A short create-account page (an email box, plus a second password box or one marked new) gets the saved email only, typed by the extension with nothing sent to the server. Its consent box is put in the panel for the person to tick, and a box that is there to catch programs is never read. Sign-in pages are not offered, and password boxes are never read or filled. A create-account page with only one unmarked password box is missed.
 
 ## Job page icon
 

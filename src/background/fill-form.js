@@ -165,7 +165,8 @@ export function createFillForm({
   }
 
   // A short create-account page gets the saved email and nothing else. Nothing
-  // is sent to the server, and the password boxes are never read or filled.
+  // is sent to the server, and the password boxes are never read or filled. Its
+  // consent box is put to the person, to tick from the panel.
   const isSignUp = async (tabId, fields) =>
     !looksLikeApplication(fields) && fields.some(isEmail) && (await run(tabId, page.asksForNewPassword)) === true;
 
@@ -177,11 +178,13 @@ export function createFillForm({
       tabId,
       boxes.map(({ id }) => ({ id, value: email })),
     );
+    const others = fields.filter((field) => !isEmail(field));
+    const consent = (field) => isTick(field) && offerable(field);
     await show(tabId, {
       mode: "done",
       values: boxes.filter(({ id }) => filled.includes(id)).map(({ label }) => ({ label, value: email, ai: false })),
-      open: [],
-      left: ["Password", ...fields.filter((field) => !isEmail(field)).map((field) => field.label)].filter(Boolean),
+      open: others.filter((field) => consent(field) && !field.filled).map((field) => asQuestion(field, false)),
+      left: ["Password", ...others.filter((field) => !consent(field)).map((field) => field.label)].filter(Boolean),
     });
   }
 

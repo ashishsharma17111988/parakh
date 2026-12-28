@@ -193,11 +193,17 @@ test("a create-account page gets only the saved email", async () => {
   await popup.getByRole("button", { name: "Fill my email" }).evaluate((button) => button.click());
 
   await expect(site.locator('input[name="email"]')).toHaveValue("asha@example.com");
-  await expect(site.locator("parakh-fill")).toContainText("Only you can do: Password, I agree");
+  await expect(site.locator("parakh-fill")).toContainText("Only you can do: Password");
+  await expect(site.locator("parakh-fill").getByLabel("I agree")).not.toBeChecked();
   for (const password of await site.locator('input[type="password"]').all()) await expect(password).toHaveValue("");
-  await expect(site.locator('input[type="checkbox"]')).not.toBeChecked();
+  await expect(site.locator('form input[type="checkbox"]')).not.toBeChecked();
   expect(site.url()).toBe("http://careers.test/register");
   expect(asked).toHaveLength(sentBefore); // no server, so no AI
+  // Their own tick in the panel, then Save, is what ticks the box.
+  const panel = site.locator("parakh-fill");
+  await panel.getByLabel("I agree").check();
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(site.locator('form input[type="checkbox"]')).toBeChecked();
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/signup-filled.png` });
   await site.close();
 });
