@@ -44,19 +44,18 @@
             <ul id="finished-list"></ul>
           </dialog>
         </section>
-        <section id="apply-form" class="card" aria-labelledby="apply-form-h" hidden>
-          <h2 id="apply-form-h">Application form</h2>
-          <p id="apply-form-note" class="note">Fills it from your saved details. It never presses Submit.</p>
+        <section id="apply-form" class="card" aria-label="This page">
+          <p id="apply-form-note" class="note" hidden></p>
           <p id="apply-form-yours" class="yours" hidden></p>
-          <button id="fill-form" class="primary" type="button">Fill this form</button>
+          <button id="fill-form" class="secondary" type="button">Fill this form</button>
+          <form id="start-form" novalidate>
+            <button id="start" type="submit">Review this job</button>
+            <div id="paste-box" hidden>
+              <label for="paste-text">Paste the job text here</label>
+              <textarea id="paste-text" rows="6"></textarea>
+            </div>
+          </form>
         </section>
-        <form id="start-form" novalidate>
-          <button id="start" type="submit">Review this job</button>
-          <div id="paste-box" hidden>
-            <label for="paste-text">Paste the job text here</label>
-            <textarea id="paste-text" rows="6"></textarea>
-          </div>
-        </form>
         <div id="linkedin" hidden>
           <p>This is a LinkedIn profile page.</p>
           <button id="linkedin-save" class="primary" type="button">Use this page as my LinkedIn profile</button>

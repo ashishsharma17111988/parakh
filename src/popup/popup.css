@@ -131,20 +131,28 @@ ul {
   margin: 0;
   padding-left: 1.1rem;
 }
-#start {
-  width: 100%;
-  margin-top: 0.8rem;
-  padding: 0.6rem;
-}
 #linkedin {
   margin-top: 0.5rem;
 }
+/* Fill and Review side by side; the notes and the paste box take whole rows. */
 #apply-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
   padding: 1.25rem;
 }
-#apply-form button {
-  width: 100%;
-  margin-top: 0.6rem;
+#apply-form p,
+#paste-box {
+  flex-basis: 100%;
+  margin: 0;
+}
+#apply-form form:not([hidden]) {
+  display: contents;
+}
+#fill-form,
+#start:not([hidden]) {
+  flex: 1;
+  padding: 0.6rem;
 }
 .yours {
   color: var(--fair);

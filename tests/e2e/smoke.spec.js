@@ -25,6 +25,8 @@ test("popup loads and the background worker answers", async () => {
   await expect(settings.getByRole("button", { name: "Lock now" })).toBeVisible();
 
   await page.reload();
+  // Both are offered even where no form is spotted, with Review the likelier one.
+  await expect(page.getByRole("button", { name: "Fill this form" })).toHaveClass("secondary");
   await expect(page.getByRole("button", { name: "Review this job" })).toBeVisible();
   await page.getByRole("button", { name: "Review this job" }).click();
   await expect(page.getByText("Add your resume or LinkedIn profile in Parakh settings first.")).toBeVisible();
