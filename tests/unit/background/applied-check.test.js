@@ -10,6 +10,7 @@ const page = { showsClosed: () => {}, showsConfirmation: () => {}, showPanel: ()
 
 function setup({ confirmed = true, blocked = false, closed = false, wait = () => new Promise(() => {}) } = {}) {
   const panels = [];
+  const asked = []; // what the confirmation check was told
   const filledIn = { closed: false };
   const storage = memoryStorage({
     [APPLICATIONS_KEY]: [job("a", { status: "applying" }), job("b", { status: "applying" })],
@@ -20,6 +21,7 @@ function setup({ confirmed = true, blocked = false, closed = false, wait = () =>
       executeScript: async ({ func, args }) => {
         if (blocked) throw new Error("Cannot access contents of the page.");
         if (func === page.showPanel) panels.push(args[0]);
+        if (func === page.showsConfirmation) asked.push(...args);
         return [{ result: func === page.showsClosed ? closed || filledIn.closed : confirmed }];
       },
     },
@@ -33,16 +35,17 @@ function setup({ confirmed = true, blocked = false, closed = false, wait = () =>
     wait,
   });
   const status = async (id) => (await listApplications(storage)).find((one) => one.id === id).status;
-  return { check, panels, status, filledIn, storage };
+  return { check, panels, status, filledIn, storage, asked };
 }
 
 const loaded = { status: "complete" };
 
 test("a confirmation page in the tab Apply was pressed on marks that job, and Undo takes it back", async () => {
-  const { check, panels, status } = setup();
+  const { check, panels, status, asked } = setup();
   await check.started("b");
   assert.equal(await check.onUpdated(7, { status: "loading" }), false);
   assert.equal(await check.onUpdated(8, loaded), false);
+  assert.deepEqual(asked, []);
   assert.equal(await check.onUpdated(7, loaded), true);
   assert.equal(await status("b"), "applied");
   assert.equal(await status("a"), "applying");
@@ -54,6 +57,7 @@ test("a confirmation page in the tab Apply was pressed on marks that job, and Un
     (await check.pending()).data.jobs.map((one) => one.id),
     ["a"],
   ); // the undone one is not asked again
+  assert.deepEqual(asked, ["Job b"]); // "already applied" must name the job
 });
 
 test("without a confirmation, or without access, nothing changes and the popup asks", async () => {

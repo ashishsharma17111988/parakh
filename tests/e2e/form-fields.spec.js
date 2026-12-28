@@ -93,6 +93,11 @@ test("tells a confirmation page from a form that mentions applying", async ({ pa
   expect(await says("<p>Your application has been submitted.</p>")).toBe(true);
   expect(await says("<p>Once your application is received we will write.</p>")).toBe(false);
   expect(await says("<p>Thank you for applying to Acme. Fill this in.</p><input><input><input>")).toBe(false);
+  const already = "<p>You've already applied for this job.</p>";
+  await page.setContent(`<h2>MGR Software dev</h2>${already}`);
+  expect(await page.evaluate(showsConfirmation, "MGR Software Dev")).toBe(true);
+  expect(await page.evaluate(showsConfirmation, "Data Engineer")).toBe(false); // another job's page
+  expect(await says(already)).toBe(false);
 });
 
 test("tells a closed job from a page that only talks about closing", async ({ page }) => {
