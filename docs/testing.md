@@ -13,6 +13,7 @@
 ## Rules
 
 - Every change ships with tests. Logic gets unit tests. Anything a person does in the browser gets an end to end test.
+- The browser engine's tools (`src/engine/tools`) must answer as the server's do. `contract/tool-cases.json` records what the server's tools answer, and both sides test against it. After changing a tool, run `python tests/test_tool_cases.py` in `server/`, then make the same change in the browser engine.
 - A real model service is never called in tests. Server tests use a scripted fake model. End to end tests answer for the server with `contract/review-example.json`, or run the real one with `tests/helpers/fake-model.js` behind it. That run overrides the keys in `server/.env`, so it costs nothing. A test cannot click the toolbar icon, so the review test runs a copy of the extension that may already read the fixture page. Check that by hand before a release.
 - Fixture job pages live in `tests/e2e/fixtures/` and are written by hand. One of them carries a planted instruction to prove the score stays code driven.
 - Run the commands in `AGENTS.md` before every commit. CI runs them plus the end to end suite on every PR.

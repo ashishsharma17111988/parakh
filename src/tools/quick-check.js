@@ -2,9 +2,9 @@
 // no model. It can spot skills it knows and a few stated requirements. It cannot
 // tell a must have from a nice to have, so it gives no score.
 
-// Names that mean the same thing, the first one shown. A test keeps every group
-// the server knows (server/parakh/tools/skills.py) in this list.
-export const SKILL_GROUPS = [
+// Names that mean the same thing, the first one shown. The browser engine uses
+// these too, and a test holds them to the server's (server/parakh/tools/skills.py).
+export const ALIAS_GROUPS = [
   ["javascript", "js", "ecmascript", "es6"],
   ["typescript", "ts"],
   ["node.js", "node", "nodejs"],
@@ -31,6 +31,10 @@ export const SKILL_GROUPS = [
   ["rest api", "rest", "restful", "restful api", "rest apis", "restful apis"],
   ["scikit-learn", "sklearn", "scikit learn"],
   ["power bi", "powerbi"],
+];
+
+export const SKILL_GROUPS = [
+  ...ALIAS_GROUPS,
   // Common in postings, one name each.
   ...[
     "python",
