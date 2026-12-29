@@ -163,6 +163,61 @@ test("puts a file only in an empty resume box that takes its type", async ({ pag
   expect(await page.locator("#a").evaluate((box) => box.files[0].name)).toBe("cv.pdf");
 });
 
+test("names a set of choices by the words written above it", async ({ page }) => {
+  await page.setContent(`
+    <label>Your expected pay <input></label>
+    <div><div><p>How soon you can join?</p></div>
+      <div role="radiogroup">
+        <div><input type="radio" id="a" name="radio-group-_r_4r_"><label for="a">0-7</label></div>
+        <div><input type="radio" id="b" name="radio-group-_r_4r_"><label for="b">7-15</label></div>
+      </div></div>
+    <div><span>Can you work nights?</span>
+      <label for="y">Yes</label><input type="radio" id="y" name="q2"><label for="n">No</label><input type="radio" id="n" name="q2"></div>
+    <div role="radiogroup" aria-label="Preferred shift">
+      <label><input type="radio" name="q3"> Day</label><label><input type="radio" name="q3"> Night</label></div>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => [field.label, field.options])).toEqual([
+    ["Your expected pay", []],
+    ["How soon you can join?", ["0-7", "7-15"]],
+    ["Can you work nights?", ["Yes", "No"]],
+    ["Preferred shift", ["Day", "Night"]],
+  ]);
+});
+
+test("choices each named with the question take the words beside them", async ({ page }) => {
+  const choice = (words) =>
+    `<div><input type="radio" name="radio-group-_r_4r_" aria-label="How soon you can join?"><span>${words}</span></div>`;
+  await page.setContent(`<div><p>How soon you can join?</p>${choice("0-7")}${choice("7-15")}</div>`);
+  const [field] = await page.evaluate(readFormFields);
+  expect([field.label, field.options]).toEqual(["How soon you can join?", ["0-7", "7-15"]]);
+  const result = await page.evaluate(fillFormFields, [{ id: field.id, value: "7-15" }]);
+  expect(result.filled).toEqual([field.id]);
+  await expect(page.locator("input").nth(1)).toBeChecked();
+});
+
+test("tick boxes with empty labels are named from the page, and blanks tick nothing", async ({ page }) => {
+  // The shape of LinkedIn's: the label drawn as the box is empty, the words sit beside it.
+  const box = (id, words) =>
+    `<div><input type="checkbox" id="${id}"><label for="${id}"></label><span>${words}</span></div>`;
+  await page.setContent(`<div><p>Which industry was it?</p>
+    <fieldset>${box("a", "Ecommerce")}${box("b", "Edtech")}</fieldset></div>`);
+  const [field] = await page.evaluate(readFormFields);
+  expect([field.type, field.label, field.options]).toEqual([
+    "checkboxes",
+    "Which industry was it?",
+    ["Ecommerce", "Edtech"],
+  ]);
+  expect((await page.evaluate(fillFormFields, [{ id: field.id, value: "\n" }])).failed).toEqual([field.id]);
+  await expect(page.locator("input:checked")).toHaveCount(0);
+  await page.evaluate(fillFormFields, [{ id: field.id, value: "Edtech" }]);
+  await expect(page.locator("#b")).toBeChecked();
+  await expect(page.locator("#a")).not.toBeChecked();
+
+  await page.setContent(`<div><p>Pick some</p><fieldset>${box("c", "")}${box("d", "")}</fieldset></div>`);
+  const [blank] = await page.evaluate(readFormFields);
+  expect([blank.type, blank.label, blank.options]).toEqual(["buttons", "Pick some", []]);
+});
+
 test("a radio button stays chosen on a page that only listens for clicks", async ({ page }) => {
   // React keeps its own copy of the answer and puts it back over a box set any other way.
   await page.setContent(`<fieldset><legend>Sponsorship?</legend>

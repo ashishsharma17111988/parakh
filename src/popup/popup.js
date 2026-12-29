@@ -300,7 +300,8 @@ $("fill-form").addEventListener("click", async () => {
   say(reply.error);
 });
 
-// On a form there is nothing to review: the card says where the form stands.
+// Both buttons are always there, since the guess about the page can be wrong.
+// The likelier one is green.
 async function offerFill() {
   const {
     found,
@@ -309,25 +310,14 @@ async function offerFill() {
     total,
     yours = [],
   } = (await send({ action: ACTIONS.FORM, step: STEPS.DETECT })).data ?? {};
-  $("apply-form").hidden = !found;
-  if (signUp) {
-    $("apply-form-h").textContent = "Sign-up form found";
-    $("apply-form-note").textContent =
-      "Fills your email from your saved details. Passwords are yours to type, and it never presses Create account.";
-    $("fill-form").textContent = "Fill my email";
-  } else if (found) {
-    $("apply-form-h").textContent = "Application form";
-    if (filled) $("apply-form-note").textContent = `${filled} of ${total} fields are filled.`;
-    $("apply-form-yours").textContent = `Only you can do: ${yours.join(", ")}`;
-    $("apply-form-yours").hidden = yours.length === 0;
-  }
-  if (found) offerReviewBesideFill();
-}
-
-// Filling is the likelier wish on a form, so reviewing moves under it and steps back.
-function offerReviewBesideFill() {
-  $("apply-form").append($("start-form"));
+  if (!found) return;
+  $("fill-form").classList.replace("secondary", "primary");
   $("start").classList.add("secondary");
+  if (signUp) $("fill-form").textContent = "Fill my email";
+  $("apply-form-note").textContent = `${filled} of ${total} fields are filled.`;
+  $("apply-form-note").hidden = !filled;
+  $("apply-form-yours").textContent = `Only you can do: ${yours.join(", ")}`;
+  $("apply-form-yours").hidden = yours.length === 0;
 }
 
 // A browser pop-up, a panel on the page, or a tab of its own.
@@ -373,7 +363,7 @@ async function start() {
   void askIfApplied();
   onProfile = parseLinkedInUrl(tabUrl) !== null;
   $("linkedin").hidden = !onProfile;
-  $("start-form").hidden = onProfile;
+  $("apply-form").hidden = onProfile;
   if (onProfile) return;
   void offerFill();
   await loadSkills();
