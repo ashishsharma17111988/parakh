@@ -2,7 +2,7 @@
 
 A Chrome extension that checks how well a job posting matches your resume. Open a job page, click the extension, and an agent reads the page, reads your saved profile, compares skills, works out your years of experience and gives a rating with the reasons.
 
-[![Watch the walkthrough (under 3 minutes)](docs/media/parakh-walkthrough.jpg)](docs/media/parakh-walkthrough.mp4)
+https://github.com/user-attachments/assets/afb0e905-2156-477b-9db4-0033aad8b5e0
 
 A walkthrough with sound, under 3 minutes, on made-up data. A few screens have changed since it was recorded.
 
