@@ -44,15 +44,20 @@ export function stillThere(fields, asked) {
 }
 
 // A form with its own box for the country code refuses a number that starts
-// with one. Without a space or dash after it, only +91 and +1 can be told apart.
-const DIAL_CODE = /^\+\d{1,3}[\s\-\u2013().]+|^\+(91|1)(?=\d{10}$)/;
+// with one. No code begins another, so these tell where each ends even with no
+// space after it: 1, 7, the two digit ones listed, and three digits otherwise.
+const DIAL_CODE = /^[\s\-\u2013.(]*\+(1|7|2[07]|3[0-469]|4[013-9]|5[1-8]|6[0-6]|8[1246]|9[0-58]|\d{3})[\s\-\u2013.)]*/;
 const asksForCode = ({ label }) => /(country|phone|dial(l?ing)?)\s*(phone\s*)?code/i.test(label);
+
+// A saved number can be only what was left after its code, such as "- 98450 12345".
+const LEFT_OVER = /^[\s\-\u2013.]+/;
 
 // The plan, with phone numbers cut to the part the form's phone box takes.
 export function withoutDialCode(plan, fields) {
-  if (!fields.some(asksForCode)) return plan;
+  const apart = fields.some(asksForCode);
   const phones = new Set(
     fields.filter((field) => /phone|mobile/i.test(field.label) && !asksForCode(field)).map(({ id }) => id),
   );
-  return plan.map((item) => (phones.has(item.id) ? { ...item, value: item.value.replace(DIAL_CODE, "") } : item));
+  const number = (value) => (apart ? value.replace(DIAL_CODE, "") : value).replace(LEFT_OVER, "");
+  return plan.map((item) => (phones.has(item.id) ? { ...item, value: number(item.value) } : item));
 }
