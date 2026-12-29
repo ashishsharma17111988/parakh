@@ -68,8 +68,15 @@ test("a check presses only what opens more of the job", () => {
   assert.doesNotMatch(source, /\.submit\(|requestSubmit|KeyboardEvent/);
 });
 
-test("the extension holds no API key and never calls OpenAI itself", () => {
-  const hits = srcScripts.filter((f) => /api\.openai\.com|Authorization/.test(read(f))).map(rel);
+// The browser engine's model client is the one place that may (ADR 0028).
+test("only the browser engine's model client holds a key for OpenAI or calls it", () => {
+  const hits = srcScripts.filter((f) => /api\.openai\.com|authorization/i.test(read(f))).map(rel);
+  assert.deepEqual(hits, ["src/engine/model/openai.js"]);
+});
+
+test("nothing in the extension runs the browser engine yet", () => {
+  const imports = /from\s+"[^"]*\/engine\//;
+  const hits = srcScripts.filter((f) => !rel(f).startsWith("src/engine/") && imports.test(read(f))).map(rel);
   assert.deepEqual(hits, []);
 });
 
