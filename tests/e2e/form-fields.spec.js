@@ -616,3 +616,21 @@ test("an Applied button counts only where nothing else offers to apply", async (
   expect(await says(`<section class="similar-jobs"><button>Applied</button></section>`)).toBe(false);
   expect(await says(`<p>Applied</p><button hidden>Applied</button>`)).toBe(false);
 });
+
+// LinkedIn's: the question is a paragraph beside a fieldset with no legend, and
+// each tick box is wrapped several times over.
+test("names deeply wrapped tick boxes by the paragraph above them", async ({ page }) => {
+  const deep = (inner) => `<div><div><div><div>${inner}</div></div></div></div>`;
+  const tick = (words, n) =>
+    deep(`<input type="checkbox" id="t${n}" name="t${n}-_r_5q_"><label for="t${n}">${words}</label>`);
+  await page.setContent(`<form><p>Additional Questions</p>
+    <div><p>Which industry did you work in?*</p>
+      <fieldset aria-describedby="e"><div><div>${tick("Ecommerce", 1)}${tick("Adtech", 2)}</div></div></fieldset></div>
+    <div><p>Anything else?</p><input></div></form>`);
+  const [field] = await page.evaluate(readFormFields);
+  expect([field.label, field.type, field.options]).toEqual([
+    "Which industry did you work in?*",
+    "checkboxes",
+    ["Ecommerce", "Adtech"],
+  ]);
+});
