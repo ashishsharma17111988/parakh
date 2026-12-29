@@ -612,3 +612,37 @@ test("a city box in the Fill box suggests cities, without asking the server", as
   await site.close();
   await settings.close();
 });
+
+test("a redraw of the box waits for a drag to end, so the drag is not lost", async () => {
+  const site = await context.newPage();
+  await site.goto(`${FORM_URL}?drag`);
+  const extensionPage = await context.newPage();
+  await extensionPage.goto(extension.settingsUrl);
+  const draw = (shown) =>
+    extensionPage.evaluate(
+      async ({ url, mode }) => {
+        const { showFillPanel } = await import("../ports/fill-panel.js");
+        const [tab] = await chrome.tabs.query({ url });
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showFillPanel, args: [{ mode }] });
+      },
+      { url: `${FORM_URL}?drag`, mode: shown },
+    );
+  await draw("error");
+  await site.bringToFront();
+  const bar = site.locator("parakh-fill .brand");
+  const from = await bar.boundingBox();
+  await site.mouse.move(from.x + 90, from.y + 20);
+  await site.mouse.down();
+  await site.mouse.move(from.x + 40, from.y - 20, { steps: 3 });
+
+  await draw("applied");
+  await site.bringToFront();
+  await expect(site.locator("parakh-fill")).not.toContainText("Marked as Applied");
+
+  await site.mouse.move(from.x - 110, from.y - 80, { steps: 3 });
+  await site.mouse.up();
+  await expect(site.locator("parakh-fill")).toContainText("Marked as Applied");
+  expect((await bar.boundingBox()).x).toBeLessThan(from.x - 100);
+  await extensionPage.close();
+  await site.close();
+});

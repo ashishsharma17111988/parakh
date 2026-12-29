@@ -89,6 +89,7 @@ export function showFillPanel(given) {
       if (!event.isTrusted || event.button !== 0 || !event.target.closest(HANDLE)) return;
       dragged = false;
       start = { x: event.clientX, y: event.clientY, from: inside(host.spot ?? CORNER) };
+      host.held = true;
       // The pointer outruns the box, so its moves must keep coming here.
       event.target.setPointerCapture(event.pointerId);
     });
@@ -110,6 +111,11 @@ export function showFillPanel(given) {
         keep(host.spot);
       }
       start = null;
+      host.held = false;
+      // After the click that this release may still make, so the button is there for it.
+      const { waiting } = host;
+      host.waiting = null;
+      if (waiting) setTimeout(() => showFillPanel(waiting));
     };
     root.addEventListener("pointerup", drop);
     root.addEventListener("pointercancel", drop);
@@ -129,6 +135,11 @@ export function showFillPanel(given) {
   // A notice nobody asked for never takes the place of a box already in use.
   const taken = () => given.mode === "status" && host && !host.dataset.status;
   if (taken()) return false;
+  // Redrawing under a held pointer would take away what it holds and lose the drag.
+  if (host?.held) {
+    host.waiting = given;
+    return true;
+  }
   if (!host) {
     host = document.createElement(HOST);
     host.attachShadow({ mode: "open" });
