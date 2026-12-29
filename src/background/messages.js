@@ -3,6 +3,7 @@
 // Every message is checked for sender and action before anything runs.
 
 import { ACTIONS, STEPS } from "../tools/actions.js";
+import { placeRegion, suggestCities } from "../tools/cities.js";
 import { fail } from "../tools/result.js";
 
 export { ACTIONS };
@@ -33,12 +34,19 @@ const appliedSteps = {
       : fail("An answer needs a job and yes or no."),
 };
 
+// The panel on a page cannot read the built-in list itself.
+function citiesFor(text) {
+  if (typeof text !== "string" || text.length > 100) return fail("Cities need the typed text.");
+  return { ok: true, cities: suggestCities(text).map((city) => ({ name: city.name, detail: placeRegion(city) })) };
+}
+
 async function formStep({ fillForm, appliedCheck, statusNotice, saveJob }, message, tabId) {
   const { step, answers } = message;
   if (step === STEPS.APPLIED_RATED) return saveJob("applied", message.quickId); // "I already applied", on the rating
   if (step === STEPS.CLOSED_RATED) return saveJob("closed", message.quickId); // "Job closed", on the rating
   if (Object.hasOwn(appliedSteps, step)) return appliedSteps[step](appliedCheck, message, tabId);
   if (step === STEPS.DETECT) return fillForm.detect();
+  if (step === "cities") return citiesFor(message.text);
   if (step === STEPS.STATUS_UNDO) return statusNotice.undo(tabId);
   if (step === "dismiss") {
     await statusNotice.dismiss(tabId);

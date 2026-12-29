@@ -13,6 +13,7 @@ export function showFillPanel(given) {
   const HOST = "parakh-fill";
   const NO_ANSWER = "Parakh did not answer.";
   const TYPED = ["number", "email", "tel", "url", "date", "month"];
+  const ASKS_FOR_A_CITY = /\b(city|town|location)\b/i;
   // local: where the person dragged the icon to. The box comes out of the icon,
   // so it and content/floating.js share the place.
   const SPOT = "floatingSpot";
@@ -198,6 +199,10 @@ export function showFillPanel(given) {
     .tick{display:flex;gap:8px;align-items:flex-start;font-weight:400}
     .tick input{width:auto;margin-top:4px}
     .wrap{position:relative}
+    .places{margin:0;padding:0;list-style:none;border:1px solid #cfd3dd;border-radius:8px;overflow:hidden;box-shadow:0 6px 16px rgb(0 0 0/12%)}
+    .places li{padding:7px 10px;cursor:pointer;color:#5d6679}
+    .places b{color:#141824}
+    .places [aria-selected=true]{background:#e6f5f2}
     .wrap.pencil input,.wrap.pencil textarea{padding-right:38px}
     svg{width:17px;height:17px;vertical-align:-3px}
     .outline svg{margin-right:6px}
@@ -465,6 +470,73 @@ export function showFillPanel(given) {
     return row;
   }
 
+  // Cities offered under a box as the person types. The list is built in, so
+  // what they type stays in the extension.
+  function cityList(input) {
+    const list = make("ul", "", "places");
+    list.id = `places-${input.id}`;
+    list.setAttribute("role", "listbox");
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-controls", list.id);
+    input.autocomplete = "off";
+    let offered = [];
+    let active = 0;
+    const show = (cities) => {
+      offered = cities;
+      list.hidden = cities.length === 0;
+      input.setAttribute("aria-expanded", String(!list.hidden));
+      input.removeAttribute("aria-activedescendant");
+      list.replaceChildren(
+        ...cities.map(({ name, detail }, index) => {
+          const item = make("li");
+          item.id = `${list.id}-${index}`;
+          item.setAttribute("role", "option");
+          item.append(make("b", name), ` ${detail}`);
+          // mousedown, so the box does not lose focus and close the list first.
+          item.addEventListener("mousedown", (event) => {
+            event.preventDefault();
+            if (event.isTrusted) pick(name);
+          });
+          return item;
+        }),
+      );
+      if (cities.length) mark(0);
+    };
+    const mark = (index) => {
+      active = (index + offered.length) % offered.length;
+      [...list.children].forEach((item, at) => item.setAttribute("aria-selected", String(at === active)));
+      input.setAttribute("aria-activedescendant", `${list.id}-${active}`);
+    };
+    const pick = (name) => {
+      input.value = name;
+      show([]);
+    };
+    input.addEventListener("input", async (event) => {
+      if (!event.isTrusted) return;
+      const text = input.value;
+      // An old page cannot ask a reloaded extension.
+      const reply = await chrome.runtime.sendMessage({ action: "form", step: "cities", text }).catch(() => null);
+      // A slow answer to earlier text, or to a box already left, is dropped.
+      if (input.value === text && host.shadowRoot.activeElement === input) show(reply?.cities ?? []);
+    });
+    input.addEventListener("blur", () => show([]));
+    const keys = {
+      ArrowDown: () => mark(active + 1),
+      ArrowUp: () => mark(active - 1),
+      Enter: () => pick(offered[active].name),
+      Escape: () => show([]),
+    };
+    input.addEventListener("keydown", (event) => {
+      if (list.hidden || !Object.hasOwn(keys, event.key)) return;
+      event.preventDefault();
+      // Escape would also close a pop-up the form is in.
+      event.stopPropagation();
+      keys[event.key]();
+    });
+    show([]);
+    return list;
+  }
+
   function field(question) {
     const { id, label, type, options, required } = question;
     const wrap = make("div", "", "field");
@@ -508,7 +580,8 @@ export function showFillPanel(given) {
       pen.title = "Draft with AI";
       holder.append(pen);
     }
-    wrap.append(name, holder, mark);
+    const typedCity = input.type === "text" && ASKS_FOR_A_CITY.test(label);
+    wrap.append(name, holder, ...(typedCity ? [cityList(input)] : []), mark);
     return wrap;
   }
 
