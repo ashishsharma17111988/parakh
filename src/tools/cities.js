@@ -124,15 +124,15 @@ const find = (text) => {
 // The listed name for any of its spellings. A place that is not listed is kept as typed.
 export const canonicalPlace = (text) => find(text)?.name ?? String(text).trim();
 
-const where = ({ region, country }) => [region, country].filter(Boolean).join(", ");
+export const placeRegion = ({ region, country }) => [region, country].filter(Boolean).join(", ");
 
 // "Gurugram, Haryana, India", or the text itself for a place that is not listed.
 export function placeLabel(text) {
   const city = find(text);
-  return city ? `${city.name}, ${where(city)}` : text;
+  return city ? `${city.name}, ${placeRegion(city)}` : text;
 }
 
-export const placeDetail = (city) => [where(city), ...city.also.map((name) => `also ${name}`)].join(" · ");
+export const placeDetail = (city) => [placeRegion(city), ...city.also.map((name) => `also ${name}`)].join(" · ");
 
 // Cities whose name, or another spelling, starts with what was typed (or has a
 // word that does). One already chosen is left out.
