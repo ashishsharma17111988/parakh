@@ -433,6 +433,18 @@
     "c sharp"
    ],
    [
+    ".net",
+    "dotnet",
+    "dot net",
+    ".net core",
+    ".net framework"
+   ],
+   [
+    "asp.net",
+    "asp.net core",
+    "aspnet"
+   ],
+   [
     "c++",
     "cpp"
    ],
@@ -481,6 +493,32 @@
    [
     "machine learning",
     "ml"
+   ],
+   [
+    "artificial intelligence",
+    "ai"
+   ],
+   [
+    "generative ai",
+    "gen ai",
+    "genai"
+   ],
+   [
+    "retrieval augmented generation",
+    "rag"
+   ],
+   [
+    "object oriented programming",
+    "oop"
+   ],
+   [
+    "test driven development",
+    "tdd"
+   ],
+   [
+    "sdlc",
+    "software development life cycle",
+    "software development lifecycle"
    ],
    [
     "natural language processing",
@@ -704,6 +742,10 @@
       "matched": [
        {
         "skill": "node.js",
+        "askedAs": [
+         "Node.js",
+         "Node"
+        ],
         "importance": "required",
         "evidence": "experience with JS, Node.js and PostgreSQL",
         "status": "matched",

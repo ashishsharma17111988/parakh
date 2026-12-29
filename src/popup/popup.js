@@ -19,6 +19,7 @@ import { renderNoPassphrase, renderUnlockForm, resetLink } from "../vault/vault-
 import { createJobNotices } from "./job-notices.js";
 import { renderCutAsk, renderQuick } from "./quick-view.js";
 import { renderCard, statusText } from "./review-view.js";
+import { skillKey } from "../tools/skill-merge.js";
 import { createWindowBar } from "./window-bar.js";
 
 const { vault, storage } = createProtectedStorage(chrome);
@@ -37,6 +38,7 @@ function say(text) {
 
 let tabUrl = "";
 let mySkills = new Set(); // in lower case
+let ownNames = []; // as the profile writes them
 let myText = ""; // resume and LinkedIn, to tell which skills came from them
 const removedSkills = new Set(); // taken off with ×, so the card offers + again
 let pendingSkill = null; // waiting for the first-time confirmation
@@ -106,7 +108,8 @@ function offerReview({ rated }) {
 
 async function loadSkills() {
   const profile = await readProfile(storage);
-  mySkills = new Set((profile?.skills ?? []).map((skill) => skill.toLowerCase()));
+  ownNames = profile?.skills ?? [];
+  mySkills = new Set(ownNames.map((skill) => skill.toLowerCase()));
   myText = `${profile?.resumeText ?? ""}\n${profile?.linkedinText ?? ""}`;
   plusExplained = Boolean(await storage.get(PLUS_EXPLAINED_KEY));
 }
@@ -132,6 +135,7 @@ const showQuick = () =>
   renderQuick($("quick"), onScreen.quick, { onReview: reviewWithAi, onAgain: checkAgain }, skillActions);
 
 const skillActions = {
+  ownName: (skill) => ownNames.find((own) => skillKey(own) === skillKey(skill)),
   has: (skill) => mySkills.has(skill.toLowerCase()),
   removed: (skill) => removedSkills.has(skill.toLowerCase()),
   // Only a skill that is not in the resume or LinkedIn can be taken off here.

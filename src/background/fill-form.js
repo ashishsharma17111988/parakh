@@ -383,7 +383,7 @@ export function createFillForm({
         // A block's boxes are remembered with its college or job instead.
         const learned = learnedEntries(fields, entries);
         for (const [name, list] of Object.entries(learned)) await learnEntries(storage, list, name);
-        const saved = await rememberAnswers(storage, kept, url);
+        const { count, same } = await rememberAnswers(storage, kept, url);
         const { filled } = await typeIn(
           target,
           entries.map(({ id, value, type }) => ({ id, value, ...(type === "checkbox" && { agreed: true }) })),
@@ -394,7 +394,8 @@ export function createFillForm({
         return {
           ok: true,
           filled: typed.map(({ panelId }) => panelId),
-          saved: saved + (Object.values(learned).flat().length ? inBlocks : 0),
+          saved: count + (Object.values(learned).flat().length ? inBlocks : 0),
+          ...(same && { same }),
         };
       });
     },

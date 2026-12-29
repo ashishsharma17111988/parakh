@@ -527,3 +527,37 @@ test("the City box in Your details suggests cities", async () => {
   await expect(city).toHaveValue("Gurugram");
   await page.close();
 });
+
+test("duplicate skills and questions are merged, shown, and can be kept separate", async () => {
+  const page = await openSettings("preferences");
+  const skills = page.getByRole("list", { name: "Your skills" });
+  await page.getByLabel("Add a skill").fill("SDLC, Software Development Lifecycle");
+  await page.getByLabel("Add a skill").press("Enter");
+  await expect(skills.getByText("SDLC")).toBeVisible();
+  await page.getByRole("button", { name: "Other names for SDLC" }).click();
+  await expect(page.getByText("SDLC also covers")).toBeVisible();
+  await page.getByRole("button", { name: "Keep separate" }).click();
+  await expect(skills.getByText("Software Development Lifecycle")).toBeVisible();
+  await expect(page.getByText("SDLC also covers")).toBeHidden();
+
+  // Answers saved twice before this was done are joined when they are shown.
+  await page.evaluate(async () => {
+    const { createProtectedStorage } = await import(chrome.runtime.getURL("vault/compose.js"));
+    await createProtectedStorage(chrome).storage.set("savedAnswers", [
+      { question: "Tell us about yourself", value: "Old", page: "" },
+      { question: "Introduce yourself", value: "I build web platforms.", page: "" },
+    ]);
+  });
+  await page.goto(`${settingsUrl}#answers`);
+  await page.reload();
+  const boxes = page.locator("#answers-list textarea");
+  await expect(page.getByText("Also answers: Introduce yourself")).toBeVisible();
+  await expect(boxes).toHaveCount(1);
+  await page.getByRole("button", { name: "Keep Tell us about yourself separate" }).click();
+  await page.getByRole("button", { name: "Save answers" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await page.goto(`${settingsUrl}#answers`);
+  await expect(boxes).toHaveCount(2);
+  await expect(boxes.nth(1)).toHaveValue("I build web platforms.");
+  await page.close();
+});

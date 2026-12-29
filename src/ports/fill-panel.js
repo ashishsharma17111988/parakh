@@ -421,9 +421,12 @@ export function showFillPanel(given) {
     }
     const typed = answers.filter(({ id }) => reply.filled.includes(id));
     const missed = answers.length - typed.length;
-    const saved = reply.saved
+    const counted = reply.saved
       ? `\u2713 ${plural(reply.saved, "answer")} saved.`
       : `\u2713 ${plural(typed.length, "field")} filled.`;
+    const saved = reply.same
+      ? `${counted} Same question as \u201c${reply.same}\u201d, so one answer is kept, the newest.`
+      : counted;
     host.carry.values = [...host.carry.values, ...typed];
     host.carry.saved = saved;
     if (!missed) return fillAgain();

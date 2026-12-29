@@ -1,14 +1,12 @@
 // Skill names differ between a job post and a resume ("JS", "JavaScript").
-// "go" and ".net" have no other names here, since they collide with common words.
+// "go" has no other names here, since it collides with common words.
 
-import { ALIAS_GROUPS } from "../../tools/quick-check.js";
+import { ALIAS_GROUPS, squash } from "../../tools/quick-check.js";
 import { textNorm } from "./text.js";
 
-const squash = (name) =>
-  String(name)
-    .toLowerCase()
-    .replace(/[^a-z0-9+#]+/g, "");
 const GROUP_BY_KEY = new Map(ALIAS_GROUPS.flatMap((group) => group.map((name) => [squash(name), group])));
+
+export const isKnownSkill = (name) => GROUP_BY_KEY.has(squash(name));
 
 // The stable key, the name to show, and every name for the skill.
 export function canonicalSkill(name) {

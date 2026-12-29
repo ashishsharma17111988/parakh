@@ -13,6 +13,8 @@ export const ALIAS_GROUPS = [
   ["next.js", "nextjs"],
   ["express", "express.js", "expressjs"],
   ["c#", "csharp", "c sharp"],
+  [".net", "dotnet", "dot net", ".net core", ".net framework"],
+  ["asp.net", "asp.net core", "aspnet"],
   ["c++", "cpp"],
   ["golang", "go lang"],
   ["postgresql", "postgres", "psql"],
@@ -25,6 +27,12 @@ export const ALIAS_GROUPS = [
   ["google cloud platform", "gcp", "google cloud"],
   ["microsoft azure", "azure"],
   ["machine learning", "ml"],
+  ["artificial intelligence", "ai"],
+  ["generative ai", "gen ai", "genai"],
+  ["retrieval augmented generation", "rag"],
+  ["object oriented programming", "oop"],
+  ["test driven development", "tdd"],
+  ["sdlc", "software development life cycle", "software development lifecycle"],
   ["natural language processing", "nlp"],
   ["large language models", "llm", "llms"],
   ["ci/cd", "cicd", "ci cd", "continuous integration"],
@@ -50,7 +58,6 @@ export const SKILL_GROUPS = [
     "flask",
     "fastapi",
     "spring boot",
-    ".net",
     "docker",
     "terraform",
     "jenkins",
@@ -81,21 +88,34 @@ export const SKILL_GROUPS = [
 // Ordinary words that would match almost any posting.
 const TOO_COMMON = new Set(["rest", "express"]);
 
-const squash = (name) => name.toLowerCase().replace(/[^a-z0-9+#]+/g, "");
+export const squash = (name) =>
+  String(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9+#]+/g, "");
 const GROUP_BY_KEY = new Map(SKILL_GROUPS.flatMap((group) => group.map((name) => [squash(name), group])));
 const groupOf = (skill) => GROUP_BY_KEY.get(squash(skill)) ?? [skill.toLowerCase()];
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-function mentions(text, group) {
-  // Very short forms such as "js" are skipped: they appear inside other words.
-  const forms = group.filter((form) => (form.length >= 3 || /[+#]/.test(form)) && !TOO_COMMON.has(form));
-  return forms.some((form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`).test(text));
+const wordsFor = (form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`, "gi");
+// Very short forms such as "js" are skipped: they appear inside other words.
+const searchable = (group) => group.filter((form) => (form.length >= 3 || /[+#]/.test(form)) && !TOO_COMMON.has(form));
+const mentions = (text, group) => searchable(group).some((form) => wordsFor(form).test(text));
+
+// The names a posting uses for one skill, as it writes them, when that is worth
+// saying: another name than ours, or two of them. Otherwise nothing.
+export function namesUsed(text, forms, label) {
+  const found = new Map();
+  for (const form of searchable(forms)) {
+    for (const [name] of text.matchAll(wordsFor(form))) if (!found.has(squash(name))) found.set(squash(name), name);
+  }
+  const names = [...found.values()];
+  return names.length > 1 || (names.length === 1 && squash(names[0]) !== squash(label)) ? names : [];
 }
 
 export function showsSkill(text, skill) {
   const lower = text.toLowerCase();
-  return groupOf(skill).some((form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`).test(lower));
+  return groupOf(skill).some((form) => wordsFor(form).test(lower));
 }
 
 const YEARS = /(\d{1,2})\s*(?:\+|(?:-|to)\s*\d{1,2})?\s*(?:years|yrs)(?:[^.\n]{0,40}?experience)?/;
@@ -134,7 +154,11 @@ export function quickCheck(page, profile) {
   const has = (group) => own.includes(group) || mentions(profileText, group);
   const found = asked.filter(has).map((group) => group[0]);
   const missing = asked.filter((group) => !has(group)).map((group) => group[0]);
+  const askedAs = asked
+    .map((group) => [group[0], namesUsed(page.text, group, group[0])])
+    .filter(([, names]) => names.length);
   return {
+    askedAs: Object.fromEntries(askedAs),
     title: page.title,
     verdict: verdict(found.length, missing.length),
     found,

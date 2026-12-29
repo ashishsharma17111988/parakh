@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from .profile import NO_PROFILE_ERROR, profile_text
 from .related import sources_of
 from .result import fail, ok
-from .skills import canonical_skill, searchable_forms, skill_forms
+from .skills import canonical_skill, is_known_skill, names_used, searchable_forms, skill_forms
 from .text import contains_term, text_norm, verify_evidence
 
 # "unstated" is a skill the model left out, so nothing says how much the job wants it.
@@ -106,8 +106,11 @@ def _bad_quote(page_text: str, item: dict) -> str | None:
 
 def _classify(item: dict, page_text: str, profile: dict, resume_norm: str, *, quoted: bool = False) -> dict:
     """quoted: code cut the evidence from the page itself, so it needs no check."""
+    _, label, forms = canonical_skill(item["skill"])
+    asked_as = names_used(page_text, forms, label)
     base = {
-        "skill": canonical_skill(item["skill"])[1],
+        "skill": label,
+        **({"askedAs": asked_as} if asked_as else {}),
         "importance": item.get("importance", "required"),
         "evidence": item["evidence"].strip(),
     }
@@ -126,6 +129,9 @@ def _classify(item: dict, page_text: str, profile: dict, resume_norm: str, *, qu
 
 def _same_skill_key(name: str) -> str:
     """ "Spring Boot framework" and "Java 17" are Spring Boot and Java."""
+    # A known name is not cut down: "software development life cycle" is one.
+    if is_known_skill(name):
+        return canonical_skill(name)[0]
     words = [word for word in text_norm(name).split() if word not in FILLER and not word.isdigit()]
     return canonical_skill(" ".join(words) or name)[0]
 
