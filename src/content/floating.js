@@ -13,7 +13,8 @@
 
   const KEY = "floatingIcon";
   const SPOT = "floatingSpot"; // local: where the person dragged the icon to
-  const CLOSED = "floatingClosed"; // local: the pages it was closed on, as fingerprints
+  const CLOSED = "floatingClosed"; // local: the sites and job pages it was closed on, as fingerprints
+  const JOB_SITES = "floatingJobSites";
   const MOST_CLOSED = 200;
   const CORNER = { right: 16, bottom: 24 };
   const SIZE = 48;
@@ -64,12 +65,16 @@
     }
   }
 
-  // Only a fingerprint of the address is kept, so storage holds no readable list
-  // of pages the person saw. An http page cannot make one, so there a close lasts
+  // Closing it is for the whole site, except on a job site, where the next page
+  // is another job. Only a fingerprint is kept, so storage holds no readable list
+  // of what the person saw. An http page cannot make one, so there a close lasts
   // until the page loads again.
   async function fingerprint() {
     if (!crypto.subtle) return null;
-    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(location.href));
+    const sites = (await chrome.storage.local.get(JOB_SITES))[JOB_SITES] ?? [];
+    const jobSite = sites.some((site) => `.${location.hostname}`.endsWith(site));
+    const closedOn = jobSite ? location.href : location.origin;
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(closedOn));
     return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
   }
 
@@ -82,8 +87,7 @@
   // After the extension is reloaded an old page can no longer save, which is fine.
   const remember = (closed) => rememberClosed(closed).catch(() => {});
 
-  // Closed by the person, so it stays away from this address until they open it
-  // from the toolbar.
+  // Closed by the person, so it stays away until they open it from the toolbar.
   function closeHere() {
     show(false);
     remember(true);
@@ -263,7 +267,7 @@
     if (!frame || frame.hidden) showPanel();
     reply(true);
   });
-  // Follow me shows it on every page but the ones it was closed on.
+  // Follow me shows it everywhere it was not closed.
   async function restore() {
     const [saved, page] = await Promise.all([chrome.storage.local.get([KEY, SPOT, CLOSED]), fingerprint()]);
     spot = saved[SPOT] ?? CORNER;
