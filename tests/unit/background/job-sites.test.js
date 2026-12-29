@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { JOB_PAGES, PROFILE_PAGES } from "../../../src/background/job-sites.js";
+import { JOB_PAGES, PROFILE_PAGES, JOB_SITES } from "../../../src/background/job-sites.js";
 
 // The same checks Chrome's UrlFilter makes, for the fields the list uses.
 function matches(url, pages = JOB_PAGES) {
@@ -40,4 +40,11 @@ test("other pages stay quiet", () => {
 test("LinkedIn profiles light the icon, other LinkedIn pages do not", () => {
   assert.equal(matches("https://www.linkedin.com/in/asha-rao/", PROFILE_PAGES), true);
   assert.equal(matches("https://www.linkedin.com/feed/", PROFILE_PAGES), false);
+});
+
+test("lists the job sites, where closing Parakh is for one page only", () => {
+  const closesOnePage = (hostname) => JOB_SITES.some((site) => `.${hostname}`.endsWith(site));
+  for (const host of ["www.linkedin.com", "in.linkedin.com", "www.naukri.com", "acme.myworkdayjobs.com"])
+    assert.ok(closesOnePage(host), host);
+  for (const host of ["www.youtube.com", "www.netflix.com", "notlinkedin.com"]) assert.ok(!closesOnePage(host), host);
 });

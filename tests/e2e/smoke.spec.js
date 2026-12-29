@@ -18,11 +18,21 @@ test("popup loads and the background worker answers", async () => {
   await expect(page.getByText("Create a passphrase in settings to get started.")).toBeVisible();
 
   const settings = await context.newPage();
+  // A test cannot answer the browser's prompt, so it records what was asked for.
+  await settings.addInitScript(() => {
+    chrome.permissions.request = async ({ origins }) => {
+      window.sessionStorage.setItem("asked", JSON.stringify(origins));
+      return false;
+    };
+  });
   await settings.goto(settingsUrl);
   await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
   await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
   await settings.getByRole("button", { name: "Create passphrase" }).click();
   await expect(settings.getByRole("button", { name: "Lock now" })).toBeVisible();
+  // Setting up asks to follow, and saying no leaves the switch off.
+  expect(await settings.evaluate(() => window.sessionStorage.getItem("asked"))).toBe('["http://*/*","https://*/*"]');
+  await expect(settings.getByRole("switch", { name: "Follow me" })).not.toBeChecked();
 
   await page.reload();
   // Both are offered even where no form is spotted, with Review the likelier one.
@@ -50,9 +60,31 @@ test("chrome is given the job pages on which to light the icon", async () => {
 test("settings says what the two icon colours mean", async () => {
   const page = await extension.context.newPage();
   await page.goto(`${extension.settingsUrl}#about`);
+  await page.getByRole("tab", { name: "Toolbar icon" }).click();
   await expect(page.getByRole("heading", { name: "What the toolbar icon means" })).toBeVisible();
   if (process.env.PARAKH_SHOTS)
     await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/icon-note.png`, fullPage: true });
+  await page.close();
+});
+
+test("About explains Parakh in tabs, worked by click or arrow keys", async () => {
+  const page = await extension.context.newPage();
+  await page.goto(`${extension.settingsUrl}#about`);
+  const tab = (name) => page.getByRole("tab", { name });
+  await expect(tab("Overview")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "How it helps" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What it does" })).toBeHidden();
+  await tab("Overview").press("ArrowRight");
+  await expect(tab("Features")).toBeFocused();
+  await expect(page.getByRole("heading", { name: "What it does" })).toBeVisible();
+  await tab("Features").press("ArrowLeft");
+  await tab("Overview").press("ArrowLeft"); // round to the last
+  await expect(tab("Toolbar icon")).toBeFocused();
+  await tab("Screenshots and video").click();
+  const shots = page.getByRole("tabpanel").getByRole("img");
+  await expect(shots).toHaveCount(3);
+  for (const shot of await shots.all()) await expect(shot).toHaveJSProperty("complete", true);
+  expect(await shots.evaluateAll((all) => all.every((one) => one.naturalWidth > 0))).toBe(true);
   await page.close();
 });
 
@@ -60,8 +92,7 @@ test("About and privacy pages give the support address", async () => {
   const page = await extension.context.newPage();
   const mail = page.getByRole("link", { name: "support@uvassolutions.com" });
   await page.goto(`${extension.settingsUrl}#about`);
-  await expect(page.getByText("Built by UVAS Solutions.")).toBeVisible();
-  await expect(page.getByText(/Version \d+\.\d+\.\d+\./)).toBeVisible();
+  await expect(page.getByText(/Version \d+\.\d+\.\d+/)).toBeVisible();
   await expect(mail).toHaveAttribute("href", "mailto:support@uvassolutions.com");
   await page.goto(`${extension.settingsUrl}#security`);
   await expect(mail).toBeVisible();

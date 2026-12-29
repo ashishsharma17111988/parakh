@@ -7,16 +7,21 @@ import { MAX_LINKEDIN_CHARS, PROFILE_KEY } from "../tools/profile.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { ownSections } from "../tools/linkedin-text.js";
 
-export function createCaptureLinkedIn({ readPage, storage }) {
+export function createCaptureLinkedIn({ readPage, loadPage, storage }) {
   return async function captureLinkedIn() {
-    const page = await readPage();
-    if (!page.ok) return page;
+    const front = await readPage();
+    if (!front.ok) return front;
 
-    const url = parseLinkedInUrl(page.data.url);
+    const url = parseLinkedInUrl(front.data.url);
     if (!url)
       return fail(
         "This tab is not a LinkedIn profile. Open your own profile (the address starts with linkedin.com/in/) and try again.",
       );
+
+    // Only a profile is scrolled, then read again with what that brought in.
+    await loadPage();
+    const page = await readPage();
+    if (!page.ok) return page;
 
     const text = ownSections(page.data.text)
       .replace(/\n{3,}/g, "\n\n")

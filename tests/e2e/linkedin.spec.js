@@ -8,6 +8,14 @@ const LOADED = `<main><h1>Asha Rao</h1><p>Backend engineer</p>
   <h2>Activity</h2><p>Asha reposted: ten Haskell tricks</p>
   <h2>Experience</h2><p>Senior engineer at Globex, PostgreSQL and Docker</p>
   <h2>People you may know</h2><p>Vikram, COBOL specialist</p></main>`;
+// Education arrives only once the end of the page has been scrolled to.
+const LAZY = `${LOADED}<div style="height: 3000px"></div><div id="end">.</div><script>
+  new IntersectionObserver(([seen], watcher) => {
+    if (!seen.isIntersecting) return;
+    document.querySelector("main").insertAdjacentHTML("beforeend", "<h2>Education</h2><p>State College, B.Tech</p>");
+    watcher.disconnect();
+  }).observe(document.getElementById("end"));
+</script>`;
 
 let extension;
 let context;
@@ -61,17 +69,18 @@ test("saving the profile keeps the person's own sections and leaves out posts an
   await press();
   await expect(popup.getByText(/almost no text yet/)).toBeVisible();
 
-  body = LOADED;
+  body = LAZY;
   await profile.reload();
   await press();
   await expect(popup.getByText(/^Saved \d+ characters of your profile/)).toBeVisible();
+  expect(await profile.evaluate(() => window.scrollY)).toBe(0);
   await popup.close();
   await profile.close();
 
   const settings = await context.newPage();
   await settings.goto(`${extension.settingsUrl}#linkedin`);
   const saved = settings.getByLabel(/Profile text/);
-  await expect(saved).toHaveValue(/payment services[^]*Senior engineer at Globex/);
+  await expect(saved).toHaveValue(/payment services[^]*Senior engineer at Globex[^]*State College/);
   await expect(saved).not.toHaveValue(/Haskell|COBOL|Vikram/);
   await expect(settings.getByLabel("Profile address")).toHaveValue(PROFILE_URL);
   await settings.close();

@@ -17,3 +17,20 @@ export const JOB_PAGES = [
 
 // The icon lights here too: this is where Parakh can save your profile.
 export const PROFILE_PAGES = [on(".linkedin.com", { pathPrefix: "/in/" })];
+
+// Sites where each page is another job, so closing Parakh there is for that page
+// only (content/floating.js). Each starts with a dot and covers its subdomains.
+const HIRING_SYSTEMS = [
+  ".hirist.com",
+  ".hirist.tech",
+  ".myworkdayjobs.com",
+  ".brassring.com",
+  ".ashbyhq.com",
+  ".keka.com",
+];
+export const JOB_SITES = [
+  ...new Set([
+    ...[...PROFILE_PAGES, ...JOB_PAGES].map((page) => `.${page.hostSuffix.replace(/^(www)?\./, "")}`),
+    ...HIRING_SYSTEMS,
+  ]),
+];

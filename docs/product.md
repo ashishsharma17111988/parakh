@@ -44,7 +44,7 @@ A model key lives in the server's `.env` file, where it is plain text, or encryp
 
 ## Contact
 
-The developer is UVAS Solutions. The About page and Security and privacy give support@uvassolutions.com for anything, including questions about data.
+The developer is UVAS Solutions. The About page explains what Parakh does, in tabs, and gives support@uvassolutions.com under each. Security and privacy gives it for questions about data.
 
 ## Sources
 

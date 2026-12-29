@@ -239,7 +239,9 @@ export function readFormFields(nameBoxes) {
       return false;
     };
     let box = choices[0].parentElement;
-    for (let up = 0; box && up < 5; up++, box = box.parentElement) {
+    // Sites such as LinkedIn wrap each choice many times. The climb still ends at
+    // the first block holding another question's box.
+    for (let up = 0; box && up < 12; up++, box = box.parentElement) {
       const fieldsIn = box.querySelectorAll("input:not([type='hidden']), textarea, select");
       if ([...fieldsIn].some((one) => !choices.includes(one))) return "";
       const walker = document.createTreeWalker(box, window.NodeFilter.SHOW_TEXT);
@@ -441,14 +443,26 @@ export async function fillFormFields(plan) {
   function press(opener) {
     if (!opener.form || opener.type === "button") opener.click();
   }
-  async function openList(element) {
-    const before = new Set(lists());
+  // jQuery's box of this kind searches only from the arrow drawn beside it.
+  const arrowOf = (element) => element.parentElement.querySelector(":scope > .ui-icon-triangle-1-s");
+  function open(element, arrow) {
     if (isOpener(element)) press(element);
+    else if (arrow) {
+      // Focused, so that leaving the box closes its list.
+      element.focus();
+      press(arrow);
+    }
     // Some open on the press and some on the release.
     else
       for (const name of ["mousedown", "mouseup"])
         element.dispatchEvent(new window.MouseEvent(name, { bubbles: true, button: 0 }));
-    for (let look = 0; look < 15; look++) {
+  }
+  async function openList(element) {
+    const before = new Set(lists());
+    const arrow = arrowOf(element);
+    open(element, arrow);
+    // The arrow asks the site for the rows, which takes longer.
+    for (let look = 0; look < (arrow ? 50 : 15); look++) {
       // A button may not say which list is its own: then it is the new one.
       const list = namedList(element) ?? (isOpener(element) && lists().find((one) => !before.has(one)));
       // Rows left in a closed list are not on offer.

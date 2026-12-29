@@ -3,6 +3,13 @@
 
 import { FOLLOW_ORIGINS } from "../background/follow.js";
 
+// Asked once, when the passphrase is created, so Follow me is on unless the
+// person says no. It has to be called while their click is still being handled.
+export async function askToFollow({ permissions = chrome.permissions } = {}) {
+  const granted = await permissions.request({ origins: FOLLOW_ORIGINS });
+  document.getElementById("follow").checked = granted;
+}
+
 export async function createFollowView({ permissions = chrome.permissions } = {}) {
   const box = document.getElementById("follow");
   const show = async () => (box.checked = await permissions.contains({ origins: FOLLOW_ORIGINS }));

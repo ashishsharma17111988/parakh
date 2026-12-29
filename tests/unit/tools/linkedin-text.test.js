@@ -40,3 +40,30 @@ test("text without LinkedIn's headings is left as it is", () => {
     "Backend engineer.\nMy activity includes Java.",
   );
 });
+
+// The footer has an "About" link, which is not the person's About section.
+test("drops LinkedIn's footer and the buttons on your own profile", () => {
+  const kept = ownSections(
+    [
+      "Asha Rao",
+      "Engineering manager",
+      "Contact info",
+      "Open to",
+      "Add section",
+      "Enhance profile",
+      "Get started",
+      "About",
+      "I build teams.",
+      "",
+      "About",
+      "",
+      "Accessibility",
+      "Talent Solutions",
+      "Safety Center",
+      "Visit our Help Center.",
+      "Select language",
+      "Deutsch (German)",
+    ].join("\n"),
+  );
+  assert.equal(kept.trim(), "Asha Rao\nEngineering manager\nAbout\nI build teams.");
+});

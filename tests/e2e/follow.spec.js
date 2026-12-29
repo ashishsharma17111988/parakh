@@ -215,7 +215,7 @@ test("Parakh opens on the page, minimizes, closes and moves to a tab", async () 
   await expect.poll(panel).toBeTruthy();
 });
 
-test("closed stays closed on that address, until the toolbar icon opens it", async () => {
+test("closed stays closed on the whole site, until the toolbar icon opens it", async () => {
   const { context } = extension;
   await context.route("https://careers.test/**", (route) =>
     route.fulfill({ contentType: "text/html", body: "<h1>A job</h1>" }),
@@ -236,9 +236,10 @@ test("closed stays closed on that address, until the toolbar icon opens it", asy
   await site.waitForTimeout(500);
   await expect(float).toHaveCount(0);
 
-  // Another address still has it.
+  // Nor on another page of the site.
   await site.goto("https://careers.test/other");
-  await expect(float).toHaveCount(1);
+  await site.waitForTimeout(500);
+  await expect(float).toHaveCount(0);
 
   await site.goto("https://careers.test/closed");
   const settings = await context.newPage();
@@ -252,6 +253,31 @@ test("closed stays closed on that address, until the toolbar icon opens it", asy
   await expect(float).toHaveCount(1);
   await site.close();
   await settings.close();
+});
+
+test("closed on a job site is closed for that job only", async () => {
+  const { context } = extension;
+  await context.route("https://www.naukri.com/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>A job</h1>" }),
+  );
+  const site = await context.newPage();
+  await site.setViewportSize({ width: 1000, height: 700 });
+  await site.goto("https://www.naukri.com/job-listings-one");
+  const float = site.locator("parakh-float");
+  await expect(float).toHaveCount(1);
+  await site.waitForTimeout(300);
+  // A box left from an earlier job draws over the icon until it is removed.
+  const remove = site.locator("parakh-fill").getByRole("button", { name: "Remove the Parakh button" });
+  if (await remove.count()) await remove.click();
+  await site.mouse.move(1000 - 40, 700 - 48); // the shadow root is closed
+  await site.mouse.click(1000 - 21, 700 - 67);
+  await expect(float).toHaveCount(0);
+  await site.reload();
+  await site.waitForTimeout(500);
+  await expect(float).toHaveCount(0);
+  await site.goto("https://www.naukri.com/job-listings-two");
+  await expect(float).toHaveCount(1);
+  await site.close();
 });
 
 test("fills a form that another site holds in a frame", async () => {

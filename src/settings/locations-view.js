@@ -1,8 +1,9 @@
 // Preferred locations in settings: a tag per place, and a box that suggests
 // cities as you type. Nothing is saved until the form is.
 
-import { canonicalPlace, placeDetail, placeLabel, suggestCities } from "../tools/cities.js";
+import { canonicalPlace, placeLabel } from "../tools/cities.js";
 import { button, el, withChildren } from "../ui/dom.js";
+import { createCityBox } from "./city-box.js";
 import { splitList } from "./profile-form.js";
 
 export function createLocationsView() {
@@ -10,8 +11,6 @@ export function createLocationsView() {
   const input = $("locations");
   const list = $("location-list");
   let places = [];
-  let offered = [];
-  let active = 0;
 
   function render() {
     $("location-chips").replaceChildren(
@@ -31,67 +30,23 @@ export function createLocationsView() {
   function add(names) {
     places = [...new Set([...places, ...names.map(canonicalPlace)])];
     input.value = "";
-    suggest();
+    box.close();
     render();
   }
 
-  function mark(index) {
-    active = (index + offered.length) % offered.length;
-    [...list.children].forEach((item, at) => item.setAttribute("aria-selected", String(at === active)));
-    input.setAttribute("aria-activedescendant", `location-${active}`);
-  }
-
-  function close() {
-    offered = [];
-    list.hidden = true;
-    input.setAttribute("aria-expanded", "false");
-    input.removeAttribute("aria-activedescendant");
-  }
-
-  function suggest() {
-    close();
-    offered = suggestCities(input.value, places);
-    if (offered.length === 0) return;
-    list.replaceChildren(
-      ...offered.map((city, index) => {
-        const item = withChildren(
-          el("li", "", { role: "option", id: `location-${index}` }),
-          el("span", city.name),
-          el("small", placeDetail(city)),
-        );
-        // mousedown, so the box does not lose focus and close the list first.
-        item.addEventListener("mousedown", (event) => {
-          event.preventDefault();
-          add([city.name]);
-        });
-        return item;
-      }),
-    );
-    list.hidden = false;
-    input.setAttribute("aria-expanded", "true");
-    mark(0);
-  }
-
-  const keys = {
-    ArrowDown: () => (offered.length ? mark(active + 1) : suggest()),
-    ArrowUp: () => offered.length && mark(active - 1),
-    Escape: close,
-    // Without preventDefault, Enter would submit the whole profile form.
-    Enter: () => add(offered.length ? [offered[active].name] : splitList(input.value)),
-  };
-  input.addEventListener("keydown", (event) => {
-    if (!keys[event.key]) return;
-    event.preventDefault();
-    keys[event.key]();
+  const box = createCityBox({
+    input,
+    list,
+    taken: () => places,
+    pick: (name) => add([name]),
+    enter: () => add(splitList(input.value)),
   });
-  input.addEventListener("input", suggest);
-  input.addEventListener("blur", close);
 
   return {
     set(text) {
       places = splitList(text);
       input.value = "";
-      close();
+      box.close();
       render();
     },
     // What the form saves, including a place typed but not yet entered.
