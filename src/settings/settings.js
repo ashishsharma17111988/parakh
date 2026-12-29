@@ -37,7 +37,7 @@ import { createSkillsView } from "./skills-view.js";
 import { createSkillsSource, DETAILS_SOURCE_KEY } from "../tools/skills-source.js";
 import { createLocationsView } from "./locations-view.js";
 import { createRefineView } from "./refine-view.js";
-import { createFollowView } from "../ui/follow-view.js";
+import { askToFollow, createFollowView } from "../ui/follow-view.js";
 import { summaries } from "./summaries.js";
 
 const $ = (id) => document.getElementById(id);
@@ -373,6 +373,7 @@ $("setup-form").addEventListener("submit", async (event) => {
       "setup-status",
       `Use at least ${MIN_PASSPHRASE_LENGTH} characters. A few random words joined together works well.`,
     );
+  void askToFollow(); // not awaited: setup goes on while the browser's prompt is open
   const result = await vault.create(first, $("setup-hint").value);
   $("setup-pass").value = $("setup-again").value = "";
   if (!result.ok) return say("setup-status", result.error);
