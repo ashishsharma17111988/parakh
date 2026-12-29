@@ -22,6 +22,7 @@ const END_TO_END_ONLY = [
   "src/ports/toolbar-icon.js",
   "src/resume-page/resume.js",
   "src/resume-page/skill-card.js",
+  "src/settings/about-tabs.js",
   "src/settings/answers-view.js",
   "src/settings/details-view.js",
   "src/settings/guide-view.js",

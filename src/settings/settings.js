@@ -35,6 +35,7 @@ import { pageFromHash, pageTitle, showPages } from "./pages.js";
 import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.js";
 import { createSkillsView } from "./skills-view.js";
 import { createSkillsSource, DETAILS_SOURCE_KEY } from "../tools/skills-source.js";
+import { createAboutTabs } from "./about-tabs.js";
 import { createLocationsView } from "./locations-view.js";
 import { createRefineView } from "./refine-view.js";
 import { createFollowView } from "../ui/follow-view.js";
@@ -79,6 +80,7 @@ const skillsView = createSkillsView({ storage, server, guard });
 const skillsSource = createSkillsSource(storage);
 const detailsSource = createSkillsSource(storage, DETAILS_SOURCE_KEY);
 const locationsView = createLocationsView();
+createAboutTabs($("about-tabs"));
 createFollowView();
 const backToList = () => (location.hash = ""); // the rows there show what was saved
 const { loadModel } = createModelForm({ $, say, storage, server, guard, backToList });
