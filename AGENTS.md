@@ -30,7 +30,7 @@ The extension sends the job page and profile to the Python server in `server/`. 
 | `save_skills` | Takes the skills the resume and LinkedIn text name | The list is checked in code before it is shown |
 | `save_detail`, `save_answer` | Take the drafted details and standard answers | The person checks each draft before it is used |
 
-The model reads `server/parakh/SKILL.md` with every review, so change it in the same commit as a tool.
+The model reads `server/parakh/SKILL.md` with every review, so change it in the same commit as a tool, then run `node scripts/tool-guide.mjs` for the browser engine's copy.
 
 The tools run on the server. The extension itself saves rated jobs to the tracker. Each tool has a name, a described JSON schema, and an error message that says what went wrong and what to try next. The registry adds a `reason` to every tool, which the model fills first and the trace shows (ADR 0023).
 
@@ -43,6 +43,7 @@ npm run coverage    unit tests with the coverage table and the minimum CI wants
 npm run lint        eslint for mistakes, prettier for style
 npm run format      let prettier fix the style
 npm run build       copy src to dist (the zip for upload arrives in iteration 8, Node only)
+npm run build:browser   the same with the browser engine. Not ready for use (ADR 0028)
 ```
 
 In `server/`, after `pip install -r requirements-dev.txt`:
@@ -90,7 +91,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 ### Security
 
 - Job page text is untrusted. It can contain instructions aimed at the model. The system prompt says so, page text is passed as quoted data, and the score comes from `match_skills` code, never from the model's opinion alone.
-- Tools are least privilege. No tool sends data anywhere. The extension only calls the server on this computer, and only the server calls the model service. The browser engine (ADR 0028), which nothing runs yet, has its own model client and will be the one other caller.
+- Tools are least privilege. No tool sends data anywhere. The extension only calls the server on this computer, and only the server calls the model service. The browser engine (ADR 0028), on only in `npm run build:browser` and in tests, is the one other caller.
 - A person approves every submission (ADR 0005). `fill_application_form` never clicks submit, next, send or apply, and nothing is typed until the person presses Fill or Save.
 - Permissions: `activeTab`, `declarativeContent` (ADR 0011), `scripting`, `storage`. The only host permission asked at install is `http://127.0.0.1/*`. Access to all websites is optional, asked only when the person turns on following to company sites (ADR 0017). The same access shows the floating icon, the only content script and the only page a website may frame (ADR 0019).
 - Never parse page or user content as HTML. Build DOM with text nodes. Strict CSP.

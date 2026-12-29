@@ -1,15 +1,18 @@
 // The whole path in a real browser: the popup, the worker and a fixture job
 // page. The Parakh server is answered for at the network layer with a real
-// answer it gave (contract/review-example.json).
+// answer it gave (contract/review-example.json). The browser engine runs the
+// same tests with the AI service answered for instead.
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { launchExtension } from "../helpers/launch-extension.js";
 import { jobText, sampleProfile } from "../helpers/memory-storage.js";
+import { stubModel } from "../helpers/model-stub.js";
 import { REVIEW_SCORE, WRONG_CLAIM, example } from "../helpers/review-example.js";
 
 const JOB_URL = "http://jobs.test/senior-backend-engineer";
 let extension;
 let context;
+let inBrowser; // the engine under test
 let sent; // reviews sent to the server in this test
 let cancelled;
 let suggested;
@@ -26,8 +29,13 @@ function finished(events = example.response.events) {
 }
 
 test.beforeAll(async () => {
-  extension = await launchExtension({ hostPermissions: ["http://127.0.0.1/*", "http://jobs.test/*"] });
+  inBrowser = test.info().project.name === "browser engine";
+  extension = await launchExtension({
+    engine: inBrowser ? "browser" : "server",
+    hostPermissions: ["http://127.0.0.1/*", "http://jobs.test/*", "https://api.openai.com/*"],
+  });
   ({ context } = extension);
+  if (inBrowser) await stubModel(context, { sent: () => sent, answer: () => answer(), cancelled: () => cancelled++ });
   await context.route("http://127.0.0.1:8000/**", async (route) => {
     const request = route.request();
     if (request.url().endsWith("/suggestions")) {
@@ -56,6 +64,13 @@ test.beforeAll(async () => {
   await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
   await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
   await settings.getByRole("button", { name: "Create passphrase" }).click();
+  if (inBrowser) {
+    await settings.goto(`${extension.settingsUrl}#model`);
+    await settings.getByLabel("Service", { exact: true }).selectOption("openai");
+    await settings.getByLabel("API key").fill("sk-test-only");
+    await settings.getByRole("button", { name: "Save model" }).click();
+    await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  }
   await settings.goto(`${extension.settingsUrl}#resume`);
   await settings.getByLabel(/Resume text/).fill(sampleProfile.resumeText);
   await settings.goto(`${extension.settingsUrl}#preferences`);
@@ -183,6 +198,17 @@ test("closing the popup does not stop the review, and cancel does", async () => 
   await job.close();
 });
 
+async function setCallLimit(from, to) {
+  const settings = await context.newPage();
+  await settings.goto(`${extension.settingsUrl}#model`);
+  const field = settings.getByLabel("Most AI calls for one job review");
+  await expect(field).toHaveValue(from); // the saved value is filled in after the page shows
+  await field.fill(to);
+  await settings.getByRole("button", { name: "Save model" }).click();
+  await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Settings");
+  await settings.close();
+}
+
 test("a review that reaches the limit says so and links to the setting", async () => {
   const settings = await context.newPage();
   await settings.goto(`${extension.settingsUrl}#model`);
@@ -208,6 +234,8 @@ test("a review that reaches the limit says so and links to the setting", async (
     await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/limit-popup.png`, fullPage: true });
   await popup.close();
   await job.close();
+  // The later reviews take more calls than that.
+  await setCallLimit("5", "10");
 });
 
 // The popup's own tab is in front here, and it is not a page Parakh can read.
@@ -341,6 +369,7 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
 });
 
 test("a missing skill can be turned into a resume line", async () => {
+  test.skip(inBrowser, "resume lines reach the browser engine in step 4");
   const popup = await openPasteBox();
   await popup.getByLabel("Paste the job text here").fill(jobText);
   await reviewPasted(popup);
@@ -397,7 +426,10 @@ test("markup in the model's answer is shown as text", async () => {
   const trace = await context.newPage();
   await trace.goto(extension.traceUrl);
   const newest = trace.locator("details.review").first(); // earlier tests left theirs
-  await newest.getByText("Model call 1").click();
+  await newest
+    .getByText(/^Model call \d$/)
+    .last()
+    .click();
   await expect(newest.getByText("<img src=x onerror=alert(1)> done")).toBeVisible();
   await expect(trace.locator("img")).toHaveCount(0);
   await trace.close();
@@ -485,6 +517,9 @@ test("a rated page shows again with no model call, and + adds a missing skill", 
   await expect(popup.getByRole("button", { name: /Remove typescript from my skills/i })).toBeVisible();
   if (process.env.PARAKH_SHOTS)
     await popup.screenshot({ path: `${process.env.PARAKH_SHOTS}/saved.png`, fullPage: true });
+  // The later tests rate with the skills as they were.
+  await popup.getByRole("button", { name: /Remove typescript from my skills/i }).evaluate((button) => button.click());
+  await expect(popup.getByRole("button", { name: /Remove typescript from my skills/i })).toHaveCount(0);
   await popup.close();
   await job.close();
 });
@@ -508,7 +543,7 @@ test("a saved review says when the profile has changed since, and Review again a
   const before = sent.length;
   await popup.getByRole("button", { name: "Review again" }).evaluate((button) => button.click());
   await expect.poll(() => sent.length).toBe(before + 1);
-  expect(sent.at(-1).profile.resumeText).toContain("Terraform");
+  await expect.poll(() => sent.at(-1).profile.resumeText).toContain("Terraform");
   await expect(popup.getByText(/Saved review/)).toBeHidden();
   await expect(popup.locator(".score")).toHaveText(`${REVIEW_SCORE} out of 100`);
   await popup.close();

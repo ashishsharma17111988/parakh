@@ -14,6 +14,7 @@
     "lint": "eslint . --max-warnings 0 && prettier --check .",
     "format": "prettier --write .",
     "build": "node scripts/build.mjs",
+    "build:browser": "node scripts/build.mjs --browser",
     "vendor:pdfjs": "node scripts/vendor-pdfjs.mjs"
   },
   "devDependencies": {

@@ -30,7 +30,15 @@ test("only src/ports/agent-server.js may make network calls", () => {
   const network = /\b(fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)\b/;
   const hits = srcScripts
     // toolbar-icon.js reads the extension's own icon files, checked below.
-    .filter((f) => !["src/ports/agent-server.js", "src/ports/toolbar-icon.js"].includes(rel(f)))
+    .filter(
+      (f) =>
+        ![
+          "src/ports/agent-server.js",
+          // Hands the browser engine its way out to the AI service (ADR 0028).
+          "src/ports/agent.js",
+          "src/ports/toolbar-icon.js",
+        ].includes(rel(f)),
+    )
     .filter((f) => network.test(read(f)))
     .map(rel);
   assert.deepEqual(hits, []);
@@ -74,10 +82,10 @@ test("only the browser engine's model client holds a key for OpenAI or calls it"
   assert.deepEqual(hits, ["src/engine/model/openai.js"]);
 });
 
-test("nothing in the extension runs the browser engine yet", () => {
+test("only the engine switch starts the browser engine", () => {
   const imports = /from\s+"[^"]*\/engine\//;
   const hits = srcScripts.filter((f) => !rel(f).startsWith("src/engine/") && imports.test(read(f))).map(rel);
-  assert.deepEqual(hits, []);
+  assert.deepEqual(hits, ["src/ports/agent.js"]);
 });
 
 test("permissions match the allow list (change them only with an ADR)", () => {

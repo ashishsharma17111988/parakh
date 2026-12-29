@@ -3,21 +3,26 @@ import { chromium } from "@playwright/test";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { useEngine } from "../../scripts/engine.mjs";
 
 // A test cannot click the toolbar icon or Chrome's permission prompt. Tests
 // that need those pass hostPermissions, which go into a copy of the manifest.
 // The shipped manifest is not touched, and a static test pins its permissions.
 // Granting "http://*/*" and "https://*/*" this way is the following switch on.
-export async function launchExtension({ hostPermissions } = {}) {
+export async function launchExtension({ hostPermissions, engine = "server" } = {}) {
   const workDir = mkdtempSync(join(tmpdir(), "parakh-"));
   let extensionPath = resolve("src");
-  if (hostPermissions) {
+  if (hostPermissions || engine !== "server") {
     extensionPath = join(workDir, "extension");
     cpSync(resolve("src"), extensionPath, { recursive: true });
+    useEngine(extensionPath, engine);
     const file = join(extensionPath, "manifest.json");
     writeFileSync(
       file,
-      JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), host_permissions: hostPermissions }),
+      JSON.stringify({
+        ...JSON.parse(readFileSync(file, "utf8")),
+        ...(hostPermissions && { host_permissions: hostPermissions }),
+      }),
     );
   }
   const context = await chromium.launchPersistentContext(join(workDir, "profile"), {

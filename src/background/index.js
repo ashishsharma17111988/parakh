@@ -1,6 +1,6 @@
 // Service worker entry. Wiring only: listeners are registered at top level so
 // they survive the worker being stopped and restarted.
-import { createAgentServer } from "../ports/agent-server.js";
+import { createAgent } from "../ports/agent.js";
 import { removeStatusNotice, showFillPanel } from "../ports/fill-panel.js";
 import { extractPageText } from "../ports/extract-page.js";
 import { createStatusNotice } from "./status-notice.js";
@@ -39,7 +39,7 @@ const { storage } = createProtectedStorage(chrome);
 const pageChrome = jobTabs(chrome);
 const readPage = createPageReader({ chromeApi: pageChrome });
 const captureLinkedIn = createCaptureLinkedIn({ readPage, storage });
-const server = createAgentServer();
+const server = createAgent();
 const clock = { now: () => new Date() };
 const newId = () => crypto.randomUUID();
 // A check reads the job alone; the other readers need the whole page.
