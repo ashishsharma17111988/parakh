@@ -618,14 +618,14 @@ test("a redraw of the box waits for a drag to end, so the drag is not lost", asy
   await site.goto(`${FORM_URL}?drag`);
   const extensionPage = await context.newPage();
   await extensionPage.goto(extension.settingsUrl);
-  const draw = (mode) =>
+  const draw = (shown) =>
     extensionPage.evaluate(
       async ({ url, mode }) => {
         const { showFillPanel } = await import("../ports/fill-panel.js");
         const [tab] = await chrome.tabs.query({ url });
         await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showFillPanel, args: [{ mode }] });
       },
-      { url: `${FORM_URL}?drag`, mode },
+      { url: `${FORM_URL}?drag`, mode: shown },
     );
   await draw("error");
   await site.bringToFront();
