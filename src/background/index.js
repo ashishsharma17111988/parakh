@@ -7,6 +7,7 @@ import { createStatusNotice } from "./status-notice.js";
 import { fillFormFields, readFormFields } from "../ports/form-fields.js";
 import { jobTabs } from "../ports/job-tab.js";
 import { asksForNewPassword, showsAppliedButton, showsClosed, showsConfirmation } from "../ports/page-checks.js";
+import { createPageLoader } from "../ports/load-page.js";
 import { createPageReader } from "../ports/page-reader.js";
 import { createStorage } from "../ports/storage.js";
 import { lightUpOn } from "../ports/toolbar-icon.js";
@@ -38,7 +39,11 @@ const { storage } = createProtectedStorage(chrome);
 // Parakh in a tab of its own works on the job's tab.
 const pageChrome = jobTabs(chrome);
 const readPage = createPageReader({ chromeApi: pageChrome });
-const captureLinkedIn = createCaptureLinkedIn({ readPage, storage });
+const captureLinkedIn = createCaptureLinkedIn({
+  readPage,
+  loadPage: createPageLoader({ chromeApi: pageChrome }),
+  storage,
+});
 const server = createAgent();
 const clock = { now: () => new Date() };
 const newId = () => crypto.randomUUID();

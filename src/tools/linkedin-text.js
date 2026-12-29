@@ -39,14 +39,34 @@ const OTHER = [
 
 const HEADINGS = new Map([...OWN.map((name) => [name, true]), ...OTHER.map((name) => [name, false])]);
 
+// Buttons on your own profile, which sit among the lines that are kept.
+const CONTROLS = new Set([
+  "·",
+  "Contact info",
+  "Open to",
+  "Add section",
+  "Enhance profile",
+  "Show details",
+  "Get started",
+]);
+
+// The page ends in links that start with "About", the same word as the person's
+// own heading, so everything from there is cut before the headings are read.
+function withoutFooter(lines) {
+  const end = lines.findIndex((line, at) => line === "About" && lines.slice(at + 1).find(Boolean) === "Accessibility");
+  return end < 0 ? lines : lines.slice(0, end);
+}
+
 // What comes before the first heading is the name and headline, so it stays.
 export function ownSections(text) {
   let keep = true;
-  return String(text)
+  const lines = String(text)
     .split("\n")
+    .map((line) => line.trim());
+  return withoutFooter(lines)
     .filter((line) => {
-      keep = HEADINGS.get(line.trim()) ?? keep;
-      return keep;
+      keep = HEADINGS.get(line) ?? keep;
+      return keep && !CONTROLS.has(line);
     })
     .join("\n");
 }
