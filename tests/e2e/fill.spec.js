@@ -568,3 +568,47 @@ test("the Fill box works over a pop-up window, and reads only its questions", as
   await site.close();
   await settings.close();
 });
+
+test("a city box in the Fill box suggests cities, without asking the server", async () => {
+  pages["/city"] = `<label>Email <input value="a@b.co"></label><label>Location <input></label>
+    <label>Home town <input></label>`;
+  const site = await context.newPage();
+  await site.goto("http://careers.test/city");
+  const settings = await context.newPage();
+  await settings.goto(extension.settingsUrl);
+  await settings.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ url: "http://careers.test/city" });
+    await chrome.tabs.update(tab.id, { active: true });
+    await chrome.runtime.sendMessage({ action: "form", step: "fill" });
+  });
+  await site.bringToFront();
+  const panel = site.locator("parakh-fill");
+  const location = panel.getByRole("combobox", { name: "Location" });
+  await expect(location).toBeVisible(); // the page has been read and planned
+  const requests = asked.length;
+  await location.pressSequentially("Guru");
+  const gurugram = panel.getByRole("option", { name: "Gurugram Haryana, India" });
+  await expect(gurugram).toHaveAttribute("aria-selected", "true");
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/city.png` });
+  await gurugram.click();
+  await expect(location).toHaveValue("Gurugram");
+  await expect(gurugram).toBeHidden();
+
+  // The keyboard does the same, and Escape leaves what was typed.
+  const town = panel.getByRole("combobox", { name: "Home town" });
+  await town.pressSequentially("Banga");
+  await expect(panel.getByRole("option").first()).toBeVisible();
+  await town.press("Escape");
+  await expect(panel.getByRole("option")).toHaveCount(0);
+  await expect(town).toHaveValue("Banga");
+  await town.press("l");
+  await expect(panel.getByRole("option").first()).toBeVisible();
+  await town.press("Enter");
+  await expect(town).toHaveValue("Bengaluru");
+  expect(asked).toHaveLength(requests);
+
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(site.locator("body > label > input").nth(1)).toHaveValue("Gurugram");
+  await site.close();
+  await settings.close();
+});

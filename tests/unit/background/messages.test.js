@@ -91,3 +91,9 @@ test("moving to a tab is for the panel on a page, and takes that page's tab", as
   assert.deepEqual(await open({ id: self, tab: { id: 7 } }), { ok: true, id: 7 });
   assert.equal((await open({ id: self })).ok, false);
 });
+
+test("the panel on a page is told the cities that match what was typed", async () => {
+  const ask = (text) => handleMessage({ action: ACTIONS.FORM, step: "cities", text }, { id: self }, self, deps());
+  assert.deepEqual((await ask("Guru")).cities, [{ name: "Gurugram", detail: "Haryana, India" }]);
+  for (const bad of [undefined, 5, "x".repeat(101)]) assert.equal((await ask(bad)).ok, false);
+});
