@@ -274,6 +274,36 @@ test("works a dropdown drawn over a hidden select, and a box that suggests", asy
   await expect(page.locator("#t")).toHaveText("10%");
 });
 
+// Deltek's: a suggesting box over an empty hidden select. The choices come only
+// from the arrow beside the box, a moment after it is pressed.
+test("reads and picks a dropdown that only its arrow opens", async ({ page }) => {
+  await page.setContent(`<form action="/sent">
+    <p>How did you hear about us?</p>
+    <select style="display: none"></select>
+    <div class="ui-filterable"><div class="ui-input-search ui-autocomplete">
+      <input role="combobox" aria-autocomplete="list" aria-label="How did you hear about us?" aria-owns="heard">
+      <span class="ui-icon ui-icon-triangle-1-s"></span></div></div>
+    <ul id="heard" class="ui-autocomplete" hidden></ul></form>`);
+  await page.evaluate(() => {
+    const [box, arrow, list] = ["input", ".ui-icon", "#heard"].map((one) => document.querySelector(one));
+    arrow.addEventListener("click", () => {
+      setTimeout(() => {
+        list.hidden = false;
+        list.innerHTML = "<li>Job board</li><li>LinkedIn</li>";
+      }, 100);
+    });
+    list.addEventListener("click", (event) => (box.value = event.target.textContent));
+    box.addEventListener("blur", () => (list.hidden = true));
+  });
+  const [field] = await page.evaluate(readFormFields);
+  const read = await page.evaluate(fillFormFields, [{ id: field.id, read: true }]);
+  expect(read.choices[field.id]).toEqual(["Job board", "LinkedIn"]);
+  await expect(page.locator("#heard")).toBeHidden();
+  const result = await page.evaluate(fillFormFields, [{ id: field.id, value: "LinkedIn" }]);
+  expect(result.filled).toEqual([field.id]);
+  await expect(page.locator("input")).toHaveValue("LinkedIn");
+});
+
 test("changes a drawn dropdown the site preselected, never one the person opened", async ({ page }) => {
   await page.setContent(drawn.replace(">Choose...</span>", ">No</span>"));
   const travel = () => page.evaluate(readFormFields).then((fields) => fields[1]);
@@ -615,34 +645,4 @@ test("an Applied button counts only where nothing else offers to apply", async (
   expect(await says(`<nav><button>Applied</button></nav><a href="/applied">Applied</a>`)).toBe(false);
   expect(await says(`<section class="similar-jobs"><button>Applied</button></section>`)).toBe(false);
   expect(await says(`<p>Applied</p><button hidden>Applied</button>`)).toBe(false);
-});
-
-// Deltek's: a suggesting box over an empty hidden select. The choices come only
-// from the arrow beside the box, a moment after it is pressed.
-test("reads and picks a dropdown that only its arrow opens", async ({ page }) => {
-  await page.setContent(`<form action="/sent">
-    <p>How did you hear about us?</p>
-    <select style="display: none"></select>
-    <div class="ui-filterable"><div class="ui-input-search ui-autocomplete">
-      <input role="combobox" aria-autocomplete="list" aria-label="How did you hear about us?" aria-owns="heard">
-      <span class="ui-icon ui-icon-triangle-1-s"></span></div></div>
-    <ul id="heard" class="ui-autocomplete" hidden></ul></form>`);
-  await page.evaluate(() => {
-    const [box, arrow, list] = ["input", ".ui-icon", "#heard"].map((one) => document.querySelector(one));
-    arrow.addEventListener("click", () => {
-      setTimeout(() => {
-        list.hidden = false;
-        list.innerHTML = "<li>Job board</li><li>LinkedIn</li>";
-      }, 100);
-    });
-    list.addEventListener("click", (event) => (box.value = event.target.textContent));
-    box.addEventListener("blur", () => (list.hidden = true));
-  });
-  const [field] = await page.evaluate(readFormFields);
-  const read = await page.evaluate(fillFormFields, [{ id: field.id, read: true }]);
-  expect(read.choices[field.id]).toEqual(["Job board", "LinkedIn"]);
-  await expect(page.locator("#heard")).toBeHidden();
-  const result = await page.evaluate(fillFormFields, [{ id: field.id, value: "LinkedIn" }]);
-  expect(result.filled).toEqual([field.id]);
-  await expect(page.locator("input")).toHaveValue("LinkedIn");
 });
