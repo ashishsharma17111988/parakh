@@ -114,12 +114,22 @@ test("a crash is said without its details", async (t) => {
   assert.deepEqual(logged.mock.calls[0].arguments, ["Review failed: TypeError"]);
 });
 
-test("the connection is tested with the chosen model, and what comes later says so", async () => {
+test("the connection is tested with the chosen model", async () => {
   const agent = createBrowserAgent({ http: async () => reply(asksFor("ping")) });
   assert.deepEqual(await agent.testConnection({ model: CHOICE }), { ok: true });
   await assert.rejects(agent.testConnection(), /No OpenAI key is set/);
-  for (const call of [agent.suggest, agent.draftDetails, agent.findSkills, agent.fillForm])
-    await assert.rejects(call({}), /cannot do this yet/);
+});
+
+test("details, skills and resume lines use the chosen model", async () => {
+  const agent = createBrowserAgent({ http: async () => reply({ content: "No." }) });
+  const profile = { resumeText: "Kafka" };
+  await assert.rejects(agent.draftDetails({ profile, model: CHOICE }), /did not draft anything/);
+  await assert.rejects(agent.findSkills({ profile, model: CHOICE }), /did not return a list/);
+  await assert.rejects(
+    agent.suggest({ skill: "Kafka", done: "Ran Kafka at work", model: CHOICE }),
+    /did not return a line/,
+  );
+  await assert.rejects(agent.fillForm({}), /cannot do this yet/);
 });
 
 test("the extension is built for the server unless asked otherwise", () => {

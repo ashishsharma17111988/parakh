@@ -11,6 +11,9 @@ export const textNorm = (text) =>
 // Whole words only. Both must be textNorm output.
 export const containsTerm = (normText, term) => Boolean(term) && ` ${normText} `.includes(` ${term} `);
 
+// Every run of digits, in any script, as Python reads them.
+export const numbers = (text) => new Set(String(text).match(/\p{Nd}+/gu) ?? []);
+
 // Counted and cut by character, as Python does, so an emoji is never halved.
 export const longerThan = (text, limit) => text.length > limit && [...text].length > limit;
 export const clip = (text, limit) => (longerThan(text, limit) ? [...text].slice(0, limit).join("") : text);

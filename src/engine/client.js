@@ -3,8 +3,11 @@
 // they hold a resume.
 
 import { checkModel } from "./connection.js";
+import { draftDetails } from "./details.js";
+import { findSkills } from "./find-skills.js";
 import { createModel } from "./model/providers.js";
 import { runReview } from "./review.js";
+import { suggestLine } from "./suggest.js";
 
 const GONE = "This review is no longer here. Review the job again.";
 export const STOPPED = "The review stopped unexpectedly. Try again.";
@@ -71,9 +74,9 @@ export function createBrowserAgent({ http, wait, newId = () => crypto.randomUUID
       return { ok: true };
     },
 
-    suggest: later,
-    draftDetails: later,
-    findSkills: later,
+    suggest: ({ skill, done, model }) => suggestLine({ skill, done, llm: modelFor(model) }),
+    draftDetails: ({ profile, answers, model }) => draftDetails({ profile, answers, llm: modelFor(model) }),
+    findSkills: ({ profile, model }) => findSkills({ profile, llm: modelFor(model) }),
     fillForm: later,
   };
 }
