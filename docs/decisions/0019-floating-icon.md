@@ -23,4 +23,6 @@ The owner wants to open Parakh from the page itself, not only from the toolbar, 
 
 Added 2026-12-27: closing now lasts. The icon stays away from that address, across reloads and with Follow me on, until the toolbar icon is clicked there. Local storage keeps a SHA-256 fingerprint of each such address, the last 200, never the address. An http page cannot make one, so there a close lasts until the page loads again.
 
+Changed 2026-12-29 (chosen by the owner): a close now covers the whole site, so it stays away from a site such as YouTube. On job sites (`JOB_SITES` in `background/job-sites.js`) it still covers one address, because the next page is another job. The worker puts that list in local storage, since the icon's script cannot import it. Clicking the toolbar icon on the site brings it back.
+
 Added 2026-12-27: the person can drag the icon, or move it with the arrow keys, when it covers something. Its place is kept in local storage as two numbers, used on every site.
