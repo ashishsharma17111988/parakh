@@ -13,6 +13,7 @@ import { calculateExperienceTool } from "./tools/experience.js";
 import { getMyProfileTool } from "./tools/my-profile.js";
 import { engineProfile, profileText } from "./tools/profile.js";
 import { objectSchema } from "./tools/schema.js";
+import { SAME_QUESTION } from "../tools/same-question.js";
 import { longerThan, numbers, textNorm } from "./tools/text.js";
 
 const MIN_DRAFT = 20;
@@ -35,38 +36,6 @@ const LABELS = {
   ],
   linkedinUrl: ["linkedin", "linkedin url", "linkedin profile", "linkedin profile url", "linkedin profile link"],
 };
-// Ways of asking one thing. An answer saved under any of them serves the others,
-// so add only wordings that mean exactly the same.
-const SAME_QUESTION = [
-  ["tell us about yourself", "tell me about yourself", "about you", "about yourself", "introduce yourself"],
-  [
-    "why should we hire you",
-    "why should we hire you for this role",
-    "why should we consider you",
-    "why are you a good fit",
-    "why are you a good fit for this role",
-    "what makes you a good fit",
-    "what makes you a good fit for this role",
-  ],
-  [
-    "describe your most recent role",
-    "describe your current role",
-    "describe your current or most recent role",
-    "tell us about your current role",
-    "tell us about your most recent role",
-  ],
-  ["expected salary", "expected ctc", "salary expectation", "salary expectations", "expected annual ctc"],
-  ["current salary", "current ctc", "current annual ctc"],
-  [
-    "do you need visa sponsorship",
-    "do you require visa sponsorship",
-    "will you require visa sponsorship",
-    "do you need sponsorship",
-    "do you require sponsorship",
-  ],
-  ["are you willing to relocate", "willing to relocate", "are you open to relocation"],
-  ["total experience", "years of experience", "total years of experience", "total work experience"],
-];
 const MAX_MODEL_ANSWERS = 20; // what the model reads costs money too
 const SENSITIVE =
   /salary|\bctc\b|compensation|\bpay\b|visa|sponsor|authori[sz]|notice|relocat|gender|\bsex\b|\brace\b|ethnic|disab|veteran|religio|marital|birth|\bage\b|nationality|citizen|passport|aadhaar|\bpan\b|bank|criminal|convict/;
