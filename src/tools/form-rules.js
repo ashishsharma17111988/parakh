@@ -48,11 +48,15 @@ export function stillThere(fields, asked) {
 const DIAL_CODE = /^\+\d{1,3}[\s\-\u2013().]+|^\+(91|1)(?=\d{10}$)/;
 const asksForCode = ({ label }) => /(country|phone|dial(l?ing)?)\s*(phone\s*)?code/i.test(label);
 
+// A saved number can be only what was left after its code, such as "- 98450 12345".
+const LEFT_OVER = /^[\s\-\u2013.]+/;
+
 // The plan, with phone numbers cut to the part the form's phone box takes.
 export function withoutDialCode(plan, fields) {
-  if (!fields.some(asksForCode)) return plan;
+  const apart = fields.some(asksForCode);
   const phones = new Set(
     fields.filter((field) => /phone|mobile/i.test(field.label) && !asksForCode(field)).map(({ id }) => id),
   );
-  return plan.map((item) => (phones.has(item.id) ? { ...item, value: item.value.replace(DIAL_CODE, "") } : item));
+  const number = (value) => (apart ? value.replace(DIAL_CODE, "") : value).replace(LEFT_OVER, "");
+  return plan.map((item) => (phones.has(item.id) ? { ...item, value: number(item.value) } : item));
 }
