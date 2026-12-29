@@ -1,18 +1,34 @@
 // The skills on a card: tags with + to add and × to remove, and the i button
 // that explains them.
 
+import { aliasNote } from "../tools/skill-merge.js";
 import { button, closeOnEscape, el, withChildren } from "../ui/dom.js";
 
 function action(mark, name, run) {
   return button(mark, run, { class: "plus", "aria-label": name });
 }
 
+// The i on a tag whose job names it another way, and the line it opens.
+function saidAs(skill, text) {
+  const line = el("p", text, { class: "said", hidden: "" });
+  const info = button("i", () => (line.hidden = !line.hidden), {
+    class: "info",
+    "aria-label": `How the job names ${skill}`,
+  });
+  return { info, line };
+}
+
 // `missing` is what the review found. `inferred` marks, in yellow, a skill the
-// AI thinks the profile already shows.
-export function skillTag({ skill, label = skill, missing = false, inferred = false }, actions) {
+// AI thinks the profile already shows. A tag with an i carries its line as `said`.
+export function skillTag({ skill, label = skill, missing = false, inferred = false, askedAs }, actions) {
   const added = actions.has(skill);
-  const tag = (text, tone, control) =>
-    withChildren(el("li", text, { class: `tag ${tone}` }), ...(control ? [control] : []));
+  const said = aliasNote(askedAs, actions.ownName(skill));
+  const tag = (text, tone, control) => {
+    const how = said ? saidAs(skill, said) : null;
+    const item = withChildren(el("li", text, { class: `tag ${tone}` }), ...[how?.info, control].filter(Boolean));
+    item.said = how?.line;
+    return item;
+  };
   if (added || (!missing && !actions.removed(skill))) {
     const remove = actions.removable(skill)
       ? action("\u00d7", `Remove ${skill} from my skills`, () => actions.remove(skill))
@@ -60,6 +76,8 @@ function skillTip(inferred, actions) {
   );
 }
 
+export const saidLines = (tags) => tags.map((tag) => tag.said).filter(Boolean);
+
 export function skillSection(title, tags, inferred, actions) {
   const info = el("button", "i", {
     class: "info",
@@ -72,6 +90,7 @@ export function skillSection(title, tags, inferred, actions) {
   const parts = [
     withChildren(el("div", "", { class: "tip-host" }), head, skillTip(inferred, actions)),
     withChildren(el("ul", "", { class: "tags" }), ...tags),
+    ...saidLines(tags),
   ];
   if (actions.pending()) parts.push(confirmDialog(actions.pending(), actions));
   return parts;

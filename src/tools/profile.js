@@ -1,9 +1,11 @@
 // The saved profile: resume text, skills and job preferences. It is written by
 // the settings page and sent to the server with each review.
 
+import { mergeSkills, separateSkill } from "./skill-merge.js";
 import { skillNames } from "./skill-names.js";
 
 export const PROFILE_KEY = "profile";
+export const SKILL_MERGES_KEY = "skillMerges"; // { also: { skill: [names] }, apart: [names] }
 export const MAX_RESUME_CHARS = 20000;
 export const MAX_LINKEDIN_CHARS = 20000;
 
@@ -49,24 +51,49 @@ export async function readProfile(storage) {
   return normalizeProfile(await storage.get(PROFILE_KEY));
 }
 
-export async function addSkills(storage, names) {
+export async function readMerges(storage) {
+  const { also = {}, apart = [] } = (await storage.get(SKILL_MERGES_KEY)) ?? {};
+  return { also, apart };
+}
+
+// Changes the skills and the names folded into them together. Returns how many
+// names were folded away.
+async function changeSkills(storage, change) {
+  const before = await readMerges(storage);
+  let next;
   await storage.update(PROFILE_KEY, (current) => {
-    const skills = clean(current?.skills);
-    const known = new Set(skills.map((own) => own.toLowerCase()));
-    for (const name of clean(names).flatMap(skillNames)) {
-      if (!known.has(name.toLowerCase())) skills.push(name);
-      known.add(name.toLowerCase());
-    }
-    return { ...(current ?? {}), skills };
+    next = change({ ...before, skills: clean(current?.skills) });
+    return { ...(current ?? {}), skills: next.skills };
   });
+  // An unchanged write would still redraw the settings page.
+  const kept = { also: next.also, apart: next.apart };
+  if (JSON.stringify(kept) !== JSON.stringify(before)) await storage.set(SKILL_MERGES_KEY, kept);
+  return next.merged ?? 0;
+}
+
+export async function addSkills(storage, names) {
+  const added = clean(names).flatMap(skillNames);
+  return changeSkills(storage, (now) => mergeSkills({ ...now, skills: [...now.skills, ...added] }));
 }
 
 export const addSkill = (storage, skill) => addSkills(storage, [skill]);
 
+// Folds names saved before this was done. Writes only when something changes,
+// since a write redraws the page that asked.
+export async function tidySkills(storage) {
+  const skills = clean((await storage.get(PROFILE_KEY))?.skills);
+  const { merged } = mergeSkills({ ...(await readMerges(storage)), skills });
+  return merged ? addSkills(storage, []) : 0;
+}
+
+export const keepSeparate = (storage, skill) => changeSkills(storage, (now) => separateSkill(now, skill));
+
 export async function removeSkill(storage, skill) {
-  await storage.update(PROFILE_KEY, (current) => ({
-    ...(current ?? {}),
-    skills: clean(current?.skills).filter((own) => own.toLowerCase() !== skill.toLowerCase()),
+  const gone = (own) => own.toLowerCase() === skill.toLowerCase();
+  await changeSkills(storage, ({ skills, also, apart }) => ({
+    skills: skills.filter((own) => !gone(own)),
+    also: Object.fromEntries(Object.entries(also).filter(([owner]) => !gone(owner))),
+    apart,
   }));
 }
 

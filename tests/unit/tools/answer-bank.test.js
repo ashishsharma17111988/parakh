@@ -7,6 +7,8 @@ import {
   neverSave,
   readSaved,
   rememberAnswers,
+  SAVED_ANSWERS_KEY,
+  tidySaved,
   writeSaved,
 } from "../../../src/tools/answer-bank.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
@@ -53,4 +55,35 @@ test("the list has a limit, and bad stored data reads as empty", async () => {
   assert.equal((await readSaved(storage)).length, MAX_SAVED);
   assert.deepEqual(await readSaved(memoryStorage({ savedAnswers: "junk" })), []);
   assert.equal(cleanQuestion("  Notice (Required) * "), "Notice");
+});
+
+test("one question asked two ways is kept once, with the newest answer", async () => {
+  const storage = memoryStorage();
+  await rememberAnswers(storage, [{ label: "Tell us about yourself", value: "Old" }], "https://a.test/");
+  const second = await rememberAnswers(storage, [{ label: "Introduce yourself", value: "New" }], "https://b.test/");
+  assert.deepEqual(second, { count: 1, same: "Tell us about yourself" });
+  assert.deepEqual(await readSaved(storage), [
+    { question: "Tell us about yourself", value: "New", page: "", also: ["Introduce yourself"] },
+  ]);
+});
+
+test("answers saved twice before are joined, and split ones stay split", async () => {
+  const twice = [
+    { question: "About you", value: "One", page: "" },
+    { question: "Introduce yourself", value: "Two", page: "" },
+  ];
+  const storage = memoryStorage({ [SAVED_ANSWERS_KEY]: twice });
+  await tidySaved(storage);
+  assert.equal((await readSaved(storage)).length, 1);
+  const split = twice.map((entry) => ({ ...entry, apart: true }));
+  await writeSaved(storage, split);
+  await tidySaved(storage);
+  await rememberAnswers(storage, [{ label: "About you", value: "Three" }], "https://a.test/");
+  assert.deepEqual(
+    (await readSaved(storage)).map(({ question, value, apart }) => [question, value, apart]),
+    [
+      ["Introduce yourself", "Two", true],
+      ["About you", "Three", true],
+    ],
+  );
 });

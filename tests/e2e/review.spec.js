@@ -631,6 +631,33 @@ test("a description that stays cut off is said, and the AI is asked only if you 
   await popup.close();
 });
 
+test("a skill the job names another way is listed once, and its i says so", async () => {
+  const popup = await openPopup();
+  const job = await context.newPage();
+  await job.route("http://jobs.test/other-names", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<main><h1>Platform Engineer</h1><p>${"You will run Kubernetes (K8s) clusters. ".repeat(8)}</p></main>`,
+    }),
+  );
+  await job.goto("http://jobs.test/other-names");
+  await popup.reload();
+  await job.bringToFront();
+  await popup
+    .locator("#start, #again")
+    .filter({ visible: true })
+    .first()
+    .evaluate((button) => button.click());
+  const quick = popup.getByRole("region", { name: "Quick check" });
+  await expect(quick.getByRole("listitem").filter({ hasText: /kubernetes/i })).toHaveCount(1);
+  const said = quick.getByText("It is one skill, so it is listed once.");
+  await expect(said).toBeHidden();
+  await quick.getByRole("button", { name: "How the job names kubernetes" }).evaluate((button) => button.click());
+  await expect(said).toContainText("\u201cKubernetes\u201d and \u201cK8s\u201d");
+  await job.close();
+  await popup.close();
+});
+
 test("a job you skip shows only that, also when reopened, until you unskip it", async () => {
   const popup = await openPopup();
   const job = await reviewJobPage(popup);

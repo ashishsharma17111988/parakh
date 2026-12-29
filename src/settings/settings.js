@@ -7,9 +7,18 @@ import { keepResume, readKeptResume, removeKeptResume } from "../tools/resume-fi
 import { renderBrandBar, showMenu } from "../ui/brand.js";
 import { button, el, withChildren } from "../ui/dom.js";
 import { APPLICATIONS_KEY, listApplications } from "../tools/applications.js";
-import { MAX_LINKEDIN_CHARS, PROFILE_KEY, experienceText, hasExperience, normalizeProfile } from "../tools/profile.js";
+import {
+  MAX_LINKEDIN_CHARS,
+  PROFILE_KEY,
+  SKILL_MERGES_KEY,
+  experienceText,
+  hasExperience,
+  normalizeProfile,
+  readMerges,
+  tidySkills,
+} from "../tools/profile.js";
 import { SKILL_NOTES_KEY, listSkillNotes, removeSkillNote } from "../tools/skill-notes.js";
-import { readSaved, SAVED_ANSWERS_KEY, writeSaved } from "../tools/answer-bank.js";
+import { readSaved, SAVED_ANSWERS_KEY, tidySaved, writeSaved } from "../tools/answer-bank.js";
 import {
   DETAILS_KEY,
   isApproved,
@@ -126,6 +135,9 @@ async function loadProfile() {
   const form = JSON.stringify({ ...profileToForm(profile), skills: "" });
   if (form !== shownForm) fillForm(profile);
   shownForm = form;
+  // After the form is filled, so that waiting here cannot wipe what is typed.
+  skillsView.render(savedSkills, (await readMerges(storage)).also);
+  skillsView.tidied(await tidySkills(storage));
   // Also catches a LinkedIn profile saved from the popup while this page was closed.
   if (await skillsSource.isNew(experienceText(profile))) skillsView.find();
 }
@@ -213,6 +225,7 @@ async function loadDetails() {
 }
 
 async function loadAnswers() {
+  await tidySaved(storage);
   const saved = await readSaved(storage);
   $("answers-empty").hidden = saved.length > 0;
   renderAnswers($("answers-list"), saved);
@@ -404,9 +417,16 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[SAVED_ANSWERS_KEY]) guard(loadAnswers)();
   if (
     area === "local" &&
-    [PROFILE_KEY, SKILL_NOTES_KEY, MODEL_KEY, DETAILS_KEY, APPLICATIONS_KEY, SAVED_ANSWERS_KEY, GUIDE_HIDDEN_KEY].some(
-      (key) => changes[key],
-    )
+    [
+      PROFILE_KEY,
+      SKILL_MERGES_KEY,
+      SKILL_NOTES_KEY,
+      MODEL_KEY,
+      DETAILS_KEY,
+      APPLICATIONS_KEY,
+      SAVED_ANSWERS_KEY,
+      GUIDE_HIDDEN_KEY,
+    ].some((key) => changes[key])
   )
     guard(loadSummaries)();
 });

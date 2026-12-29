@@ -5,7 +5,8 @@
 import { fail, ok } from "../../tools/result.js";
 import { NO_PROFILE_ERROR, profileText } from "./profile.js";
 import { sourcesOf } from "./related.js";
-import { canonicalSkill, searchableForms, skillForms } from "./skills.js";
+import { namesUsed } from "../../tools/quick-check.js";
+import { canonicalSkill, isKnownSkill, searchableForms, skillForms } from "./skills.js";
 import { clip, containsTerm, textNorm, verifyEvidence } from "./text.js";
 
 // "unstated" is a skill the model left out, so nothing says how much the job wants it.
@@ -105,8 +106,11 @@ function badQuote(pageText, item) {
 
 // quoted: code cut the evidence from the page itself, so it needs no check.
 function classify(item, person, { quoted = false } = {}) {
+  const { label, forms } = canonicalSkill(item.skill);
+  const askedAs = namesUsed(person.pageText, forms, label);
   const base = {
-    skill: canonicalSkill(item.skill).label,
+    skill: label,
+    ...(askedAs.length && { askedAs }),
     importance: importanceOf(item),
     evidence: item.evidence.trim(),
   };
@@ -122,6 +126,8 @@ function classify(item, person, { quoted = false } = {}) {
 
 // "Spring Boot framework" and "Java 17" are Spring Boot and Java.
 function sameSkillKey(name) {
+  // A known name is not cut down: "software development life cycle" is one.
+  if (isKnownSkill(name)) return canonicalSkill(name).key;
   const words = textNorm(name)
     .split(" ")
     .filter((word) => word && !FILLER.includes(word) && !/^\d+$/.test(word));

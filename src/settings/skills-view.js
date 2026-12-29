@@ -3,7 +3,7 @@
 // is saved at once.
 
 import { modelField } from "../tools/model-choice.js";
-import { addSkills, experienceText, readProfile, removeSkill } from "../tools/profile.js";
+import { addSkills, experienceText, keepSeparate, readProfile, removeSkill } from "../tools/profile.js";
 import { button, closeOnEscape, dots, el, withChildren } from "../ui/dom.js";
 import { skillNames } from "../tools/skill-names.js";
 
@@ -11,17 +11,45 @@ export function createSkillsView({ storage, server, guard }) {
   const $ = (id) => document.getElementById(id);
   const say = (text) => ($("skills-status").textContent = text);
 
-  function render(skills) {
+  let shown = null; // the skill whose other names are open
+
+  function otherNames(skill, names) {
+    const split = button(
+      "Keep separate",
+      guard(() => keepSeparate(storage, skill)),
+    );
+    return [el("strong", `${skill} also covers`), ...names.map((name) => el("p", name)), split];
+  }
+
+  function render(skills, also = {}) {
+    const open = () => {
+      const names = also[shown];
+      $("skill-also").hidden = !names;
+      $("skill-also").replaceChildren(...(names ? otherNames(shown, names) : []));
+    };
     const chips = skills.map((skill) => {
       const remove = button(
         "\u00d7",
         guard(() => removeSkill(storage, skill)),
         { "aria-label": `Remove ${skill}` },
       );
-      return withChildren(el("li", skill, { class: "chip" }), remove);
+      const chip = el("li", skill, { class: "chip" });
+      const count = also[skill]?.length;
+      if (count) {
+        const toggle = () => {
+          shown = shown === skill ? null : skill;
+          open();
+        };
+        chip.append(button(`+${count}`, toggle, { class: "also", "aria-label": `Other names for ${skill}` }));
+      }
+      return withChildren(chip, remove);
     });
     $("skill-chips").replaceChildren(...chips);
+    open();
   }
+
+  const tidied = (merged) =>
+    merged && say(`Merged ${merged} duplicate ${merged === 1 ? "name" : "names"}. Open a +number to check them.`);
 
   async function add() {
     const names = skillNames($("skill-new").value);
@@ -61,5 +89,5 @@ export function createSkillsView({ storage, server, guard }) {
   $("skills-find").addEventListener("click", guard(find));
   closeOnEscape($("skills-find"));
 
-  return { render, find };
+  return { render, find, tidied };
 }
