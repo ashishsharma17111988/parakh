@@ -511,3 +511,19 @@ test("half an hour without use locks Parakh, and the popup unlocks it again", as
   await expect(popup.getByRole("button", { name: "Review this job" })).toBeVisible();
   await popup.close();
 });
+
+test("the City box in Your details suggests cities", async () => {
+  const page = await openSettings("details");
+  const city = page.getByRole("combobox", { name: "City" });
+  await city.fill("Jaipu");
+  const option = page.getByRole("option", { name: /Jaipur/ });
+  await expect(option).toContainText("Rajasthan, India");
+  if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/city-details.png` });
+  await city.press("Enter");
+  await expect(city).toHaveValue("Jaipur");
+  await expect(option).toBeHidden();
+  await city.fill("Gurga");
+  await page.getByRole("option", { name: /Gurugram/ }).click();
+  await expect(city).toHaveValue("Gurugram");
+  await page.close();
+});
