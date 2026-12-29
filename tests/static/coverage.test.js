@@ -23,6 +23,7 @@ const END_TO_END_ONLY = [
   "src/resume-page/resume.js",
   "src/resume-page/skill-card.js",
   "src/settings/answers-view.js",
+  "src/settings/city-box.js",
   "src/settings/details-view.js",
   "src/settings/guide-view.js",
   "src/settings/locations-view.js",

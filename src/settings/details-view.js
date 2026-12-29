@@ -1,5 +1,6 @@
 import { FIELDS, QUESTIONS, SECTIONS, sourceOf } from "../tools/details.js";
 import { button, el, withChildren } from "../ui/dom.js";
+import { createCityBox } from "./city-box.js";
 
 function row({ group, name, label, value, tag, area }) {
   const id = `details-${group}-${name.replace(/\W+/g, "-")}`;
@@ -11,6 +12,16 @@ function row({ group, name, label, value, tag, area }) {
 }
 
 let cards = 0; // so every box has its own id, however many are added
+
+// The City box offers the listed cities, as Preferred locations does.
+function suggestCity(item) {
+  const input = item.querySelector("input");
+  const list = el("ul", "", { id: "city-list", role: "listbox", "aria-label": "Cities" });
+  const wrap = el("div", "", { class: "suggest" });
+  input.replaceWith(wrap);
+  wrap.append(input, list);
+  createCityBox({ input, list, pick: (name) => (input.value = name) });
+}
 
 // One college or job, closed to its name until opened.
 function entryCard(name, { key, one, fields, long = [] }, entry, profile) {
@@ -50,7 +61,9 @@ function sectionList([name, section], values, profile) {
 export function renderDetails(host, values, profile) {
   const fields = Object.entries(FIELDS).map(([name, label]) => {
     const value = values.details[name] ?? "";
-    return row({ group: "details", name, label, value, tag: sourceOf(value, profile) });
+    const item = row({ group: "details", name, label, value, tag: sourceOf(value, profile) });
+    if (name === "city") suggestCity(item);
+    return item;
   });
   const answers = QUESTIONS.map((question) =>
     row({ group: "answers", name: question, label: question, value: values.answers[question] ?? "", area: true }),
