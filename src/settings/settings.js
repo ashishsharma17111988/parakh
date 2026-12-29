@@ -1,7 +1,7 @@
 // Settings page wiring. The rules live in profile-form.js and the readers;
 // this file only connects them to the page.
 
-import { createAgentServer } from "../ports/agent-server.js";
+import { createAgent } from "../ports/agent.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { keepResume, readKeptResume, removeKeptResume } from "../tools/resume-file.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
@@ -42,7 +42,7 @@ import { summaries } from "./summaries.js";
 
 const $ = (id) => document.getElementById(id);
 const { storage, vault } = createProtectedStorage(chrome);
-const server = createAgentServer();
+const server = createAgent();
 const modeBoxes = () => [...document.querySelectorAll('input[name="mode"]')];
 
 function say(id, text) {

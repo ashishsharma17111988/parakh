@@ -9,7 +9,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
-from parakh import claude, llm, providers
+from parakh import claude, connection, llm, prompts, providers, review
 from parakh.agent import run_agent
 from parakh.fake import SAMPLE_PAGE, SAMPLE_PROFILE, ScriptedLlm, call_tool, sample_replies
 from parakh.registry import Registry
@@ -143,8 +143,38 @@ def _claude():
     }
 
 
+NO_TOOLS = [{"role": "assistant", "content": "A score without tools."}]
+REVIEWS = {"the sample review": sample_replies(), "a model that calls no tool": NO_TOOLS}
+
+
+def _review(replies):
+    model, events = ScriptedLlm(replies), []
+    result = asyncio.run(
+        review.run_review(
+            page=SAMPLE_PAGE,
+            profile=SAMPLE_PROFILE,
+            llm=model,
+            now=lambda: NOW,
+            on_step=lambda event: events.append({key: value for key, value in event.items() if key != "ms"}),
+        )
+    )
+    return {
+        "replies": replies,
+        "sent": [[_read(message) for message in call] for call in model.calls],
+        "events": events,
+        "result": {key: value for key, value in result.items() if key != "messages"},
+    }
+
+
 def build():
     return {
+        "reviews": {name: _review(replies) for name, replies in REVIEWS.items()},
+        "connection": {
+            "tool": connection.PING,
+            "messages": connection.MESSAGES,
+        },
+        "calls": [review.LEAST_CALLS, review.USUAL_CALLS, review.MOST_CALLS],
+        "system": prompts.SYSTEM_PROMPT,
         "now": NOW.isoformat(),
         "page": SAMPLE_PAGE,
         "profile": SAMPLE_PROFILE,
