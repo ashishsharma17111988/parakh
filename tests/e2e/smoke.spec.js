@@ -18,11 +18,21 @@ test("popup loads and the background worker answers", async () => {
   await expect(page.getByText("Create a passphrase in settings to get started.")).toBeVisible();
 
   const settings = await context.newPage();
+  // A test cannot answer the browser's prompt, so it records what was asked for.
+  await settings.addInitScript(() => {
+    chrome.permissions.request = async ({ origins }) => {
+      window.sessionStorage.setItem("asked", JSON.stringify(origins));
+      return false;
+    };
+  });
   await settings.goto(settingsUrl);
   await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
   await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
   await settings.getByRole("button", { name: "Create passphrase" }).click();
   await expect(settings.getByRole("button", { name: "Lock now" })).toBeVisible();
+  // Setting up asks to follow, and saying no leaves the switch off.
+  expect(await settings.evaluate(() => window.sessionStorage.getItem("asked"))).toBe('["http://*/*","https://*/*"]');
+  await expect(settings.getByRole("switch", { name: "Follow me" })).not.toBeChecked();
 
   await page.reload();
   // Both are offered even where no form is spotted, with Review the likelier one.
