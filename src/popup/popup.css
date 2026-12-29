@@ -460,3 +460,13 @@ body:has(#finished-dialog[open]) {
 #cut-ask .cut {
   margin: 0;
 }
+
+.tag .info {
+  margin-left: 0.3rem;
+}
+.said {
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  background: var(--brand-soft);
+}

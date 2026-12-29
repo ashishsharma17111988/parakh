@@ -309,6 +309,10 @@
         "matched": [
          {
           "skill": "node.js",
+          "askedAs": [
+           "Node.js",
+           "Node"
+          ],
           "importance": "required",
           "evidence": "Strong Node.js and TypeScript required",
           "status": "matched",
@@ -449,6 +453,10 @@
         "matched": [
          {
           "skill": "node.js",
+          "askedAs": [
+           "Node.js",
+           "Node"
+          ],
           "importance": "required",
           "evidence": "Strong Node.js and TypeScript required",
           "status": "matched",
@@ -621,6 +629,10 @@
         "matched": [
          {
           "skill": "node.js",
+          "askedAs": [
+           "Node.js",
+           "Node"
+          ],
           "importance": "required",
           "evidence": "Strong Node.js and TypeScript required",
           "status": "matched",
@@ -864,6 +876,10 @@
        "matched": [
         {
          "skill": "node.js",
+         "askedAs": [
+          "Node.js",
+          "Node"
+         ],
          "importance": "required",
          "evidence": "Strong Node.js and TypeScript required",
          "status": "matched",
@@ -1714,6 +1730,10 @@
         "matched": [
          {
           "skill": "node.js",
+          "askedAs": [
+           "Node.js",
+           "Node"
+          ],
           "importance": "required",
           "evidence": "Strong Node.js and TypeScript required",
           "status": "matched",
@@ -1854,6 +1874,10 @@
         "matched": [
          {
           "skill": "node.js",
+          "askedAs": [
+           "Node.js",
+           "Node"
+          ],
           "importance": "required",
           "evidence": "Strong Node.js and TypeScript required",
           "status": "matched",
@@ -2026,6 +2050,10 @@
         "matched": [
          {
           "skill": "node.js",
+          "askedAs": [
+           "Node.js",
+           "Node"
+          ],
           "importance": "required",
           "evidence": "Strong Node.js and TypeScript required",
           "status": "matched",
@@ -2269,6 +2297,10 @@
        "matched": [
         {
          "skill": "node.js",
+         "askedAs": [
+          "Node.js",
+          "Node"
+         ],
          "importance": "required",
          "evidence": "Strong Node.js and TypeScript required",
          "status": "matched",

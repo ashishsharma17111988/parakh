@@ -1,12 +1,9 @@
-// Everything is compared in a normalised form: lower case, punctuation turned
-// into spaces, "+" and "#" kept so that "c++" and "c#" survive. The same rules
-// as server/parakh/tools/text.py, which contract/tool-cases.json holds them to.
+// Everything is compared in the form textNorm gives. These rules are the same as
+// server/parakh/tools/text.py, which contract/tool-cases.json holds them to.
 
-export const textNorm = (text) =>
-  String(text)
-    .toLowerCase()
-    .replace(/[^a-z0-9+#]+/g, " ")
-    .trim();
+import { textNorm } from "../../tools/text-norm.js";
+
+export { textNorm };
 
 // Whole words only. Both must be textNorm output.
 export const containsTerm = (normText, term) => Boolean(term) && ` ${normText} `.includes(` ${term} `);

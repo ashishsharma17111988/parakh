@@ -556,3 +556,28 @@ summary {
   border: 1px solid var(--line);
   border-radius: 0.5rem;
 }
+
+.chip .also {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.also-names {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--brand-soft);
+}
+.also-names p {
+  margin: 0;
+}
+.also-names button {
+  margin-top: 0.4rem;
+}
+.also-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}

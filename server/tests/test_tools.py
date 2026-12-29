@@ -5,7 +5,7 @@ import pytest
 from parakh.tools import RunState, create_tools, match_skills
 from parakh.tools.places import same_place
 from parakh.tools.profile import normalize_profile, profile_text
-from parakh.tools.skills import canonical_skill, searchable_forms
+from parakh.tools.skills import canonical_skill, names_used, searchable_forms
 from parakh.tools.text import contains_term, text_norm, verify_evidence
 
 PAGE = "Senior Backend Engineer at Acme, Bengaluru. We need 5+ years of experience. Strong Node.js and TypeScript required. Hybrid role."
@@ -169,3 +169,12 @@ def test_a_longer_name_for_a_listed_skill_is_not_added_twice():
 def test_profile_skills_means_the_resume_does_not_show_it(resume, via):
     profile = {"resumeText": resume, "linkedinText": "", "skills": ["Kubernetes"], "preferences": {}}
     assert match_skills._found_in_profile("Kubernetes", profile, text_norm(profile_text(profile))) == via
+
+
+def test_a_posting_naming_a_skill_another_way_is_said_as_it_writes_it():
+    forms = canonical_skill("K8s")[2]
+    assert names_used("Run Kubernetes. K8s daily.", forms, "kubernetes") == ["Kubernetes", "K8s"]
+    assert names_used("Run Kubernetes.", forms, "kubernetes") == []
+    assert names_used("We use C Sharp", canonical_skill("C#")[2], "c#") == ["C Sharp"]
+    assert canonical_skill("Software Development Lifecycle")[0] == canonical_skill("SDLC")[0]
+    assert canonical_skill("ASP.NET")[0] != canonical_skill(".NET")[0]

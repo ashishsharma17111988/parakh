@@ -11,7 +11,7 @@ import { MODEL_KEY } from "../tools/model-choice.js";
 import { APPLICATIONS_KEY } from "../tools/applications.js";
 import { DETAILS_KEY, DRAFT_KEY } from "../tools/details.js";
 import { RESUME_FILE_KEY } from "../tools/resume-file.js";
-import { PROFILE_KEY } from "../tools/profile.js";
+import { PROFILE_KEY, SKILL_MERGES_KEY } from "../tools/profile.js";
 import { REVIEWS_KEY } from "../tools/saved-reviews.js";
 import { SKILL_NOTES_KEY } from "../tools/skill-notes.js";
 import { createVaultService } from "./vault.js";
@@ -22,6 +22,7 @@ import { SAVED_ANSWERS_KEY } from "../tools/answer-bank.js";
 const OLD_KEY = "apiKey";
 export const PROTECTED_KEYS = [
   PROFILE_KEY,
+  SKILL_MERGES_KEY,
   DETAILS_KEY,
   DRAFT_KEY,
   RESUME_FILE_KEY,
