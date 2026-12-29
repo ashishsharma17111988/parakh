@@ -152,6 +152,27 @@ Includes: accessibility pass, dark mode, README with screenshots and honest limi
 Done when: an end to end review on real job sites passes and the zip loads cleanly.
 Status: the browser tests now cover every main feature, including one run against the real Python server. What they leave for a check by hand is listed in `docs/testing.md`.
 
+## Browser engine
+
+Status: in progress (ADR 0028). It lets the store build work with no server. Iteration 8 is finished on top of it.
+
+The browser engine does everything the server does when the work starts, including fixes made meanwhile. Fixes already in the extension, such as how forms are read and filled, serve both engines and need no porting.
+
+One PR each, in this order:
+
+| Step | What it brings | How it is checked |
+| --- | --- | --- |
+| 1 | The server's plain tools in JavaScript: skills, matching, deal breakers, experience, places, job page | Shared cases written from the Python code. CI fails when either side answers differently |
+| 2 | Model client (OpenAI compatible services and Claude), agent loop, tool registry, masking of personal details | Both loops replay the same scripted model and must send the same messages |
+| 3 | Reviews, the trace and Test connection, and the build switch. The default build stays on the server | The review tests run on both builds |
+| 4 | Details, skills and resume lines | Shared cases and both builds |
+| 5 | Form planning and drafting | Shared cases and both builds |
+| 6 | Permissions, settings wording (mockup first), README, and `npm run build` makes the browser build | The whole Playwright suite on both builds |
+
+Testing: Playwright runs against the server build as it does today and against the browser build. In the browser build the tests play the model service, where today they play the server, so those stubs are rewritten and some expected values may change because the real planning code runs. Real services and real job sites are still checked by hand.
+
+Until step 6 the extension works exactly as it does now.
+
 ## Later
 
 Firefox and Edge builds, Gmail specific extraction, export of the tracker.
