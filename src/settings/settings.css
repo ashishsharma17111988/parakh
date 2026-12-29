@@ -510,3 +510,49 @@ summary {
   background: var(--brand-fill);
   transform: rotate(45deg);
 }
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+.tabs [role="tab"] {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.tabs [role="tab"][aria-selected="true"] {
+  border-bottom-color: var(--brand-fill);
+  font-weight: 700;
+}
+.about li {
+  margin-bottom: 0.45rem;
+}
+.video-soon {
+  padding: 2rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.6rem;
+  color: var(--muted);
+  text-align: center;
+}
+.shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+.shots figure {
+  margin: 0;
+}
+.shots img {
+  width: 100%;
+  height: 14rem;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+}
