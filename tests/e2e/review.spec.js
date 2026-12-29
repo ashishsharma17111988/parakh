@@ -28,6 +28,8 @@ function finished(events = example.response.events) {
   return { ...example.response, events: events.map(fill) };
 }
 
+const LINE = { line: "Ran the payment service on Kubernetes.", employer: "Globex" };
+
 test.beforeAll(async () => {
   inBrowser = test.info().project.name === "browser engine";
   extension = await launchExtension({
@@ -35,18 +37,17 @@ test.beforeAll(async () => {
     hostPermissions: ["http://127.0.0.1/*", "http://jobs.test/*", "https://api.openai.com/*"],
   });
   ({ context } = extension);
-  if (inBrowser) await stubModel(context, { sent: () => sent, answer: () => answer(), cancelled: () => cancelled++ });
+  const suggest = ({ skill, whatIDid }) => {
+    suggested.push({ skill, done: whatIDid });
+    return LINE;
+  };
+  if (inBrowser)
+    await stubModel(context, { sent: () => sent, answer: () => answer(), cancelled: () => cancelled++, suggest });
   await context.route("http://127.0.0.1:8000/**", async (route) => {
     const request = route.request();
     if (request.url().endsWith("/suggestions")) {
       suggested.push(request.postDataJSON());
-      return route.fulfill({
-        json: {
-          line: "Ran the payment service on Kubernetes.",
-          employer: "Globex",
-          place: "Add it under your Globex role.",
-        },
-      });
+      return route.fulfill({ json: { ...LINE, place: "Add it under your Globex role." } });
     }
     if (request.url().endsWith("/skills")) return route.fulfill({ json: { skills: [] } });
     // Settings drafts details once a resume is saved. Not what these tests are about.
@@ -369,7 +370,6 @@ test("a reviewed job is saved once, listed by score, and can be updated and remo
 });
 
 test("a missing skill can be turned into a resume line", async () => {
-  test.skip(inBrowser, "resume lines reach the browser engine in step 4");
   const popup = await openPasteBox();
   await popup.getByLabel("Paste the job text here").fill(jobText);
   await reviewPasted(popup);

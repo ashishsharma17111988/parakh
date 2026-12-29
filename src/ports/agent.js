@@ -10,4 +10,6 @@ export const ENGINE = "server";
 const http = (url, options) => globalThis.fetch(url, options);
 
 export const createAgent = (engine = ENGINE) =>
-  engine === "browser" ? createBrowserAgent({ http }) : createAgentServer();
+  engine === "browser"
+    ? createBrowserAgent({ http, permissions: globalThis.chrome?.permissions })
+    : createAgentServer();

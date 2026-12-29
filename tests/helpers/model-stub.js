@@ -44,11 +44,28 @@ function note(entry, messages) {
   }
 }
 
-/** `test` holds the current test's `sent` list and `answer`, and counts cancelled reviews. */
+const toolCall = (name, args) => ({
+  role: "assistant",
+  content: null,
+  tool_calls: [{ id: name, type: "function", function: { name, arguments: JSON.stringify(args) } }],
+});
+
+/** `test` holds the current test's `sent` list and `answer`, counts cancelled
+ * reviews, and takes a request for a resume line. */
 export async function stubModel(context, test) {
   context.on("requestfailed", (request) => request.url() === MODEL_URL && test.cancelled());
   await context.route(MODEL_URL, async (route) => {
-    const { messages } = route.request().postDataJSON();
+    const { messages, tools } = route.request().postDataJSON();
+    // Settings finds skills and drafts details once a resume is saved. Not what
+    // the review tests are about, so the model just says it is done.
+    const offered = tools.map((tool) => tool.function.name);
+    if (offered.includes("resume_line")) {
+      const { line, employer } = test.suggest(JSON.parse(messages.at(-1).content));
+      const message = toolCall("resume_line", { line, employer });
+      return route.fulfill({ json: { choices: [{ message }] } });
+    }
+    if (offered.includes("save_skills") || offered.includes("save_detail"))
+      return route.fulfill({ json: { choices: [{ message: { role: "assistant", content: "Done." } }] } });
     const step = messages.filter((message) => message.role === "assistant").length;
     if (step === 0) test.sent().push({ page: {}, profile: {}, maxCalls: 0 });
     const entry = test.sent().at(-1);

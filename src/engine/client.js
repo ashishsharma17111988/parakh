@@ -3,15 +3,24 @@
 // they hold a resume.
 
 import { checkModel } from "./connection.js";
-import { createModel } from "./model/providers.js";
+import { draftDetails } from "./details.js";
+import { findSkills } from "./find-skills.js";
+import { fillForm } from "./forms.js";
+import { createModel, serviceOrigin } from "./model/providers.js";
 import { runReview } from "./review.js";
+import { suggestLine } from "./suggest.js";
 
 const GONE = "This review is no longer here. Review the job again.";
 export const STOPPED = "The review stopped unexpectedly. Try again.";
-const LATER = "The browser engine cannot do this yet.";
 const UNFINISHED = "running";
 
-export function createBrowserAgent({ http, wait, newId = () => crypto.randomUUID(), now }) {
+export function createBrowserAgent({
+  http,
+  wait,
+  newId = () => crypto.randomUUID(),
+  now = () => new Date(),
+  permissions,
+}) {
   const jobs = new Map(); // id to {job, abort}
 
   // Cancelling a review also ends the call that is waiting for the model.
@@ -36,11 +45,13 @@ export function createBrowserAgent({ http, wait, newId = () => crypto.randomUUID
     }
   }
 
-  const later = async () => {
-    throw new Error(LATER);
-  };
-
   return {
+    // Ask for this before anything else in a click, or the browser will not show its prompt.
+    async askAccess(choice) {
+      const origin = serviceOrigin(choice);
+      if (origin) await permissions.request({ origins: [origin] });
+    },
+
     async add({ page, profile, model, maxCalls }) {
       const abort = new AbortController();
       const llm = modelFor(model, abort.signal);
@@ -71,9 +82,9 @@ export function createBrowserAgent({ http, wait, newId = () => crypto.randomUUID
       return { ok: true };
     },
 
-    suggest: later,
-    draftDetails: later,
-    findSkills: later,
-    fillForm: later,
+    suggest: ({ skill, done, model }) => suggestLine({ skill, done, llm: modelFor(model) }),
+    draftDetails: ({ profile, answers, model }) => draftDetails({ profile, answers, llm: modelFor(model) }),
+    findSkills: ({ profile, model }) => findSkills({ profile, llm: modelFor(model) }),
+    fillForm: ({ model, ...request }) => fillForm({ ...request, makeLlm: () => modelFor(model), now }),
   };
 }

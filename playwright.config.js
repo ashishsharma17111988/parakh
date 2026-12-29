@@ -6,6 +6,10 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],
-  // The review tests run on both engines (ADR 0028).
-  projects: [{ name: "server engine" }, { name: "browser engine", testMatch: /review\.spec\.js/ }],
+  // The review tests run on both engines, and engine.spec.js drives the rest of
+  // what calls a model in the browser engine (ADR 0028).
+  projects: [
+    { name: "server engine", testIgnore: /engine\.spec\.js/ },
+    { name: "browser engine", testMatch: /(review|engine)\.spec\.js/ },
+  ],
 });

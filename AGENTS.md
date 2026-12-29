@@ -43,7 +43,7 @@ npm run coverage    unit tests with the coverage table and the minimum CI wants
 npm run lint        eslint for mistakes, prettier for style
 npm run format      let prettier fix the style
 npm run build       copy src to dist (the zip for upload arrives in iteration 8, Node only)
-npm run build:browser   the same with the browser engine. Not ready for use (ADR 0028)
+npm run build:browser   the same with the browser engine, which needs no server (ADR 0028)
 ```
 
 In `server/`, after `pip install -r requirements-dev.txt`:

@@ -82,7 +82,7 @@ const appliedCheck = createAppliedCheck({
   readPage,
 });
 const saveJob = createSaveJob({ currentRun: runs.current, session, storage, clock, onApplying: appliedCheck.started });
-const suggestLine = createSuggestLine({ storage, server, clock });
+const suggestLine = createSuggestLine({ storage, server, clock, keepAlive });
 const openSaved = createOpenSaved({ storage, runs });
 const setSkill = createSetSkill({ storage, runs });
 const fillForm = createFillForm({
