@@ -239,7 +239,9 @@ export function readFormFields(nameBoxes) {
       return false;
     };
     let box = choices[0].parentElement;
-    for (let up = 0; box && up < 5; up++, box = box.parentElement) {
+    // Sites such as LinkedIn wrap each choice many times. The climb still ends at
+    // the first block holding another question's box.
+    for (let up = 0; box && up < 12; up++, box = box.parentElement) {
       const fieldsIn = box.querySelectorAll("input:not([type='hidden']), textarea, select");
       if ([...fieldsIn].some((one) => !choices.includes(one))) return "";
       const walker = document.createTreeWalker(box, window.NodeFilter.SHOW_TEXT);
