@@ -18,7 +18,7 @@ const EDUCATION = ["school", "degree", "field", "from", "to", "gpa"];
 // One job, the same names as SECTIONS.experience in tools/details.js.
 const EXPERIENCE = ["company", "title", "location", "from", "to", "description"];
 const DATED = ["from", "to"]; // "May 2015" may be written 05/2015, so only the years are checked
-const MAX_ANSWER = 800;
+export const MAX_ANSWER = 800;
 const MAX_CALLS = 6;
 export const NOTHING_DRAFTED =
   "The model did not draft anything. Use a model that supports tool calling, then try again.";

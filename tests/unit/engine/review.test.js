@@ -129,7 +129,9 @@ test("details, skills and resume lines use the chosen model", async () => {
     agent.suggest({ skill: "Kafka", done: "Ran Kafka at work", model: CHOICE }),
     /did not return a line/,
   );
-  await assert.rejects(agent.fillForm({}), /cannot do this yet/);
+  const fields = [{ id: "f1", label: "Why us?", type: "textarea", options: [], filled: false }];
+  const planned = await agent.fillForm({ fields, profile, useAi: true, model: CHOICE });
+  assert.deepEqual(planned, { plan: [], left: ["f1"], askable: [], asked: ["f1"], note: null });
 });
 
 test("the extension is built for the server unless asked otherwise", () => {

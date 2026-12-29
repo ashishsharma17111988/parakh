@@ -1,10 +1,11 @@
-// Details, skills and resume lines as the server does them (ADR 0028). The cases
+// Details, skills and resume lines and forms as the server does them (ADR 0028). The cases
 // are written by server/tests/test_drafting_cases.py.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { draftDetails } from "../../../src/engine/details.js";
 import { findSkills } from "../../../src/engine/find-skills.js";
+import { fillForm } from "../../../src/engine/forms.js";
 import { RESUME_LINE_TOOL, suggestLine } from "../../../src/engine/suggest.js";
 
 const cases = JSON.parse(readFileSync(new URL("../../../contract/drafting-cases.json", import.meta.url), "utf8"));
@@ -13,7 +14,7 @@ const cases = JSON.parse(readFileSync(new URL("../../../contract/drafting-cases.
 function parsed(message) {
   if (message.role === "tool") return { ...message, content: JSON.parse(message.content) };
   if (message.role !== "user") return message;
-  const at = message.content.indexOf("{");
+  const at = message.content.search(/[[{]/);
   if (at < 0) return message;
   return { ...message, content: [message.content.slice(0, at), JSON.parse(message.content.slice(at))] };
 }
@@ -55,6 +56,20 @@ for (const [name, expected] of Object.entries(cases.skills))
 for (const [name, expected] of Object.entries(cases.suggestions))
   test(`suggests a resume line as the server does: ${name}`, () =>
     replay(expected, (llm) => suggestLine({ skill: cases.skill, done: cases.done, llm })));
+
+for (const [name, expected] of Object.entries(cases.forms))
+  test(`fills a form as the server does: ${name}`, () =>
+    replay(expected, (llm) =>
+      fillForm({
+        fields: expected.fields,
+        profile: profileOf(expected),
+        details: expected.details,
+        answers: expected.answers,
+        useAi: expected.useAi,
+        makeLlm: () => llm,
+        now: () => new Date(cases.now),
+      }),
+    ));
 
 test("the resume line tool is the server's", () => {
   assert.deepEqual(RESUME_LINE_TOOL, cases.lineTool);

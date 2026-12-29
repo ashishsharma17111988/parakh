@@ -1,16 +1,18 @@
 """contract/drafting-cases.json holds the browser engine to what the server does
-for details, skills and resume lines (ADR 0028). Both replay the same scripted
+for details, skills, resume lines and forms (ADR 0028). Both replay the same scripted
 model and must send it the same messages and give the same answer.
 
 To rewrite it after a deliberate change: python tests/test_drafting_cases.py"""
 
 import asyncio
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from parakh.details import draft_details
 from parakh.fake import ScriptedLlm, call_tool
 from parakh.find_skills import find_skills
+from parakh.forms import fill_form
 from parakh.suggest import TOOL, suggest_line
 
 CASES = Path(__file__).resolve().parents[2] / "contract" / "drafting-cases.json"
@@ -117,6 +119,79 @@ SUGGESTIONS = {
 }
 
 
+NOW = "2026-12-29T00:00:00.000Z"
+
+
+def _field(number, label, kind="text", options=None, filled=False):
+    return {"id": f"f{number}", "label": label, "type": kind, "options": options or [], "filled": filled}
+
+
+FIELDS = [
+    _field(1, "Full name *"),
+    _field(2, "First Name (required)"),
+    _field(3, "Last name"),
+    _field(4, "Email address"),
+    _field(5, "City", "select", ["Mumbai", "PUNE"]),
+    _field(6, "City", "select", ["Mumbai", "Delhi"]),
+    _field(7, "LinkedIn profile URL"),
+    _field(8, "Notice period in days"),
+    _field(9, "Notice period", "select", ["2 weeks", "1 month", "3 months"]),
+    _field(10, "Notice period (weeks or months)"),
+    _field(11, "Tell me about yourself?", "textarea"),
+    _field(12, "Expected CTC"),
+    _field(13, "Current salary:"),
+    _field(14, "I agree to the terms", "checkbox"),
+    _field(15, "Resume", "file"),
+    _field(16, "Phone", filled=True),
+    _field(17, "Do you need visa sponsorship?", "radio", ["Yes", "No"]),
+    _field(18, "Why do you want to work here?", "textarea"),
+    _field(19, "Years of experience with Kafka"),
+    _field(20, "Favourite number", "number"),
+]
+FORM = {
+    "details": {"fullName": "Asha Devi Rao", "email": "asha@example.com", "city": "Pune"},
+    "answers": {
+        "About you": "I am a backend engineer in Pune.",
+        "Expected salary": "20",
+        "Why do you want this job": "I like payments.",
+    },
+}
+
+
+def _fill(*answers):
+    return ("fill_application_form", {"answers": [{"id": key, "value": value} for key, value in answers]})
+
+
+ROLES = ("calculate_experience", {"roles": [{"title": "Engineer", "start": "2019-05", "end": "present"}]})
+FORMS = {
+    "code alone": {"replies": [], "fields": FIELDS, **FORM},
+    "the model writes what is left": {
+        "replies": [
+            _asks(("get_form_questions", {}), ("get_my_profile", {}), ("get_saved_answers", {}), ROLES),
+            _asks(
+                _fill(
+                    ("f18", "Too short"),
+                    ("f19", " 7.7 "),
+                    ("f12", "30"),
+                    ("f99", "x"),
+                )
+            ),
+            _asks(_fill(("f18", "I have built 3 services and want to build payments here."))),
+        ],
+        "fields": FIELDS,
+        "useAi": True,
+        **FORM,
+    },
+    "a number the profile does not have": {
+        "replies": [_asks(_fill(("f19", "40"))), DONE],
+        "fields": [_field(19, "Years of experience with Kafka")],
+        "useAi": True,
+    },
+    "the model fails": {"replies": [], "fields": [_field(1, "Email"), _field(18, "Why us?")], "useAi": True, **FORM},
+    "no profile": {"replies": [], "fields": [_field(8, "Notice period in days")], "profile": {}},
+}
+
+
 class Recorder(ScriptedLlm):
     """Also keeps the tools offered."""
 
@@ -157,12 +232,29 @@ def _suggestion(case):
     return _run(case, lambda llm: suggest_line(skill="Kubernetes", done=DONE_TEXT, llm=llm))
 
 
+def _form(case):
+    return _run(
+        case,
+        lambda llm: fill_form(
+            fields=case["fields"],
+            profile=case.get("profile", PROFILE),
+            details=case.get("details", {}),
+            answers=case.get("answers", {}),
+            make_llm=lambda: llm,
+            now=lambda: datetime.fromisoformat(NOW).astimezone(UTC),
+            use_ai=case.get("useAi", False),
+        ),
+    )
+
+
 def build():
     return {
         "profile": PROFILE,
         "skill": "Kubernetes",
         "done": DONE_TEXT,
         "lineTool": TOOL,
+        "now": NOW,
+        "forms": {name: _form(case) for name, case in FORMS.items()},
         "details": {name: _details(case) for name, case in DETAILS.items()},
         "skills": {name: _skills(case) for name, case in SKILLS.items()},
         "suggestions": {name: _suggestion(case) for name, case in SUGGESTIONS.items()},
