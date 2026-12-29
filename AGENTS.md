@@ -59,6 +59,7 @@ mypy                types, required on every function
 ```
 src/
   agent/        turns the server's events into what the popup and trace show
+  engine/       the agent in the browser, held to server/ by contract/ (ADR 0028)
   tools/        the profile and tracker data the extension owns
   ports/        thin adapters: agent server, storage, page reader
   background/   service worker wiring only
