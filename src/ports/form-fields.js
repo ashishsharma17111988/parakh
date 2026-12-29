@@ -174,10 +174,10 @@ export function readFormFields(nameBoxes) {
 
   // A dropdown the person has not touched holds what the site picked. Parakh
   // notes their own picks from the first time it reads the form.
-  const sitePicked = (element) => {
+  const sitePicked = (element, event = "change") => {
     if (element.dataset.parakhWatched === undefined) {
       element.dataset.parakhWatched = "";
-      element.addEventListener("change", (event) => event.isTrusted && (element.dataset.parakhChosen = ""));
+      element.addEventListener(event, ({ isTrusted }) => isTrusted && (element.dataset.parakhChosen = ""));
     }
     return element.dataset.parakhChosen === undefined;
   };
@@ -305,16 +305,28 @@ export function readFormFields(nameBoxes) {
     });
   }
   // A dropdown drawn as a button, showing "Select One" until something is picked.
+  // Some draw it over a hidden <select>, as jQuery does.
   // One that could send a form is left alone.
   function addDropdown(button) {
-    const label = clean(labelText(button.labels?.[0])) || nearLabel(button);
+    // The first of the ids is the question; the rest can be what the button shows.
+    const labelledBy = button.getAttribute("aria-labelledby")?.split(" ")[0];
+    const label = clean(labelText(button.labels?.[0])) || nearLabel(button) || clean(byIds(labelledBy));
     const sends = button.form && button.type !== "button";
-    if (!label || sends || button.disabled || !visible(button) || fields.length >= MAX_FIELDS) return;
+    if (
+      !label ||
+      sends ||
+      button.disabled ||
+      button.getAttribute("aria-disabled") === "true" ||
+      !visible(button) ||
+      fields.length >= MAX_FIELDS
+    )
+      return;
     const id = `p${fields.length}`;
     button.setAttribute("data-parakh-field", id);
     const filled = !PROMPT.test(clean(button.textContent));
     const required = markedMust(button) || label.endsWith("*");
-    fields.push({ id, label, type: "text", options: [], required, filled, combo: true });
+    const preset = filled && sitePicked(button, "click") && { preset: true };
+    fields.push({ id, label, type: "text", options: [], required, filled, combo: true, ...preset });
   }
   function addPair({ yes, box }) {
     const label = nearLabel(yes, box);
@@ -332,7 +344,7 @@ export function readFormFields(nameBoxes) {
     fields.push({ id, label, type: pressable ? "radio" : "buttons", options, required: false, filled });
   }
   groups.forEach(nameChoices);
-  document.querySelectorAll("button[aria-haspopup='listbox']").forEach(addDropdown);
+  form.querySelectorAll(":is(button, [role='button'])[aria-haspopup='listbox']").forEach(addDropdown);
   yesNo.forEach(addPair);
   return applying ? fields.map((field) => ({ ...field, applying })) : fields;
 }
@@ -410,8 +422,21 @@ export async function fillFormFields(plan) {
   // A dropdown the site draws itself opens on a press of the mouse, and lists
   // its options a moment later.
   const pause = () => new Promise((done) => setTimeout(done, 30));
-  const isOpener = (element) => element.tagName === "BUTTON" && element.getAttribute("aria-haspopup") === "listbox";
-  const lists = () => [...document.querySelectorAll("[role='listbox']")];
+  const isOpener = (element) => element.matches(":is(button, [role='button'])[aria-haspopup='listbox']");
+  const lists = () => [...document.querySelectorAll("[role='listbox'], .ui-autocomplete")];
+  const namedList = (element) =>
+    document.getElementById(element.getAttribute("aria-controls") || element.getAttribute("aria-owns"));
+  // Some lists mark their rows as options and some are plain list items.
+  const rowsOf = (list) => {
+    const options = list?.querySelectorAll("[role='option']") ?? [];
+    return [...(options.length ? options : (list?.querySelectorAll("li") ?? []))];
+  };
+  // jQuery picks the row the mouse is on, so it is moved there first.
+  function pickRow(row) {
+    for (const name of ["mouseover", "mousemove"])
+      row.dispatchEvent(new window.MouseEvent(name, { bubbles: true, clientX: 1, clientY: 1 }));
+    row.click();
+  }
   // Opens or closes a dropdown drawn as a button, never one that could send a form.
   function press(opener) {
     if (!opener.form || opener.type === "button") opener.click();
@@ -424,10 +449,10 @@ export async function fillFormFields(plan) {
       for (const name of ["mousedown", "mouseup"])
         element.dispatchEvent(new window.MouseEvent(name, { bubbles: true, button: 0 }));
     for (let look = 0; look < 15; look++) {
-      const named = element.getAttribute("aria-controls") || element.getAttribute("aria-owns");
       // A button may not say which list is its own: then it is the new one.
-      const list = document.getElementById(named) ?? (isOpener(element) && lists().find((one) => !before.has(one)));
-      const options = [...((list || null)?.querySelectorAll("[role='option']") ?? [])];
+      const list = namedList(element) ?? (isOpener(element) && lists().find((one) => !before.has(one)));
+      // Rows left in a closed list are not on offer.
+      const options = rowsOf(list || null).filter((row) => row.checkVisibility());
       if (options.length) return options;
       await pause();
     }
@@ -441,7 +466,7 @@ export async function fillFormFields(plan) {
   async function pick(element, value) {
     const options = await openList(element);
     const option = options.find((one) => same(one.textContent, value) && !one.closest("button, a[href]"));
-    option?.click();
+    if (option) pickRow(option);
     if (option) element.blur();
     else closeList(element, options);
     return options.length ? Boolean(option) : undefined;
@@ -449,10 +474,12 @@ export async function fillFormFields(plan) {
 
   // What the person sees in the box. A dropdown a site draws itself keeps the
   // choice beside it.
+  // What a dropdown shows before anything is picked.
+  const unpickedText = (text) => /^([-\s]*|(please\s+)?(select|choose)( (one|an option))?[\s.:\u2026-]*)$/i.test(text);
   function heldBy(element) {
     if (isOpener(element)) {
       const text = element.textContent.trim();
-      return /^([-\s]*|(please\s+)?(select|choose)( (one|an option))?[\s.:\u2026-]*)$/i.test(text) ? "" : text;
+      return unpickedText(text) ? "" : text;
     }
     if (element.tagName === "SELECT") {
       const [chosen] = element.selectedOptions;
@@ -477,6 +504,28 @@ export async function fillFormFields(plan) {
     }
     changed(element);
     return true;
+  }
+
+  // A box that suggests as it is typed in keeps only a picked suggestion. With
+  // none offered, what was typed stands.
+  async function typeAndPick(element, value) {
+    if (!write(element, value)) return false;
+    if (value === "" || !/list|both/.test(element.getAttribute("aria-autocomplete"))) return true;
+    // The list can still show what was suggested before, so a match is waited for.
+    let offered = false;
+    for (let look = 0; look < 50; look++) {
+      await pause();
+      const list = namedList(element) ?? lists().find((one) => one.checkVisibility());
+      const rows = rowsOf(list).filter((row) => row.checkVisibility());
+      const row = rows.find((one) => same(one.textContent, value) && !one.closest("button, a[href]"));
+      if (row) {
+        pickRow(row);
+        return true;
+      }
+      offered ||= rows.length > 0;
+    }
+    if (offered) write(element, "");
+    return !offered;
   }
 
   // A radio button, or one of a pair of Yes and No buttons.
@@ -504,10 +553,10 @@ export async function fillFormFields(plan) {
     // What is already there stays. The same answer needs no typing.
     const shown = heldBy(element);
     if (mayReplace(element, replace)) {
-      return same(shown, value) ? "kept" : write(element, value);
+      return same(shown, value) ? "kept" : ((await fromList(element, value)) ?? typeAndPick(element, value));
     }
     if (shown !== "" && !(was && same(shown, was))) return same(shown, value);
-    return (await fromList(element, value)) ?? write(element, value);
+    return (await fromList(element, value)) ?? typeAndPick(element, value);
   }
 
   const filled = [];
@@ -518,7 +567,7 @@ export async function fillFormFields(plan) {
     const elements = [...document.querySelectorAll(`[data-parakh-field="${CSS.escape(id)}"]`)];
     if (read) {
       const options = elements[0] ? await openList(elements[0]) : [];
-      choices[id] = options.map((one) => one.textContent.trim().slice(0, 200));
+      choices[id] = options.map((one) => one.textContent.trim().slice(0, 200)).filter((text) => !unpickedText(text));
       if (elements[0]) closeList(elements[0], options);
       continue;
     }

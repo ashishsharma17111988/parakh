@@ -46,12 +46,12 @@ test("the form filler clicks only the choice it is making, and never submits", (
   assert.match(read(join(root, "src", "ports", "fill-panel.js")), /if \(!event\.isTrusted\) return/);
   // The only clicks allowed, each on a choice the person made (ADR 0024): a radio
   // option or a Yes or No button that cannot send a form, a tick box of a
-  // tick-all question, an option of a dropdown, and the button that opens a
+  // tick-all question, a row of a dropdown or of a box's suggestions, and the button that opens a
   // dropdown, when it cannot send a form. The end to end tests check what each
   // lands on.
   assert.ok(source.includes('choice.form && choice.type !== "button"'));
   assert.ok(source.includes('if (!opener.form || opener.type === "button") opener.click();'));
-  const allowed = ["choice.click()", "box.click()", "option?.click()", "opener.click()"];
+  const allowed = ["choice.click()", "box.click()", "row.click()", "opener.click()"];
   for (const click of allowed) assert.equal(source.split(click).length, 2);
   assert.doesNotMatch(
     allowed.reduce((rest, click) => rest.replace(click, ""), source),

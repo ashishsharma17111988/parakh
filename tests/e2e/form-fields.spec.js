@@ -218,6 +218,72 @@ test("tick boxes with empty labels are named from the page, and blanks tick noth
   expect([blank.type, blank.label, blank.options]).toEqual(["buttons", "Pick some", []]);
 });
 
+// The shape Brassring gives jQuery's widgets: a button drawn over a hidden
+// select, and a box that only keeps what is picked from its suggestions.
+const drawn = `
+  <div><label id="t-l">Willing to travel?</label><select style="display:none"></select>
+    <span id="t" role="button" tabindex="0" aria-haspopup="listbox" aria-owns="t-menu" aria-required="true"
+      aria-labelledby="t-l t">Choose...</span></div>
+  <ul id="t-menu" role="listbox" hidden></ul>
+  <div><label id="h-l">How did you hear?</label>
+    <input id="h" role="combobox" aria-autocomplete="list" aria-labelledby="h-l" aria-owns="h-menu"></div>
+  <ul id="h-menu" hidden></ul>
+  <script>
+    const [button, menu, box, hints] = ["t", "t-menu", "h", "h-menu"].map((id) => document.getElementById(id));
+    const rows = (list, words, pick) => {
+      list.hidden = false;
+      list.replaceChildren(...words.map((word) => {
+        const row = document.createElement("li");
+        row.innerHTML = list === menu ? "<div role='option'></div>" : "<div></div>";
+        row.firstChild.textContent = word;
+        let under = false;
+        row.addEventListener("mouseover", () => (under = true));
+        row.addEventListener("click", () => under && (pick(word), (list.hidden = true)));
+        return row;
+      }));
+    };
+    button.addEventListener("click", () => rows(menu, ["Choose...", "No", "10%"], (w) => (button.textContent = w)));
+    box.addEventListener("input", () => setTimeout(() => {
+      const found = ["LinkedIn", "LinkedIn Jobs"].filter((w) => w.toLowerCase().startsWith(box.value.toLowerCase()));
+      if (!box.value) hints.hidden = true;
+      else rows(hints, found.length ? found : ["No results"], (w) => (box.value = w));
+    }, 100));
+  </script>`;
+
+test("works a dropdown drawn over a hidden select, and a box that suggests", async ({ page }) => {
+  await page.setContent(drawn);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((f) => [f.label, f.filled, f.required])).toEqual([
+    ["How did you hear?", false, false],
+    ["Willing to travel?", false, true],
+  ]);
+  const [hear, travel] = fields.map((field) => field.id);
+  const { choices } = await page.evaluate(fillFormFields, [{ id: travel, read: true }]);
+  expect(choices[travel]).toEqual(["No", "10%"]);
+
+  const unknown = await page.evaluate(fillFormFields, [{ id: hear, value: "A friend" }]);
+  expect(unknown.failed).toEqual([hear]);
+  await expect(page.locator("#h")).toHaveValue("");
+  await expect(page.locator("#h-menu")).toBeHidden();
+  const known = await page.evaluate(fillFormFields, [
+    { id: hear, value: "linkedin" },
+    { id: travel, value: "10%" },
+  ]);
+  expect(known.filled).toEqual([hear, travel]);
+  await expect(page.locator("#h")).toHaveValue("LinkedIn");
+  await expect(page.locator("#t")).toHaveText("10%");
+});
+
+test("changes a drawn dropdown the site preselected, never one the person opened", async ({ page }) => {
+  await page.setContent(drawn.replace(">Choose...</span>", ">No</span>"));
+  const travel = () => page.evaluate(readFormFields).then((fields) => fields[1]);
+  expect((await travel()).preset).toBe(true);
+  const { filled } = await page.evaluate(fillFormFields, [{ id: (await travel()).id, value: "10%", replace: true }]);
+  expect(filled).toHaveLength(1);
+  await page.locator("#t").click();
+  expect((await travel()).preset).toBeUndefined();
+});
+
 test("a radio button stays chosen on a page that only listens for clicks", async ({ page }) => {
   // React keeps its own copy of the answer and puts it back over a box set any other way.
   await page.setContent(`<fieldset><legend>Sponsorship?</legend>
