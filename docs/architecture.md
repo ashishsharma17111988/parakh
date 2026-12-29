@@ -74,6 +74,10 @@ No content scripts unless that switch is on. No broad host permissions unless th
 | Chrome stops the worker mid run | The next popup marks the review as interrupted and offers to start again |
 | Limit on model calls reached | Run ends with status `step_limit`. The popup names the limit and links to the setting (ADR 0020) |
 
+## The browser engine
+
+`npm run build:browser` points `ports/agent.js` at `engine/client.js` instead of the server (ADR 0028). Callers see the same calls and the same error sentences. `engine/` holds the loop, the tools, the model clients and one module for each thing the server does: `review.js`, `details.js`, `find-skills.js`, `suggest.js` and `forms.js`. Settings asks the browser for access to the chosen service's address before it tests or saves it, and that build does not ask for `http://127.0.0.1/*`.
+
 ## The review, from click to card
 
 - `src/background/run-controller.js` owns the current review: one at a time, start, cancel, and the record in session storage. It checks that a profile exists (`ready-check.js`), then reads the page at once, so the review is about the page the user clicked on even if they switch tabs. On the server, `get_job_page` hands that text to the model.

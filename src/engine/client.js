@@ -6,7 +6,7 @@ import { checkModel } from "./connection.js";
 import { draftDetails } from "./details.js";
 import { findSkills } from "./find-skills.js";
 import { fillForm } from "./forms.js";
-import { createModel } from "./model/providers.js";
+import { createModel, serviceOrigin } from "./model/providers.js";
 import { runReview } from "./review.js";
 import { suggestLine } from "./suggest.js";
 
@@ -14,7 +14,13 @@ const GONE = "This review is no longer here. Review the job again.";
 export const STOPPED = "The review stopped unexpectedly. Try again.";
 const UNFINISHED = "running";
 
-export function createBrowserAgent({ http, wait, newId = () => crypto.randomUUID(), now = () => new Date() }) {
+export function createBrowserAgent({
+  http,
+  wait,
+  newId = () => crypto.randomUUID(),
+  now = () => new Date(),
+  permissions,
+}) {
   const jobs = new Map(); // id to {job, abort}
 
   // Cancelling a review also ends the call that is waiting for the model.
@@ -40,6 +46,12 @@ export function createBrowserAgent({ http, wait, newId = () => crypto.randomUUID
   }
 
   return {
+    // Ask for this before anything else in a click, or the browser will not show its prompt.
+    async askAccess(choice) {
+      const origin = serviceOrigin(choice);
+      if (origin) await permissions.request({ origins: [origin] });
+    },
+
     async add({ page, profile, model, maxCalls }) {
       const abort = new AbortController();
       const llm = modelFor(model, abort.signal);

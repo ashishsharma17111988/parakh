@@ -50,6 +50,10 @@ export function createModelForm({ $, say, storage, server, guard, backToList }) 
     showModelFields();
   }
 
+  // Only the browser engine calls the service from here, so only it has to ask.
+  const askAccess = () =>
+    server.askAccess?.({ provider: $("model-provider").value, baseUrl: $("model-baseUrl").value });
+
   async function readModelForm() {
     const form = Object.fromEntries(
       ["provider", "model", "baseUrl", "apiKey"].map((name) => [name, $(`model-${name}`).value]),
@@ -74,6 +78,7 @@ export function createModelForm({ $, say, storage, server, guard, backToList }) 
     "submit",
     guard(async (event) => {
       event.preventDefault();
+      await askAccess();
       const result = await readModelForm();
       if (!result.ok) return;
       await saveModelChoice(storage, result.choice);
@@ -86,6 +91,7 @@ export function createModelForm({ $, say, storage, server, guard, backToList }) 
   $("model-test").addEventListener(
     "click",
     guard(async () => {
+      await askAccess();
       const result = await readModelForm();
       if (!result.ok) return;
       const button = $("model-test");

@@ -1,8 +1,8 @@
 // Picks the model service the person chose in settings. Claude has its own
 // client. The rest speak the OpenAI chat API.
 
-import { createClaudeClient } from "./claude.js";
-import { createCompatibleClient, createHostedClient, createOpenAiClient } from "./openai.js";
+import { CLAUDE_URL, createClaudeClient } from "./claude.js";
+import { createCompatibleClient, createHostedClient, createOpenAiClient, OPENAI_URL } from "./openai.js";
 
 // Grok and Gemini think at length unless told not to, and thinking is billed.
 const LESS_THINKING = { reasoning_effort: "low" };
@@ -19,6 +19,16 @@ export const HOSTED = {
 };
 export const OLLAMA_URL = "http://localhost:11434/v1";
 const THIS_COMPUTER = ["localhost", "127.0.0.1", "[::1]"];
+
+// Where a choice's requests go, as the permission the browser asks for, or null
+// while the choice does not say yet. A match pattern takes no port.
+export function serviceOrigin({ provider, baseUrl = "" } = {}) {
+  const fixed = { openai: OPENAI_URL, claude: CLAUDE_URL, ollama: OLLAMA_URL, compatible: baseUrl };
+  const address = Object.hasOwn(HOSTED, provider) ? HOSTED[provider].baseUrl : fixed[provider];
+  if (!URL.canParse(address)) return null;
+  const { protocol, hostname } = new URL(address);
+  return `${protocol}//${hostname}/*`;
+}
 
 function compatible({ provider, baseUrl, model, apiKey }, io) {
   const address = provider === "ollama" ? OLLAMA_URL : baseUrl;

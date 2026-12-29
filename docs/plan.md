@@ -154,7 +154,7 @@ Status: the browser tests now cover every main feature, including one run agains
 
 ## Browser engine
 
-Status: in progress (ADR 0028), steps 1 to 3 done. It lets the store build work with no server. Iteration 8 is finished on top of it.
+Status: in progress (ADR 0028), steps 1 to 5 done, and the permission part of step 6. It lets the store build work with no server. Iteration 8 is finished on top of it.
 
 The browser engine does everything the server does when the work starts, including fixes made meanwhile. Fixes already in the extension, such as how forms are read and filled, serve both engines and need no porting.
 
@@ -171,7 +171,7 @@ One PR each, in this order:
 
 Testing: Playwright runs against the server build as it does today and against the browser build. In the browser build the tests play the model service, where today they play the server, so those stubs are rewritten and some expected values may change because the real planning code runs. Real services and real job sites are still checked by hand.
 
-Until step 6 the extension works exactly as it does now. `npm run build:browser` already builds the other engine, but only reviews and Test connection work in it, and it does not yet ask for access to the model service.
+Until step 6 the extension works exactly as it does now. `npm run build:browser` builds the other engine, where everything that calls a model works without the server. Its settings text still speaks of the server, and the store wording, the README and making it the default build are left for step 6. It has not yet been tried with a real model service.
 
 ## Later
 
