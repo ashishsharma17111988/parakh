@@ -57,7 +57,28 @@ export function readFormFields(nameBoxes) {
       .toLowerCase();
     return words.charAt(0).toUpperCase() + words.slice(1);
   };
-  const ownLabel = (element) =>
+  // A date split into boxes names each only "Month" or "Year". The words over the
+  // pair say which date it is.
+  const DATE_PART = /^(month|year)$/i;
+  const namesDate = (element, part) => {
+    let box = element.parentElement;
+    for (let up = 0; box && up < 6; up++, box = box.parentElement) {
+      const over = [
+        byIds(box.getAttribute("aria-labelledby")),
+        ...[...box.querySelectorAll("label, legend")].filter((one) => !one.control).map(labelText),
+      ];
+      const said = over
+        .map((words) => clean(words).replace(/\s*\*$/, ""))
+        .find((words) => words && !DATE_PART.test(words));
+      if (said) return `${said} ${part.toLowerCase()}`;
+    }
+    return part;
+  };
+  const ownLabel = (element) => {
+    const said = plainLabel(element);
+    return DATE_PART.test(said) ? namesDate(element, said) : said;
+  };
+  const plainLabel = (element) =>
     clean(labelText(element.labels?.[0]), element.type === "checkbox" ? MAX_STATEMENT : MAX_TEXT) ||
     clean(element.getAttribute("aria-label")) ||
     clean(byIds(element.getAttribute("aria-labelledby"))) ||

@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { assignEntries, findBlocks, learnedEntries, planBlocks, swapBlocks } from "../../../src/tools/blocks.js";
+import {
+  assignEntries,
+  findBlocks,
+  learnedEntries,
+  missingBlocks,
+  planBlocks,
+  swapBlocks,
+} from "../../../src/tools/blocks.js";
 import { isApproved, learnEntries, readDetails } from "../../../src/tools/details.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
@@ -177,4 +184,42 @@ test("learning a second job at one company keeps both", async () => {
 test("knows which boxes say whose block it is", () => {
   const fields = [field("c", "Company*", { held: "" }), field("t", "Job Title"), field("l", "Location")];
   assert.deepEqual([...planBlocks(fields, { experience: [{ company: "Acme" }] }).naming], ["c", "t"]);
+});
+
+const splitDates = [
+  field("c", "Company*", { held: "" }),
+  field("fm", "From month"),
+  field("fy", "From year"),
+  field("tm", "To month", { type: "select", options: ["January", "June"] }),
+  field("ty", "To year"),
+];
+
+test("a date split into month and year takes each part of the saved date", () => {
+  const dated = (from, to) => planBlocks(splitDates, { experience: [{ company: "Acme", from, to }] });
+  const values = (planned) => planned.plan.slice(1).map(({ value }) => value);
+  assert.deepEqual(values(dated("March 2021", "06/2024")), ["03", "2021", "June", "2024"]);
+  assert.deepEqual(values(dated("2021-03", "Jan, 2024")), ["03", "2021", "January", "2024"]);
+  // A year alone leaves the month to the person, and "Present" is no date.
+  assert.deepEqual(values(dated("2021", "Present")), ["2021"]);
+  assert.deepEqual(dated("2021", "Present").open, ["fm", "tm", "ty"]);
+});
+
+test("a date typed into two boxes is remembered as one", () => {
+  const given = (answers) =>
+    learnedEntries(
+      splitDates,
+      Object.entries({ c: "Acme", ...answers }).map(([id, value]) => ({ id, value })),
+    ).experience;
+  assert.deepEqual(given({ fm: "03", fy: "2021", ty: "2024" }), [{ company: "Acme", from: "03/2021", to: "2024" }]);
+  assert.deepEqual(given({ fm: "03" }), []);
+});
+
+test("counts the blocks still needed, and none while a name on the form is not recognised", () => {
+  const saved = { education: [USF, MIT], experience: [{ company: "Acme" }] };
+  assert.deepEqual(missingBlocks(block(1), saved), [
+    { kind: "education", count: 1 },
+    { kind: "experience", count: 1 },
+  ]);
+  assert.deepEqual(missingBlocks(block(1, "USF Tampa"), { education: [USF, MIT] }), []);
+  assert.deepEqual(missingBlocks([], {}), []);
 });

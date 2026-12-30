@@ -67,6 +67,15 @@ test("the form filler clicks only the choice it is making, and never submits", (
   );
 });
 
+test("an entry button is pressed only if it cannot send a form or open another page", () => {
+  const source = read(join(root, "src", "ports", "add-entry.js"));
+  // ADR 0029.
+  assert.ok(source.includes('button.type === "submit" && button.closest("form")'));
+  assert.ok(source.includes('button.tagName === "A" && !["#", null].includes(button.getAttribute("href"))'));
+  assert.deepEqual(source.match(/\w+\??\.click\(\)/g), ["found?.click()"]);
+  assert.doesNotMatch(source, /\.submit\(|requestSubmit|KeyboardEvent/);
+});
+
 test("a check presses only what opens more of the job", () => {
   const source = read(join(root, "src", "ports", "extract-page.js"));
   // ADR 0027: no links, and no button that would send a form.

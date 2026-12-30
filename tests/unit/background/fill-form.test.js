@@ -35,6 +35,7 @@ const page = {
   fillFields: () => {},
   showPanel: () => {},
   asksForNewPassword: () => {},
+  addEntry: () => {},
 };
 
 // A page that answers the three functions the worker injects.
@@ -49,6 +50,7 @@ function setup({
   choices,
   at = () => "https://careers.example/apply",
   wait = async () => {},
+  adds = () => false,
 } = {}) {
   const seen = { panels: [], sent: [], alive: 0 };
   const chromeApi = {
@@ -60,6 +62,7 @@ function setup({
         if (func === page.readFields) return target.allFrames ? frames : [{ result: fields }];
         if (func === page.fillFields) seen.frame = target.frameIds?.[0] ?? 0;
         if (func === page.asksForNewPassword) return [{ result: newAccount }];
+        if (func === page.addEntry) return [{ result: adds(args[0]) }];
         if (func === page.fillFields) {
           seen.typed = args[0];
           (seen.calls ??= []).push(args[0]);
@@ -770,4 +773,33 @@ test("a changed value may type over the old one, and only over that", async () =
   const { fillForm, seen } = setup({ takes: ["p0"] });
   await fillForm.save(7, [{ id: "p0", label: "Full name", value: "Asha Rao", was: "Asha" }]);
   assert.deepEqual(seen.typed, [{ id: "p0", value: "Asha Rao", was: "Asha" }]);
+});
+
+test("asks for one more set of boxes for each saved job the form has no room for", async () => {
+  const job = (n) => [field(`c${n}`, "Company*", { held: "" }), field(`t${n}`, "Job Title*")];
+  const saved = {
+    profile: { resumeText: "Engineer" },
+    details: {
+      details: {},
+      answers: {},
+      experience: [{ company: "Acme" }, { company: "Globex" }, { company: "Initech" }],
+    },
+  };
+  const fields = job(1);
+  let pressed = 0;
+  // The second press brings nothing, so there is no third.
+  const adds = () => {
+    if (++pressed === 1) fields.push(...job(2));
+    return true;
+  };
+  const { fillForm, seen } = setup({ fields, saved, adds, takes: ["c1", "c2"] });
+  await (
+    await fillForm.start()
+  ).done;
+  assert.equal(pressed, 2);
+  assert.equal(seen.panels.at(-1).saved, "Added 1 more job from your details.");
+  assert.deepEqual(
+    seen.typed.map(({ value }) => value),
+    ["Acme", "Globex"],
+  );
 });

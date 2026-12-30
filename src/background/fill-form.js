@@ -2,7 +2,7 @@
 // questions, lets the server plan the answers, types them in and offers the rest
 // on the page: the person types them, or presses Draft with AI, which alone
 // costs money. What they save is used on later forms. A resume file they
-// uploaded is attached too. Only a choice being made is
+// uploaded is attached too. Only a choice being made, or Add for another job or college, is
 // clicked, and nothing is submitted (ADR 0005). Tabs that got the button are
 // remembered, so the next page of the same website gets it too: activeTab
 // lasts until the person moves to another website.
@@ -11,8 +11,8 @@ import { planHome } from "../tools/home.js";
 import { fail } from "../tools/result.js";
 import { activeTabId, inject, liftOverPopups } from "../ports/inject.js";
 import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
-import { NAME_BOXES, learnedEntries, planBlocks, swapBlocks } from "../tools/blocks.js";
-import { learnEntries, readDetails } from "../tools/details.js";
+import { NAME_BOXES, countBlocks, learnedEntries, missingBlocks, planBlocks, swapBlocks } from "../tools/blocks.js";
+import { SECTIONS, learnEntries, readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
 import {
   framedApplication,
@@ -187,6 +187,27 @@ export function createFillForm({
     return next;
   }
 
+  // One more set of boxes for each saved job or college the form has no room for.
+  // Returns the form as it is afterwards, and how many of each were added.
+  async function addBlocks(tabId, form) {
+    let next = form;
+    const added = [];
+    for (const { kind, count } of missingBlocks(form.fields, await readDetails(storage))) {
+      let more = 0;
+      let shown = countBlocks(next.fields, kind);
+      while (more < count && (await run(tabId, page.addEntry, [kind], next.frameId))) {
+        await settled(tabId);
+        next = { ...(await readForm(tabId)), attached: next.attached };
+        // A button that brought no new boxes is not pressed again.
+        if (countBlocks(next.fields, kind) <= shown) break;
+        shown = countBlocks(next.fields, kind);
+        more++;
+      }
+      if (more) added.push(`${more} more ${SECTIONS[kind].one}${more === 1 ? "" : "s"}`);
+    }
+    return { ...next, added: added.length ? `Added ${added.join(" and ")} from your details.` : undefined };
+  }
+
   // A short create-account page gets the saved email and nothing else. Nothing
   // is sent to the server, and the password boxes are never read or filled. Its
   // consent box is put to the person, to tick from the panel.
@@ -216,7 +237,8 @@ export function createFillForm({
     try {
       const form = await readForm(tabId);
       if (await isSignUp(tabId, form.fields)) return await fillEmail(tabId, form.fields);
-      const { frameId, fields: seen, attached } = await placeHome(tabId, await attachResume(tabId, form));
+      const placed = await placeHome(tabId, await attachResume(tabId, form));
+      const { frameId, fields: seen, attached, added } = await addBlocks(tabId, placed);
       const fields = await withChoices(tabId, seen, frameId);
       // A site may empty its file box once it has the file.
       const empty = fields.filter((field) => !field.filled && !(field.resume && attached.length));
@@ -257,6 +279,7 @@ export function createFillForm({
       const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || theirs.includes(id));
       await show(tabId, {
         mode: "done",
+        ...(added && { saved: added }),
         values: [...attached, ...typed],
         open: open
           .filter(offerable)

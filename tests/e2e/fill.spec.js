@@ -702,3 +702,55 @@ test("a redraw of the box waits for a drag to end, so the drag is not lost", asy
   await extensionPage.close();
   await site.close();
 });
+
+test("adds a set of boxes for each saved job and dates them, without sending the form", async () => {
+  pages["/history"] =
+    `<h3>Work Experience</h3><form id="jobs"></form><h3>Languages</h3><button type="button">Add</button>
+    <label>Full name <input name="name"></label><label>Email <input name="email"></label>
+    <script>
+      let count = 0;
+      const block = () => {
+        count += 1;
+        document.querySelector("#jobs").insertAdjacentHTML("beforeend",
+          '<div><h4>Work Experience ' + count + '</h4><label>Job Title <input name="title"></label>' +
+          '<label>Company <input name="company"></label>' +
+          '<div><label>From</label><div><input aria-label="Month" name="month"><input aria-label="Year" name="year"></div></div></div>');
+      };
+      block();
+      const more = document.createElement("button");
+      more.type = "button";
+      more.textContent = "Add Another";
+      more.addEventListener("click", block);
+      document.querySelector("#jobs").after(more);
+    </script>`;
+  const settings = await context.newPage();
+  await settings.goto(extension.popupUrl);
+  await settings.evaluate(async () => {
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    await createProtectedStorage(chrome).storage.set("details", {
+      details: {},
+      answers: {},
+      experience: [
+        { company: "Globex", title: "Lead", from: "July 2017", to: "02/2021" },
+        { company: "Acme", title: "Director", from: "03/2021", to: "Present" },
+      ],
+    });
+  });
+  await settings.close();
+
+  const site = await context.newPage();
+  await site.goto("http://careers.test/history");
+  const popup = await context.newPage();
+  await popup.goto(extension.popupUrl);
+  await site.bringToFront();
+  await popup.reload();
+  await popup.getByRole("button", { name: "Fill this form" }).evaluate((button) => button.click());
+
+  await expect(site.locator("parakh-fill")).toContainText("Added 1 more job from your details.", { timeout: 20_000 });
+  const held = (name) => site.locator(`input[name="${name}"]`).evaluateAll((all) => all.map((box) => box.value));
+  expect(await held("company")).toEqual(["Acme", "Globex"]);
+  expect(await held("month")).toEqual(["03", "07"]);
+  expect(await held("year")).toEqual(["2021", "2017"]);
+  if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/jobs.png` });
+  await site.close();
+});

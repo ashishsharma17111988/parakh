@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { pressAddEntry } from "../../src/ports/add-entry.js";
 import { fillFormFields, readFormFields } from "../../src/ports/form-fields.js";
 import { asksForNewPassword, showsAppliedButton, showsClosed, showsConfirmation } from "../../src/ports/page-checks.js";
 
@@ -663,4 +664,47 @@ test("names deeply wrapped tick boxes by the paragraph above them", async ({ pag
     "checkboxes",
     ["Ecommerce", "Adtech"],
   ]);
+});
+
+test("names the two boxes of a date by the words over them", async ({ page }) => {
+  await page.setContent(`
+    <div><label>From<abbr>*</abbr></label><div role="group">
+      <input aria-label="Month"><input aria-label="Year"></div></div>
+    <fieldset><legend>To*</legend><input aria-label="Month"><input aria-label="Year"></fieldset>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => field.label)).toEqual(["From month", "From year", "To month", "To year"]);
+});
+
+test("presses Add only for the section asked, and never what would send or leave", async ({ page }) => {
+  await page.setContent(`
+    <h3>Work Experience</h3><h4>Work Experience 1</h4><button type="button">Add Another</button>
+    <h3>Education</h3><button type="button">Add</button>
+    <h3>Languages</h3><button type="button">Add</button>
+    <form><button>Add education</button><a href="/more">Add education</a></form>
+    <button type="button">Save and Continue</button>`);
+  await page.evaluate(() => {
+    window.pressed = [];
+    const under = (node) => {
+      let at = node;
+      while (at && !/^H/.test(at.tagName)) at = at.previousElementSibling;
+      return `${node.textContent} under ${at?.textContent}`;
+    };
+    document.addEventListener("click", (event) => window.pressed.push(under(event.target)));
+  });
+  expect(await page.evaluate(pressAddEntry, "experience")).toBe(true);
+  expect(await page.evaluate(pressAddEntry, "education")).toBe(true);
+  expect(await page.evaluate(() => window.pressed)).toEqual([
+    "Add Another under Work Experience 1",
+    "Add under Education",
+  ]);
+  await page.setContent(`<h3>Skills</h3><button type="button">Add</button>`);
+  expect(await page.evaluate(pressAddEntry, "experience")).toBe(false);
+});
+
+test("takes the group round a plain Add, a plus button and a button that names what it adds", async ({ page }) => {
+  await page.setContent(`
+    <fieldset><legend>Employment history</legend><button type="button">+</button></fieldset>
+    <button type="button">+ Add school</button>`);
+  expect(await page.evaluate(pressAddEntry, "experience")).toBe(true);
+  expect(await page.evaluate(pressAddEntry, "education")).toBe(true);
 });
