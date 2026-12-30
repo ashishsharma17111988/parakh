@@ -128,10 +128,37 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await expect(site.locator('input[value="n"]')).toBeChecked();
   expect(site.url()).toBe(FORM_URL); // nothing was submitted
 
+  // A filled answer can be asked again. The page keeps it until Save.
+  await panel.getByText(/^Filled answers/).click();
+  const change = (question) => panel.locator(".row").filter({ hasText: question }).getByRole("button").click();
+  await change("Expected salary");
+  const salary = panel.getByRole("textbox", { name: /Expected salary/ });
+  await expect(salary).toBeFocused();
+  await expect(panel.getByText("Was: 24 LPA")).toBeVisible();
+  await expect(site.locator('input[name="salary"]')).toHaveValue("24 LPA");
+  await salary.fill("30 LPA");
+  await change("visa sponsorship");
+  await panel.getByLabel(/Do you need visa sponsorship/).selectOption("Yes");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(site.locator('input[name="salary"]')).toHaveValue("30 LPA");
+  await expect(site.locator('input[value="y"]')).toBeChecked();
+  // Changed back, for what follows.
+  await expect(panel).toContainText("answers saved");
+  await panel.getByText(/^Filled answers/).click();
+  await change("Expected salary");
+  await salary.fill("24 LPA");
+  await change("visa sponsorship");
+  await panel.getByLabel(/Do you need visa sponsorship/).selectOption("No");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(site.locator('input[name="salary"]')).toHaveValue("24 LPA");
+  await expect(site.locator('input[value="n"]')).toBeChecked();
+
   // The next form gets what was saved, with no AI.
   await site.goto(`${FORM_URL}?again`);
   // And the box is where it was left.
-  await expect.poll(async () => (await panel.locator(".box, .pill").boundingBox()).x).toBeLessThan(bar.x - 100);
+  await expect
+    .poll(async () => (await panel.locator(".box, .pill").boundingBox())?.x ?? Infinity)
+    .toBeLessThan(bar.x - 100);
   await panel.getByRole("button", { name: "Fill this page" }).click();
   await expect(panel).toContainText("Parakh filled 2 fields");
   await expect(panel.getByRole("button", { name: "Draft all with AI" })).toBeVisible();

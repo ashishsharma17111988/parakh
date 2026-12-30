@@ -241,11 +241,19 @@ export function createFillForm({
       const plan = [...blocks.plan, ...withoutDialCode(answered.plan, fields)];
       const left = [...blocks.open, ...answered.left];
       const { filled, failed } = await typeIn(tabId, plan, frameId);
+      // Another name would be kept as another college or job, so those are not offered to change.
+      const again = (id, block) => {
+        const field = fields.find((one) => one.id === id);
+        if (blocks.naming.has(id) || !field || !offerable(field) || isTick(field)) return undefined;
+        return asQuestion(field, askable.includes(id), block);
+      };
       const typed = plan
         .filter((item) => filled.includes(item.id))
-        .map((item) =>
-          asValue(labelsOf(fields, [item.id])[0], item.value, item.by !== "code", blocks.blockOf.get(item.id)),
-        );
+        .map(({ id, value, by }) => {
+          const block = blocks.blockOf.get(id);
+          const question = again(id, block);
+          return { ...asValue(labelsOf(fields, [id])[0], value, by !== "code", block), ...(question && { question }) };
+        });
       const open = fields.filter(({ id }) => left.includes(id) || failed.includes(id) || theirs.includes(id));
       await show(tabId, {
         mode: "done",
@@ -366,7 +374,12 @@ export function createFillForm({
       return alone(target, async () => {
         const { frameId, fields } = await readForm(target);
         const entries = answers
-          .map((answer) => ({ ...stillThere(fields, answer), value: answer.value, panelId: answer.id }))
+          .map(({ id, value, was, ...answer }) => ({
+            ...stillThere(fields, { id, ...answer }),
+            value,
+            was,
+            panelId: id,
+          }))
           .filter((entry) => entry.id && offerable(entry));
         if (entries.length === 0) return fail(PAGE_CHANGED);
         const { url = "" } = await chromeApi.tabs.get(target);
@@ -386,7 +399,13 @@ export function createFillForm({
         const { count, same } = await rememberAnswers(storage, kept, url);
         const { filled } = await typeIn(
           target,
-          entries.map(({ id, value, type }) => ({ id, value, ...(type === "checkbox" && { agreed: true }) })),
+          // was: the value they are changing, the only thing it may type over.
+          entries.map(({ id, value, type, was }) => ({
+            id,
+            value,
+            ...(type === "checkbox" && { agreed: true }),
+            ...(was && { was }),
+          })),
           frameId,
         );
         const typed = entries.filter(({ id }) => filled.includes(id));

@@ -389,7 +389,7 @@ export async function fillFormFields(plan) {
     button.matches("[aria-pressed='true'], [aria-checked='true']") ||
     /selected|active|checked|pressed/i.test(button.className);
 
-  function choose(elements, value) {
+  function choose(elements, value, was) {
     const pair = elements[0].tagName === "BUTTON";
     const reads = (one) =>
       pair ? one.textContent : (one.dataset.parakhSays ?? one.labels?.[0]?.textContent ?? one.value);
@@ -397,7 +397,9 @@ export async function fillFormFields(plan) {
     if (!choice) return false;
     // The answer they already gave counts. A second press could take it back.
     if (pair && marked(choice)) return true;
-    if (elements.some((one) => one.checked)) return choice.checked;
+    // One already chosen stays, unless it is the one the person is changing.
+    const held = elements.find((one) => one.checked);
+    if (held && !(was && same(reads(held), was))) return choice.checked;
     if (pair && (choice.disabled || (choice.form && choice.type !== "button"))) return false;
     // React and others only notice a choice that is clicked. Neither kind can submit.
     choice.click();
@@ -559,7 +561,7 @@ export async function fillFormFields(plan) {
   async function fill(elements, { value, file, agreed, was, replace }) {
     const [element] = elements;
     if (!element || element.disabled || element.readOnly) return false;
-    if (isChoice(element)) return choose(elements, value);
+    if (isChoice(element)) return choose(elements, value, was);
     if (element.type === "checkbox" && elements.length > 1) return tick(elements, value);
     if (element.type === "file") return Boolean(file) && attach(element, file);
     // Ticking a box is consent, so only the person's own tick does it.

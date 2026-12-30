@@ -173,3 +173,8 @@ test("learning a second job at one company keeps both", async () => {
     { company: "Acme", title: "Engineer" },
   ]);
 });
+
+test("knows which boxes say whose block it is", () => {
+  const fields = [field("c", "Company*", { held: "" }), field("t", "Job Title"), field("l", "Location")];
+  assert.deepEqual([...planBlocks(fields, { experience: [{ company: "Acme" }] }).naming], ["c", "t"]);
+});

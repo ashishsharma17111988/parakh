@@ -138,12 +138,15 @@ export function planBlocks(fields, saved) {
   const plan = [];
   const open = [];
   const blockOf = new Map();
+  // The boxes that say which saved entry a block holds.
+  const naming = new Set();
   const blocks = assigned(fields, saved).map((block) => {
     const { box, entry, title, choices, kind, ticks } = block;
     const view = { id: box.id, label: box.label, title };
     for (const field of ticks) blockOf.set(field.id, view);
     for (const [name, field] of inBlock(block)) {
       blockOf.set(field.id, view);
+      if (name === SECTIONS[kind].key || name === SECTIONS[kind].also) naming.add(field.id);
       if (field.filled) continue;
       const offered = fits(field, entry?.[name], name);
       if (offered) plan.push({ id: field.id, value: offered, by: "code" });
@@ -152,7 +155,7 @@ export function planBlocks(fields, saved) {
     const chosen = !box.filled && plan.some(({ id }) => id === box.id);
     return chosen && choices.length > 1 ? { ...view, choices, pick: KINDS[kind].pick } : view;
   });
-  return { plan, open, blockOf, blocks };
+  return { plan, open, blockOf, blocks, naming };
 }
 
 // The person picks another entry for some blocks: [{ id, from, to }], by the
