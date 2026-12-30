@@ -239,6 +239,7 @@ export function showFillPanel(given) {
     .name{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#5d6679;overflow-wrap:anywhere}
     .name b{color:#93590c;white-space:nowrap}
     .value{color:#141824;white-space:pre-wrap}
+    .change{display:block;margin-left:auto;padding:2px 8px;color:#0f766e}
     .field{display:flex;flex-direction:column;gap:5px}
     .group{border-top:1px solid #e6e8ef;padding-top:8px;font-weight:800;color:#0f766e}
     label{font-weight:700;overflow-wrap:anywhere}
@@ -375,7 +376,7 @@ export function showFillPanel(given) {
   function takeBack(box) {
     box.input.value = box.before;
     box.drafted = undefined;
-    box.mark.textContent = "";
+    box.mark.textContent = box.was;
     box.back.hidden = true;
     box.input.parentElement.classList.remove("drafted");
     box.input.focus();
@@ -471,10 +472,15 @@ export function showFillPanel(given) {
   // Both buttons: what was typed here goes into the page and is kept, then the
   // page is filled again, since what was saved may answer more of it.
   async function apply(pressed, saveOnly) {
-    const answers = (state.open ?? [])
-      .map(({ id, label }) => ({ id, label, value: boxes.get(id).value() }))
-      .filter((answer) => answer.value);
-    host.carry = { values: state.values ?? [], blocks: state.blocks ?? [] };
+    const typedNow = (state.open ?? []).map((question) => ({ question, value: boxes.get(question.id).value() }));
+    const answers = typedNow
+      .filter(({ value }) => value)
+      .map(({ question: { id, label, was }, value }) => ({ id, label, value, ...(was && { was }) }));
+    // One asked again and left empty still holds what it did.
+    const unchanged = typedNow
+      .filter(({ question, value }) => question.was && !value)
+      .map(({ question }) => ({ label: question.label, value: question.was, question }));
+    host.carry = { values: [...(state.values ?? []), ...unchanged], blocks: state.blocks ?? [] };
     if (answers.length === 0) {
       if (saveOnly) return void (status.textContent = "Type an answer first.");
       return fillAgain();
@@ -487,7 +493,14 @@ export function showFillPanel(given) {
       if (!saveOnly) return fillAgain();
       return void (status.textContent = reply?.error ?? NO_ANSWER);
     }
-    const typed = answers.filter(({ id }) => reply.filled.includes(id));
+    // What went in can be changed again, except a tick.
+    const typed = answers
+      .filter(({ id }) => reply.filled.includes(id))
+      .map(({ id, label, value }) => {
+        const question = state.open.find((one) => one.id === id);
+        const tick = ["checkbox", "checkboxes"].includes(question.type);
+        return { id, label, value, ...(!tick && { question }) };
+      });
     const missed = answers.length - typed.length;
     const counted = reply.saved
       ? `\u2713 ${plural(reply.saved, "answer")} saved.`
@@ -504,7 +517,7 @@ export function showFillPanel(given) {
     host.carry = null;
     showFillPanel({
       mode: "done",
-      values: [...state.values, ...typed],
+      values: [...state.values, ...unchanged, ...typed],
       open,
       blocks,
       left: theirs,
@@ -652,8 +665,10 @@ export function showFillPanel(given) {
     input.id = `q-${id}`;
     input.required = required;
     input.value = question.value ?? "";
-    const mark = make("p", "", "warn hint");
-    const box = { input, mark, value: () => input.value.trim(), drafted: question.drafted, before: question.before };
+    const was = question.was ? `Was: ${question.was}` : "";
+    const mark = make("p", was, "warn hint");
+    const { drafted, before } = question;
+    const box = { input, mark, was, value: () => input.value.trim(), drafted, before };
     boxes.set(id, box);
     const holder = make("div", "", question.draft ? "wrap pencil" : "wrap");
     holder.append(input);
@@ -679,15 +694,37 @@ export function showFillPanel(given) {
   }
 
   // Closed until asked, so the panel stays short.
+  // The value goes back among the open questions, to be typed again. The page
+  // keeps it until Save.
+  function askAgain(item) {
+    const { question, value } = item;
+    showFillPanel({
+      ...state,
+      values: state.values.filter((one) => one !== item),
+      open: [...asTyped(state.open ?? []), { ...question, was: value }],
+      listOpen: true,
+      focus: question.id,
+    });
+  }
+
   function filledList(values) {
     const list = make("details");
+    list.open = Boolean(state.listOpen);
     const ai = values.filter((value) => value.ai).length;
     list.append(make("summary", `Filled answers (${values.length})${ai ? `, ${ai} by AI` : ""}`));
-    for (const { label, value, ai: byAi } of values) {
+    for (const item of values) {
+      const { label, value, ai: byAi, question } = item;
       const name = make("div", "", "name");
       name.append(make("span", label), make("b", byAi ? "AI, check this" : ""));
       const row = make("div", "", "row");
       row.append(name, make("p", value, "value"));
+      if (question) {
+        const change = button("Change", "change", () => askAgain(item));
+        // Described by its question, not named by it, so the name stays the box's own.
+        name.firstChild.id = `filled-${question.id}`;
+        change.setAttribute("aria-describedby", name.firstChild.id);
+        row.append(change);
+      }
       list.append(row);
     }
     return list;
@@ -793,6 +830,7 @@ export function showFillPanel(given) {
   host.toggleAttribute("data-status", given.mode === "status");
   host.shadowRoot.replaceChildren(...parts);
   layout(host);
+  boxes.get(state.focus)?.input?.focus();
 }
 
 // Takes away the notice about a job the page no longer shows. Injected, so it

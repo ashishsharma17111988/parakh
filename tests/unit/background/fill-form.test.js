@@ -17,10 +17,6 @@ const PLAN = {
   note: null,
 };
 
-const VALUES = [
-  { label: "Full name", value: "Asha", ai: false },
-  { label: "Why us?", value: "Because.", ai: true },
-];
 const open = (id, label) => ({
   id,
   label,
@@ -29,6 +25,11 @@ const open = (id, label) => ({
   required: undefined,
   draft: false,
 });
+// Each filled value carries its question, so the person can ask to change it.
+const VALUES = [
+  { label: "Full name", value: "Asha", ai: false, question: open("p0", "Full name") },
+  { label: "Why us?", value: "Because.", ai: true, question: open("p1", "Why us?") },
+];
 const page = {
   readFields: () => {},
   fillFields: () => {},
@@ -626,7 +627,9 @@ test("a college's boxes are filled from its saved entry and never sent to the se
   ).done;
   assert.deepEqual(seen.typed, [{ id: "p1", value: "B.Tech", by: "code" }]);
   const panel = seen.panels.at(-1);
-  assert.deepEqual(panel.values, [{ label: "Degree \u00b7 MIT", value: "B.Tech", ai: false, block: "p0" }]);
+  const [{ question, ...degree }] = panel.values;
+  assert.deepEqual(degree, { label: "Degree \u00b7 MIT", value: "B.Tech", ai: false, block: "p0" });
+  assert.equal(question.label, "Degree");
   assert.deepEqual(
     panel.open.map(({ label, block }) => [label, block]),
     [["Field of study", "p0"]],
@@ -765,6 +768,12 @@ test("a step of an apply pop-up counts, though it asks only its own questions", 
   const asks = { id: "p0", label: "Your current annual CTC", type: "text", options: [] };
   assert.equal((await setup({ fields: [asks] }).fillForm.detect()).data.found, false);
   assert.equal((await setup({ fields: [{ ...asks, applying: true }] }).fillForm.detect()).data.found, true);
+});
+
+test("a changed value may type over the old one, and only over that", async () => {
+  const { fillForm, seen } = setup({ takes: ["p0"] });
+  await fillForm.save(7, [{ id: "p0", label: "Full name", value: "Asha Rao", was: "Asha" }]);
+  assert.deepEqual(seen.typed, [{ id: "p0", value: "Asha Rao", was: "Asha" }]);
 });
 
 test("asks for one more set of boxes for each saved job the form has no room for", async () => {
