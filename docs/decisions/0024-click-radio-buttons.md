@@ -15,7 +15,7 @@ Fill set a radio button by changing it and announcing the change. Sites built wi
 - jQuery draws a button over a hidden select; it is opened and picked from the same way. Its box that lists choices only from the arrow beside it has that arrow pressed, which cannot send a form (2026-12-29). A box that suggests as it is typed in gets the answer typed and the suggestion that reads the same clicked. If it suggests only other things, the box is emptied and the question stays with the person (decided 2026-12-28).
 - Tick boxes that ask one question (a shared name or fieldset) are shown in the panel, and only the ones the person ticks there are clicked. The pick is never saved, sent to the server or drafted by AI (decided 2026-12-27).
 - A lone box, such as consent, is shown in the panel under "For you to agree to", or under "Tick if it applies" when the form does not require it and its words agree to nothing. It is clicked only when the person ticks it there and presses Save (decided 2026-12-27). The pick is never remembered, sent to the server or drafted.
-- Nothing else is clicked. Submit, Next and Apply buttons stay with the person. A static test allows exactly these clicks.
+- Apart from the Add button of ADR 0029, nothing else is clicked. Submit, Next and Apply buttons stay with the person. A static test allows exactly these clicks.
 
 ## Consequences
 

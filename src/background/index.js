@@ -1,6 +1,7 @@
 // Service worker entry. Wiring only: listeners are registered at top level so
 // they survive the worker being stopped and restarted.
 import { createAgent } from "../ports/agent.js";
+import { pressAddEntry } from "../ports/add-entry.js";
 import { removeStatusNotice, showFillPanel } from "../ports/fill-panel.js";
 import { extractPageText } from "../ports/extract-page.js";
 import { createStatusNotice } from "./status-notice.js";
@@ -87,7 +88,13 @@ const openSaved = createOpenSaved({ storage, runs });
 const setSkill = createSetSkill({ storage, runs });
 const fillForm = createFillForm({
   chromeApi: pageChrome,
-  page: { readFields: readFormFields, fillFields: fillFormFields, showPanel: showFillPanel, asksForNewPassword },
+  page: {
+    readFields: readFormFields,
+    fillFields: fillFormFields,
+    addEntry: pressAddEntry,
+    showPanel: showFillPanel,
+    asksForNewPassword,
+  },
   storage,
   session: createStorage(chrome.storage.session),
   server,
