@@ -727,6 +727,8 @@ test("presses Add only for the section asked, and never what would send or leave
     };
     document.addEventListener("click", (event) => window.pressed.push(under(event.target)));
   });
+  // Only looking presses nothing, as the list of presses below shows.
+  expect(await page.evaluate(`(${pressAddEntry})("experience", true)`)).toBe(true);
   expect(await page.evaluate(pressAddEntry, "experience")).toBe(true);
   expect(await page.evaluate(pressAddEntry, "education")).toBe(true);
   expect(await page.evaluate(() => window.pressed)).toEqual([
