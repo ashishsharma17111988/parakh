@@ -223,7 +223,8 @@ export function showFillPanel(given) {
     .brand b{display:block;font-size:19px;font-weight:800;line-height:1.1}
     .brand small{display:block;font-size:11px;opacity:.9}
     .brand svg{width:34px;height:34px;flex:none}
-    .brand button{margin-left:auto;align-self:flex-start;padding:2px 8px;font-size:18px;color:#fff}
+    .controls{display:flex;margin-left:auto;align-self:flex-start}
+    .controls button{padding:2px 7px;font-size:18px;color:#fff}
     p{margin:0;color:#5d6679;overflow-wrap:anywhere}
     .hint{font-size:12px;text-align:center}
     .warn{color:#93590c}
@@ -308,7 +309,13 @@ export function showFillPanel(given) {
     bar.title = "Drag to move, or use the arrow keys";
     const grip = make("span", "\u283f", "grip");
     grip.setAttribute("aria-hidden", "true");
-    bar.append(grip, logo(), words, close());
+    const controls = make("span", "", "controls");
+    controls.append(
+      control("\u2013", "Minimize", () => fold(true)),
+      control("\u2922", "Open in a new tab", openInTab),
+      close(),
+    );
+    bar.append(grip, logo(), words, controls);
     return bar;
   };
   const press = (text, step, className) =>
@@ -317,11 +324,37 @@ export function showFillPanel(given) {
       const reply = await send(step);
       if (reply && !reply.ok) showFillPanel({ mode: "error", note: reply.error });
     });
-  const close = () => {
-    const node = press("\u00d7", "dismiss");
-    node.setAttribute("aria-label", "Remove the Parakh button");
+  const named = (node, label) => {
+    node.setAttribute("aria-label", label);
+    node.title = label;
     return node;
   };
+  const control = (text, label, onPress) => named(button(text, "", onPress), label);
+  const close = () => named(press("\u00d7", "dismiss"), "Remove the Parakh button");
+
+  // Folded to its icon, the box keeps what was typed in it.
+  function fold(away) {
+    const root = host.shadowRoot;
+    const parts = [root.querySelector(".box, .pill"), root.querySelector(".tail")];
+    const anchor = root.querySelector(".anchor");
+    for (const part of parts) {
+      part.hidden = away;
+      part.classList.add("grow");
+    }
+    anchor.setAttribute("aria-expanded", String(!away));
+    layout(host);
+    if (away) anchor.focus();
+  }
+
+  // The box is on a web page, which may not open one of the extension's own, so
+  // the worker does.
+  async function openInTab() {
+    // An old page cannot ask a reloaded extension.
+    const reply = await chrome.runtime.sendMessage({ action: "tab" }).catch(() => null);
+    if (reply?.ok) return fold(true);
+    status.textContent = reply?.error ?? NO_ANSWER;
+    if (!status.isConnected) host.shadowRoot.querySelector(".box").append(status);
+  }
 
   const boxes = new Map(); // question id to its input and the line under it
   const status = make("p", state.note ?? "", "warn hint");
@@ -732,14 +765,9 @@ export function showFillPanel(given) {
   // The icon the box comes out of, which folds it away and back. Where the
   // floating icon is on the page, the small button leaves it be, so pressing it
   // still opens Parakh. A box covers it with this one.
-  function anchorParts(tail) {
+  function anchorParts() {
     if (state.mode === "button" && document.querySelector("parakh-float")) return [];
-    const anchor = button("", "anchor", () => {
-      box.hidden = tail.hidden = !box.hidden;
-      for (const part of [box, tail]) part.classList.add("grow");
-      anchor.setAttribute("aria-expanded", String(!box.hidden));
-      layout(host);
-    });
+    const anchor = button("", "anchor", () => fold(!host.shadowRoot.querySelector(".box, .pill").hidden));
     anchor.append(logo());
     anchor.setAttribute("aria-label", "Show or hide the Parakh box");
     anchor.setAttribute("aria-expanded", "true");
@@ -747,7 +775,7 @@ export function showFillPanel(given) {
   }
 
   const tail = make("div", "", "tail");
-  const parts = [style, box, tail, ...anchorParts(tail)];
+  const parts = [style, box, tail, ...anchorParts()];
   // The box and its tail fade in as one when they appear, not on each redraw.
   const before = host.shadowRoot.querySelector(".box");
   if (!before || before.hidden) for (const part of [box, tail]) part.classList.add("grow");

@@ -159,6 +159,11 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await expect
     .poll(async () => (await panel.locator(".box, .pill").boundingBox())?.x ?? Infinity)
     .toBeLessThan(bar.x - 100);
+  // The icon folds the small button away too.
+  const anchor = panel.getByRole("button", { name: "Show or hide the Parakh box" });
+  await anchor.click();
+  await expect(panel.locator(".pill")).toBeHidden();
+  await anchor.click();
   await panel.getByRole("button", { name: "Fill this page" }).click();
   await expect(panel).toContainText("Parakh filled 2 fields");
   await expect(panel.getByRole("button", { name: "Draft all with AI" })).toBeVisible();
@@ -186,6 +191,30 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await expect(settings.getByRole("textbox", { name: "Expected salary" })).toHaveValue("26 LPA");
   await expect(settings.getByLabel(/visa sponsorship/)).toHaveCount(0);
   await settings.close();
+
+  await site.goto(FORM_URL);
+  await panel.getByRole("button", { name: "Fill this page" }).click();
+  await expect(panel).toContainText("Parakh filled");
+  // Minimized, only the icon is left, and what was typed comes back with it.
+  const box = panel.locator(".box");
+  const typed = panel.getByRole("textbox", { name: "Why should we hire you?" });
+  await typed.fill("Half an answer");
+  await panel.getByRole("button", { name: "Minimize" }).click();
+  await expect(box).toBeHidden();
+  await panel.getByRole("button", { name: "Show or hide the Parakh box" }).click();
+  await expect(typed).toHaveValue("Half an answer");
+
+  // The other button opens Parakh in a tab of its own, linked to this form's tab.
+  const [view] = await Promise.all([
+    context.waitForEvent("page"),
+    panel.getByRole("button", { name: "Open in a new tab" }).click(),
+  ]);
+  await expect(view).toHaveURL(/popup\/tab\.html\?tab=\d+$/);
+  await expect(view.getByRole("button", { name: "Fill this form" })).toBeVisible();
+  await view.close();
+  await expect(box).toBeHidden();
+  await site.bringToFront();
+  await panel.getByRole("button", { name: "Show or hide the Parakh box" }).click();
 
   await panel.getByRole("button", { name: "Remove the Parakh button" }).click();
   await expect(panel).toHaveCount(0);
