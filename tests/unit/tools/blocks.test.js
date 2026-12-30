@@ -223,3 +223,27 @@ test("counts the blocks still needed, and none while a name on the form is not r
   assert.deepEqual(missingBlocks(block(1, "USF Tampa"), { education: [USF, MIT] }), []);
   assert.deepEqual(missingBlocks([], {}), []);
 });
+
+test("a block keeps its entry when the page is read again, though two jobs share a company", () => {
+  const acme = (n, held) => [
+    { id: `c${n}`, label: "Company", type: "text", held, filled: Boolean(held) },
+    { id: `t${n}`, label: "Job Title", type: "text", filled: false },
+  ];
+  const saved = {
+    experience: [
+      { company: "Acme", title: "Engineer", from: "2015", to: "2018" },
+      { company: "Acme", title: "Lead", from: "2019", to: "Present" },
+    ],
+  };
+  const first = planBlocks(acme(1, ""), saved);
+  assert.deepEqual(
+    first.plan.map(({ value }) => value),
+    ["Acme", "Lead"],
+  );
+  const again = planBlocks([...acme(1, "Acme"), ...acme(2, "")], saved, first.kept);
+  assert.deepEqual(
+    again.plan.map(({ value }) => value),
+    ["Lead", "Acme", "Engineer"],
+  );
+  assert.equal(again.keys.get("c1"), first.keys.get("c1"));
+});

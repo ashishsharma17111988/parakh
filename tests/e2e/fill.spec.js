@@ -736,7 +736,12 @@ test("adds a set of boxes for each saved job and dates them, without sending the
       const more = document.createElement("button");
       more.type = "button";
       more.textContent = "Add Another";
-      more.addEventListener("click", block);
+      // What the last set held when the next was asked for.
+      window.heldAtAdd = [];
+      more.addEventListener("click", () => {
+        window.heldAtAdd.push([...document.querySelectorAll("#jobs input[name=company]")].at(-1).value);
+        block();
+      });
       document.querySelector("#jobs").after(more);
     </script>`;
   const settings = await context.newPage();
@@ -765,6 +770,9 @@ test("adds a set of boxes for each saved job and dates them, without sending the
   await expect(site.locator("parakh-fill")).toContainText("Added 1 more job from your details.", { timeout: 20_000 });
   const held = (name) => site.locator(`input[name="${name}"]`).evaluateAll((all) => all.map((box) => box.value));
   expect(await held("company")).toEqual(["Acme", "Globex"]);
+  // The latest job was filled before the set for the one before it was asked for.
+  expect(await site.evaluate(() => window.heldAtAdd)).toEqual(["Acme"]);
+  await expect(site.locator("parakh-fill")).toContainText("Filled answers (9)");
   expect(await held("month")).toEqual(["03", "07"]);
   expect(await held("year")).toEqual(["2021", "2017"]);
   if (process.env.PARAKH_SHOTS) await site.screenshot({ path: `${process.env.PARAKH_SHOTS}/jobs.png` });

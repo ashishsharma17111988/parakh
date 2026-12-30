@@ -2,8 +2,9 @@
 // college (ADR 0029). It runs inside the web page through
 // chrome.scripting.executeScript, so it must stay self contained.
 
-// kind: "experience" or "education". True when a button was pressed.
-export function pressAddEntry(kind) {
+// kind: "experience" or "education". True when there is such a button, which is
+// pressed unless onlyLook.
+export function pressAddEntry(kind, onlyLook) {
   const SECTIONS = {
     experience: /\b(experience|employment|work history)\b/i,
     education: /\b(education|academic)\b/i,
@@ -63,6 +64,6 @@ export function pressAddEntry(kind) {
   const found = [...place.querySelectorAll("button, [role='button'], a")].findLast(
     (button) => safe(button) && adds(button),
   );
-  found?.click();
+  if (!onlyLook) found?.click();
   return Boolean(found);
 }

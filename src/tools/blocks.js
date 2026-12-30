@@ -88,10 +88,15 @@ function nameOf(entry, entries, kind) {
 // A block that names its entry gets it. Empty blocks get the others, the latest
 // first, but only when every named block was recognised: a college spelled
 // another way must not be entered a second time.
-export function assignEntries(blocks, entries, kind = "education") {
+export function assignEntries(blocks, entries, kind = "education", kept = []) {
   const { key } = SECTIONS[kind];
   const used = new Set();
-  const named = blocks.map(({ box }) => {
+  const named = blocks.map(({ box }, at) => {
+    // What was chosen for this block earlier in the same fill stands.
+    if (kept[at]?.entry) {
+      used.add(kept[at].entry);
+      return kept[at].entry;
+    }
     if (!box.held) return null;
     const same = entries.filter((entry) => sameName(entry[key], box.held));
     const entry = same.find((one) => !used.has(one)) ?? same[0];
@@ -140,14 +145,18 @@ const inBlock = ({ box, slots, kind }) => [[SECTIONS[kind].key, box], ...slots];
 
 // The blocks to handle here, each kind with its saved entries. A lone "Company"
 // with a title is an ordinary question until there is a job history to use.
-function assigned(fields, saved) {
+function assigned(fields, saved, kept) {
   return Object.keys(KINDS).flatMap((kind) => {
     const entries = saved?.[kind] ?? [];
     const found = blocksIn(fields, kind);
     if (kind === "experience" && entries.length === 0 && found.length < 2) return [];
     // What Parakh wrote in a box can be swapped for any entry not already written.
-    const blocks = assignEntries(found, entries, kind);
-    const written = new Set(blocks.filter(({ box }) => box.filled).map(({ entry }) => entry));
+    const blocks = assignEntries(found, entries, kind, kept[kind]).map((block, at) => ({
+      ...block,
+      at,
+      ours: Boolean(kept[kind]?.[at]?.ours),
+    }));
+    const written = new Set(blocks.filter(({ box, ours }) => box.filled && !ours).map(({ entry }) => entry));
     const choices = entries.filter((entry) => !written.has(entry)).map((entry) => nameOf(entry, entries, kind));
     return blocks.map((block) => ({ ...block, choices }));
   });
@@ -155,28 +164,47 @@ function assigned(fields, saved) {
 
 // What the saved entries fill, what is left to ask, and the block each field is
 // in. A block Parakh named itself also lists the entries it could have instead.
-export function planBlocks(fields, saved) {
+// Each box in a block also has a key that stays the same when the page is read
+// again, and `kept` is what to pass back then, so no block changes its entry.
+export function planBlocks(fields, saved, kept = {}) {
   const plan = [];
   const open = [];
   const blockOf = new Map();
   // The boxes that say which saved entry a block holds.
   const naming = new Set();
-  const blocks = assigned(fields, saved).map((block) => {
-    const { box, entry, title, choices, kind, ticks } = block;
+  const keys = new Map();
+  const next = {};
+  const blocks = assigned(fields, saved, kept).map((block) => {
+    const { box, entry, title, choices, kind, ticks, at, ours } = block;
     const view = { id: box.id, label: box.label, title };
     for (const field of ticks) blockOf.set(field.id, view);
     for (const [name, field] of inBlock(block)) {
       blockOf.set(field.id, view);
+      keys.set(field.id, `${kind} ${at} ${name} ${partOfBox(field) ?? ""}`);
       if (name === SECTIONS[kind].key || name === SECTIONS[kind].also) naming.add(field.id);
       if (field.filled) continue;
       const offered = fits(field, entry?.[name], name);
       if (offered) plan.push({ id: field.id, value: offered, by: "code" });
       else open.push(field.id);
     }
-    const chosen = !box.filled && plan.some(({ id }) => id === box.id);
+    const chosen = ours || (!box.filled && plan.some(({ id }) => id === box.id));
+    (next[kind] ??= [])[at] = { entry, ours: chosen };
     return chosen && choices.length > 1 ? { ...view, choices, pick: KINDS[kind].pick } : view;
   });
-  return { plan, open, blockOf, blocks, naming };
+  return { plan, open, blockOf, blocks, naming, keys, kept: next };
+}
+
+// What was typed before a block was added: listed again under the box's new
+// number, and each such field as it was read then, with its choices.
+export function typedEarlier(fields, keys, typed) {
+  const early = [];
+  const list = fields.map((field) => {
+    const was = field.filled && typed.get(keys.get(field.id));
+    if (!was) return field;
+    early.push({ id: field.id, value: was.value });
+    return { ...was.field, id: field.id, filled: true };
+  });
+  return { fields: list, early };
 }
 
 // The person picks another entry for some blocks: [{ id, from, to }], by the

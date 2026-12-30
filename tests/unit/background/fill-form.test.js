@@ -62,7 +62,7 @@ function setup({
         if (func === page.readFields) return target.allFrames ? frames : [{ result: fields }];
         if (func === page.fillFields) seen.frame = target.frameIds?.[0] ?? 0;
         if (func === page.asksForNewPassword) return [{ result: newAccount }];
-        if (func === page.addEntry) return [{ result: adds(args[0]) }];
+        if (func === page.addEntry) return [{ result: args[1] ? true : adds(args[0]) }];
         if (func === page.fillFields) {
           seen.typed = args[0];
           (seen.calls ??= []).push(args[0]);

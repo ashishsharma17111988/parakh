@@ -11,7 +11,15 @@ import { planHome } from "../tools/home.js";
 import { fail } from "../tools/result.js";
 import { activeTabId, inject, liftOverPopups } from "../ports/inject.js";
 import { answersFor, cleanQuestion, readSaved, rememberAnswers } from "../tools/answer-bank.js";
-import { NAME_BOXES, countBlocks, learnedEntries, missingBlocks, planBlocks, swapBlocks } from "../tools/blocks.js";
+import {
+  NAME_BOXES,
+  countBlocks,
+  learnedEntries,
+  missingBlocks,
+  planBlocks,
+  swapBlocks,
+  typedEarlier,
+} from "../tools/blocks.js";
 import { SECTIONS, learnEntries, readDetails } from "../tools/details.js";
 import { openFillCache } from "../tools/fill-cache.js";
 import {
@@ -136,8 +144,8 @@ export function createFillForm({
 
   // Opens each empty dropdown the site draws itself, to learn what it offers.
   // One that offers nothing until typed in stays a box to type in.
-  async function withChoices(tabId, fields, frameId) {
-    const combos = fields.filter((field) => field.combo && !field.filled);
+  async function withChoices(tabId, fields, frameId, only) {
+    const combos = fields.filter((field) => field.combo && !field.filled && (only?.has(field.id) ?? true));
     if (combos.length === 0) return fields;
     const read = combos.map(({ id }) => ({ id, read: true }));
     const { choices = {} } = await typeIn(tabId, read, frameId);
@@ -188,25 +196,53 @@ export function createFillForm({
     return next;
   }
 
-  // One more set of boxes for each saved job or college the form has no room for.
-  // Returns the form as it is afterwards, and how many of each were added.
-  async function addBlocks(tabId, form) {
+  // Types what the saved jobs and colleges have for the blocks on the page, and
+  // notes it by each box's lasting key, since a later read numbers boxes afresh.
+  async function typeBlocks(tabId, form, saved, done) {
+    const places = planBlocks(form.fields, saved, done.kept).blockOf;
+    const fields = await withChoices(tabId, form.fields, form.frameId, places);
+    const { plan, keys, kept } = planBlocks(fields, saved, done.kept);
+    const { filled } = await typeIn(tabId, plan, form.frameId);
+    for (const { id, value } of plan.filter((item) => filled.includes(item.id)))
+      done.typed.set(keys.get(id), { value, field: fields.find((field) => field.id === id) });
+    done.kept = kept;
+    await settled(tabId);
+    return filled.length;
+  }
+
+  // For jobs and colleges the form has no room for: fills what is shown, then
+  // adds one set of boxes at a time and fills it, so no empty sets pile up.
+  // Returns the form as it is afterwards, what was typed, and how many were added.
+  async function addBlocks(tabId, form, saved) {
+    const done = { typed: new Map(), kept: {} };
+    const missing = [];
+    for (const one of missingBlocks(form.fields, saved))
+      if (await run(tabId, page.addEntry, [one.kind, true], form.frameId)) missing.push(one);
+    // With nothing to add, the page is filled in one go.
+    if (missing.length === 0) return { ...done, form };
     let next = form;
+    const reread = async () => (next = { ...(await readForm(tabId)), attached: next.attached });
+    await typeBlocks(tabId, next, saved, done);
+    await reread();
     const added = [];
-    for (const { kind, count } of missingBlocks(form.fields, await readDetails(storage))) {
+    for (const { kind, count } of missing) {
       let more = 0;
-      let shown = countBlocks(next.fields, kind);
-      while (more < count && (await run(tabId, page.addEntry, [kind], next.frameId))) {
+      while (more < count) {
+        const shown = countBlocks(next.fields, kind);
+        if (!(await run(tabId, page.addEntry, [kind], next.frameId))) break;
         await settled(tabId);
-        next = { ...(await readForm(tabId)), attached: next.attached };
         // A button that brought no new boxes is not pressed again.
-        if (countBlocks(next.fields, kind) <= shown) break;
-        shown = countBlocks(next.fields, kind);
+        if (countBlocks((await reread()).fields, kind) <= shown) break;
         more++;
+        // Nor is another added after one that took nothing.
+        const typed = await typeBlocks(tabId, next, saved, done);
+        await reread();
+        if (!typed) break;
       }
       if (more) added.push(`${more} more ${SECTIONS[kind].one}${more === 1 ? "" : "s"}`);
     }
-    return { ...next, added: added.length ? `Added ${added.join(" and ")} from your details.` : undefined };
+    const note = added.length ? `Added ${added.join(" and ")} from your details.` : undefined;
+    return { ...done, form: next, added: note };
   }
 
   // A short create-account page gets the saved email and nothing else. Nothing
@@ -239,11 +275,17 @@ export function createFillForm({
       const form = await readForm(tabId);
       if (await isSignUp(tabId, form.fields)) return await fillEmail(tabId, form.fields);
       const placed = await placeHome(tabId, await attachResume(tabId, form));
-      const { frameId, fields: seen, attached, added } = await addBlocks(tabId, placed);
-      const fields = await withChoices(tabId, seen, frameId);
+      const saved = await readDetails(storage);
+      const before = await addBlocks(tabId, placed, saved);
+      const { frameId, fields: seen, attached } = before.form;
+      const { added } = before;
+      const read = await withChoices(tabId, seen, frameId);
+      // College and job blocks are filled here from the saved lists. The server never sees them.
+      const blocks = planBlocks(read, saved, before.kept);
+      const { fields, early } = typedEarlier(read, blocks.keys, before.typed);
       // A site may empty its file box once it has the file.
       const empty = fields.filter((field) => !field.filled && !(field.resume && attached.length));
-      if (empty.length === 0 && attached.length === 0) {
+      if (empty.length === 0 && attached.length === 0 && early.length === 0) {
         await show(tabId, { mode: "done", note: "There is nothing empty to fill on this page." });
         return;
       }
@@ -251,8 +293,6 @@ export function createFillForm({
       // only ever the person's pick.
       const unplanned = (field) => ["buttons", "checkbox", "checkboxes"].includes(field.type);
       const theirs = empty.filter(unplanned).map((field) => field.id);
-      // College and job blocks are filled here from the saved lists. The server never sees them.
-      const blocks = planBlocks(fields, await readDetails(storage));
       const asked = empty
         .filter((field) => !unplanned(field) && !blocks.blockOf.has(field.id))
         .map((field) => ({ ...field, resume: undefined, preset: undefined }));
@@ -261,9 +301,12 @@ export function createFillForm({
       const nothing = { plan: [], left: [], askable: [], note: null };
       const answered = asked.length ? await planFor(tabId, asked, profile, false).catch(unfilled) : nothing;
       const { askable, note } = answered;
-      const plan = [...blocks.plan, ...withoutDialCode(answered.plan, fields)];
+      const rest = [...blocks.plan, ...withoutDialCode(answered.plan, fields)];
       const left = [...blocks.open, ...answered.left];
-      const { filled, failed } = await typeIn(tabId, plan, frameId);
+      const result = await typeIn(tabId, rest, frameId);
+      const plan = [...early.map(({ id, value }) => ({ id, value, by: "code" })), ...rest];
+      const filled = [...early.map(({ id }) => id), ...result.filled];
+      const { failed } = result;
       // Another name would be kept as another college or job, so those are not offered to change.
       const again = (id, block) => {
         const field = fields.find((one) => one.id === id);
