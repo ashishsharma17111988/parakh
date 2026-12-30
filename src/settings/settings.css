@@ -581,3 +581,19 @@ summary {
   align-items: center;
   gap: 0.5rem;
 }
+
+/* The way back from an answer AI rewrote sits inside its box. */
+.answer {
+  position: relative;
+}
+.answer textarea:has(+ .undo) {
+  padding-right: 40px;
+}
+.answer .undo {
+  position: absolute;
+  right: 6px;
+  bottom: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+}

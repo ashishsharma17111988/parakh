@@ -6,8 +6,15 @@
 export const FILL_CACHE_KEY = "fillAnswers";
 
 // An open answer belongs to the page that asked, since it may name the company.
-const keyOf = ({ type, label, options }, url) =>
-  JSON.stringify([type, label.trim().toLowerCase(), options, type === "textarea" ? url : ""]);
+// Points the person wrote make it a new question.
+const keyOf = ({ type, label, options, points }, url) =>
+  JSON.stringify([
+    type,
+    label.trim().toLowerCase(),
+    options,
+    type === "textarea" ? url : "",
+    ...(points ? [points] : []),
+  ]);
 
 async function digest(value) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(value)));

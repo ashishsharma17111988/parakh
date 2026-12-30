@@ -80,6 +80,7 @@ class FormField(BaseModel):
     options: list[str] = Field([], max_length=MAX_OPTIONS)
     required: bool = False
     filled: bool = False
+    points: str = Field("", max_length=800)  # what the person wrote in Parakh's box
 
 
 class FormRequest(BaseModel):

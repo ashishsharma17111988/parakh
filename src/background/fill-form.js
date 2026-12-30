@@ -44,6 +44,7 @@ const LOOKS = [0, 1500];
 const MAX_SENT_OPTIONS = 2000;
 // The server refuses a longer label (FormField in api.py).
 const MAX_SENT_LABEL = 200;
+const MAX_POINTS = 800; // what the server takes of the person's own points
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const hostOf = (url = "") => (URL.canParse(url) ? new URL(url).host : "");
 
@@ -382,7 +383,8 @@ export function createFillForm({
           const field = stillThere(fields, one);
           if (field?.type !== "textarea" && field?.type !== "text") return [];
           panelId.set(field.id, one.id);
-          return [field];
+          const points = one.points?.trim().slice(0, MAX_POINTS);
+          return [points ? { ...field, points } : field];
         });
         if (wanted.length === 0) return fail(PAGE_CHANGED);
         const { plan, note } = await planFor(target, wanted, await readProfile(storage), true);

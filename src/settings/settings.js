@@ -36,7 +36,7 @@ import { MODEL_KEY, readModelChoice } from "../tools/model-choice.js";
 import { MIN_PASSPHRASE_LENGTH } from "../vault/vault.js";
 import { createProtectedStorage } from "../vault/compose.js";
 import { renderUnlockForm } from "../vault/vault-ui.js";
-import { readDetailsForm, renderDetails } from "./details-view.js";
+import { offerUndo, readDetailsForm, renderDetails } from "./details-view.js";
 import { readAnswersForm, renderAnswers } from "./answers-view.js";
 import { GUIDE_HIDDEN_KEY, guideSteps, sourceName } from "./guide.js";
 import { renderGuide } from "./guide-view.js";
@@ -247,6 +247,7 @@ async function draftDetails(doing) {
     const { answers } = normalizeDetails(sent);
     const draft = await server.draftDetails({ profile, answers, ...(await modelField(storage)) });
     renderDetails($("details-fields"), mergeDraft(readDetailsForm($("details-fields")), draft, sent), profile);
+    offerUndo($("details-fields"), sent.answers);
     say("details-status", "Check these, then press Approve and save.");
     return true;
   } catch (error) {

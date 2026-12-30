@@ -109,10 +109,22 @@ test("fills from the popup, leaves a button for the next page and never submits"
   await site.waitForTimeout(300);
   expect(asked).toHaveLength(1);
 
-  // Drafts land in the panel for reading, not in the page.
-  await all.click();
+  // Drafts land in the panel for reading, not in the page. What was typed frames them.
   const why = panel.getByRole("textbox", { name: "Why should we hire you?" });
+  await expect(why).toHaveAttribute("placeholder", /^Write a few points of your own/);
+  await why.fill("led 10 people");
+  await all.click();
   await expect(why).toHaveValue("I have built these services before.");
+  expect(asked[1].fields.map(({ points }) => points).filter(Boolean)).toEqual(["led 10 people"]);
+  const notice = panel.getByText("AI generated from your resume, profile and points.");
+  await expect(notice).toBeVisible();
+  if (process.env.PARAKH_SHOTS)
+    await why.locator("../..").screenshot({ path: `${process.env.PARAKH_SHOTS}/drafted.png` });
+  const back = why.locator("..").getByRole("button", { name: "Back to what you wrote" });
+  await back.click();
+  await expect(why).toHaveValue("led 10 people");
+  await expect(notice).toBeHidden();
+  await expect(back).toHaveCount(0);
   await expect(site.locator('textarea[name="why"]')).toHaveValue("");
   expect(asked).toHaveLength(2); // one call for all of them
   await why.fill("I built these services at Globex.");

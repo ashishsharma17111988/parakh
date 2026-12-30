@@ -20,6 +20,8 @@ const isAnswers = (list, keys) =>
   list.length <= 100 &&
   list.every((item) => keys.every((key) => typeof item?.[key] === "string"));
 
+const hasTextPoints = ({ points = "" }) => typeof points === "string";
+
 // The applied check's steps travel with the form's, since both start at the page.
 const appliedSteps = {
   [STEPS.APPLIED_PENDING]: (check) => check.pending(),
@@ -52,7 +54,8 @@ async function formStep({ fillForm, appliedCheck, statusNotice, saveJob }, messa
     await statusNotice.dismiss(tabId);
     return fillForm.dismiss(tabId);
   }
-  if (step === "draft" && isAnswers(answers, ["id", "label"])) return fillForm.draft(tabId, answers);
+  if (step === "draft" && isAnswers(answers, ["id", "label"]) && answers.every(hasTextPoints))
+    return fillForm.draft(tabId, answers);
   if (step === "swap" && isAnswers(answers, ["id", "label", "from", "value"])) return fillForm.swap(tabId, answers);
   if (step === "save" && isAnswers(answers, ["id", "label", "value"])) return fillForm.save(tabId, answers);
   if (step !== STEPS.FILL) return fail("A form message needs a step: detect, fill, draft, save, swap or dismiss.");

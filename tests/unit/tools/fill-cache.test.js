@@ -31,3 +31,10 @@ test("a short answer is reused anywhere, an open one only on its page", async ()
 test("a changed profile starts again", async () => {
   assert.equal((await split(await filled(), "new me", "https://a.example/1")).rest.length, 2);
 });
+
+test("points the person wrote make it a new question", async () => {
+  const session = await filled();
+  const cache = await openFillCache(session, { basis: "me", url: "https://a.example/1" });
+  const framed = { ...open, points: "led 10 people" };
+  assert.deepEqual(cache.split([framed]).rest, [framed]);
+});

@@ -218,6 +218,10 @@ export function showFillPanel(given) {
     svg{width:17px;height:17px;vertical-align:-3px}
     .outline svg{margin-right:6px}
     .pen{display:flex;align-items:center;justify-content:center;position:absolute;right:6px;bottom:6px;width:26px;height:26px;padding:0;background:#e6f5f2;color:#0f766e}
+    .pen[hidden]{display:none}
+    .back{right:38px;font-size:16px;font-weight:700}
+    .wrap.drafted input{padding-right:70px}
+    .wrap.drafted textarea{padding-bottom:38px}
     .brand{cursor:move;touch-action:none;user-select:none;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:1;padding:12px 16px;background:#0f766e;color:#fff}
     .grip{font-size:18px;opacity:.75;margin-right:-4px}
     .brand b{display:block;font-size:19px;font-weight:800;line-height:1.1}
@@ -360,13 +364,38 @@ export function showFillPanel(given) {
   const status = make("p", state.note ?? "", "warn hint");
   status.setAttribute("role", "status");
 
+  // Says where a drafted answer came from, and offers the way back.
+  function showDraft(box) {
+    const from = box.before ? "your resume, profile and points" : "your resume and profile";
+    box.mark.textContent = `AI generated from ${from}. Edit it to match your real experience.`;
+    box.back.hidden = false;
+    box.input.parentElement.classList.add("drafted");
+    if (box.input.rows) box.input.rows = 7;
+  }
+
+  function takeBack(box) {
+    box.input.value = box.before;
+    box.drafted = undefined;
+    box.mark.textContent = box.was;
+    box.back.hidden = true;
+    box.input.parentElement.classList.remove("drafted");
+    box.input.focus();
+  }
+
   // Asks for drafts and puts them in the boxes. Nothing reaches the page yet.
   async function draft(questions, pressed) {
     pressed.disabled = true;
     status.textContent = "";
+    // What the person wrote frames the answer. A draft left as it was is not theirs.
+    const own = new Map(
+      questions.map(({ id }) => {
+        const box = boxes.get(id);
+        return [id, box.value() === box.drafted ? box.before : box.value()];
+      }),
+    );
     const reply = await send(
       "draft",
-      questions.map(({ id, label: name }) => ({ id, label: name })),
+      questions.map(({ id, label: name }) => ({ id, label: name, points: own.get(id) })),
     );
     pressed.disabled = false;
     status.textContent = "";
@@ -374,13 +403,19 @@ export function showFillPanel(given) {
     for (const { id, value } of reply.drafts) {
       const box = boxes.get(id);
       if (!box) continue;
+      box.before = own.get(id);
       box.input.value = value;
-      box.mark.textContent = "AI draft, change anything";
+      box.drafted = box.value();
+      showDraft(box);
     }
   }
 
   // What is typed here and not yet saved survives a redraw.
-  const asTyped = (questions) => questions.map((question) => ({ ...question, value: boxes.get(question.id).value() }));
+  const asTyped = (questions) =>
+    questions.map((question) => {
+      const { value, drafted, before } = boxes.get(question.id);
+      return { ...question, value: value(), drafted, before };
+    });
 
   // Another entry for a block. One that had it takes this block's in return.
   async function swap(block, chosen, select) {
@@ -602,6 +637,7 @@ export function showFillPanel(given) {
     const wrap = make("div", "", "field");
     const name = make("label", "");
     name.htmlFor = `q-${id}`;
+    name.id = `l-${id}`;
     if (required) {
       const star = make("span", "* ", "star");
       star.title = "Required";
@@ -629,8 +665,11 @@ export function showFillPanel(given) {
     input.id = `q-${id}`;
     input.required = required;
     input.value = question.value ?? "";
-    const mark = make("p", question.was ? `Was: ${question.was}` : "", "warn hint");
-    boxes.set(id, { input, mark, value: () => input.value.trim() });
+    const was = question.was ? `Was: ${question.was}` : "";
+    const mark = make("p", was, "warn hint");
+    const { drafted, before } = question;
+    const box = { input, mark, was, value: () => input.value.trim(), drafted, before };
+    boxes.set(id, box);
     const holder = make("div", "", question.draft ? "wrap pencil" : "wrap");
     holder.append(input);
     if (question.draft) {
@@ -638,10 +677,19 @@ export function showFillPanel(given) {
       pen.append(aiPencil());
       pen.setAttribute("aria-label", `Draft with AI: ${label}`);
       pen.title = "Draft with AI";
-      holder.append(pen);
+      box.back = button("\u21ba", "pen back", () => takeBack(box));
+      box.back.setAttribute("aria-label", "Back to what you wrote");
+      box.back.setAttribute("aria-describedby", name.id);
+      box.back.title = "Back to what you wrote";
+      box.back.hidden = true;
+      holder.append(box.back, pen);
+      if (type === "textarea")
+        input.placeholder =
+          "Write a few points of your own, or leave this empty and press the AI button. AI uses your resume and profile.";
     }
     const typedCity = input.type === "text" && ASKS_FOR_A_CITY.test(label);
     wrap.append(name, holder, ...(typedCity ? [cityList(input)] : []), mark);
+    if (box.back && box.drafted !== undefined) showDraft(box);
     return wrap;
   }
 

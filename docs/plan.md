@@ -143,6 +143,8 @@ Status: "Your details" is built. The model drafts them (`POST /details`), the pe
 
 Keys and personal details are now kept out of the trace and the server window (ADR 0018).
 
+AI answers follow one writing style, take what the person typed as their points, say they are AI generated and can be undone (ADR 0015). Not yet tried with a real model.
+
 The model gives its reason before each tool call, and the trace shows it with the whole input and result (ADR 0023).
 
 ## 8. Polish, docs, release
