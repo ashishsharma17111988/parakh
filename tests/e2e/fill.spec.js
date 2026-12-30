@@ -491,7 +491,7 @@ test("the college Parakh chose for an empty block can be swapped", async () => {
 
 test("each job is filled from its saved entry, with its own tick box to agree", async () => {
   const block = `<fieldset><label>Job Title <input></label><label>Company <input></label>
-    <label>Location <input></label><label><input type="checkbox"> I currently work here</label>
+    <label>Location <input></label><label><input type="checkbox" name="currentlyWorkHere"> I currently work here</label>
     <label>From <input></label><label>Role Description <textarea></textarea></label></fieldset>`;
   pages["/jobs"] = block + block;
   const site = await context.newPage();
@@ -516,6 +516,10 @@ test("each job is filled from its saved entry, with its own tick box to agree", 
   const onPage = (name) => site.locator("fieldset").getByLabel(name);
   await expect(onPage("Company").first()).toHaveValue("Northwind Labs");
   await expect(onPage("Job Title").last()).toHaveValue("Engineer");
+  // What follows the tick box belongs to the job too.
+  await expect(onPage("From").first()).toHaveValue("03/2021");
+  await expect(onPage("From").last()).toHaveValue("06/2018");
+  await expect(onPage("Role Description").first()).toHaveValue("Builds.");
   await expect(panel.locator(".group")).toHaveText(["Northwind Labs", "Contoso"]);
   await expect(panel.getByLabel("Company picked for this block")).toHaveCount(2);
   await expect(onPage("I currently work here").first()).not.toBeChecked();
