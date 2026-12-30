@@ -5,6 +5,14 @@ import { TOOL_GUIDE } from "./tool-guide.js";
 
 export const REVIEW_REQUEST = "Review this job against my resume and tell me how well it matches.";
 
+// How anything longer than a short fact is worded, on a form or in Your details.
+export const WRITING_STYLE = [
+  "Keep each long answer to about three plain sentences and do not over-explain.",
+  'Start straight with the experience, with no preamble such as "A real example".',
+  "Lean on the most recent role in the resume and LinkedIn profile.",
+  "Reuse the question's own words and skills where the profile supports them.",
+].join(" ");
+
 export const SYSTEM_PROMPT = [
   "You are Parakh. You check how well a job posting matches the user's resume.",
   "Use the tools. Do not guess anything you cannot see.",

@@ -12,6 +12,8 @@ Application forms often run over several pages. Opening the popup on each one is
 - When a new page loads in such a tab, the worker adds the button again. `activeTab` allows this while the tab stays on the same website. On another website Chrome refuses, and the person clicks the Parakh icon once. No permission is added.
 - The button lives in a shadow root and acts only on a real click (`event.isTrusted`), so a page cannot press it for the person.
 - The panel lists every value it typed and marks what AI wrote.
+- What the person wrote in a question's box frames the AI answer, together with the resume and LinkedIn profile. The panel says it was AI generated, only to the person, and one press takes the box back to what it held before. Numbers the person wrote may appear in the answer.
+- Long answers are about three sentences, start straight with the experience, lean on the most recent role and reuse the question's words. The same wording rules apply to the standard answers in Your details.
 - Code fills what matches, including common rewordings. A choice is made only when an option reads the same as the answer. The model costs money, so it is called only when the person presses Draft with AI, and only for text boxes. Choices, numbers and dates are left to the person.
 - What the person types on the panel is saved when they press Save, encrypted, and used on later forms. Long answers about an employer are reused only on that page. Passwords, bank and identity numbers are never saved.
 - The model never reads saved salary, visa or notice period answers. Salary, visa, notice period and the like never reach it.

@@ -182,6 +182,15 @@ FORMS = {
         "useAi": True,
         **FORM,
     },
+    "their points frame the answer": {
+        "replies": [
+            _asks(("get_form_questions", {}), ("get_my_profile", {})),
+            _asks(_fill(("f11", "At my last job I led 14 engineers who built payment services."))),
+        ],
+        "fields": [{**_field(11, "Tell me about yourself?", "textarea"), "points": "led 14 people"}],
+        "useAi": True,
+        **FORM,
+    },
     "a number the profile does not have": {
         "replies": [_asks(_fill(("f19", "40"))), DONE],
         "fields": [_field(19, "Years of experience with Kafka")],

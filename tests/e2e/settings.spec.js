@@ -152,6 +152,12 @@ test("saving returns to the guide, and details are drafted as soon as a resume i
   await expect(page.locator("#details-status")).toHaveText("\u2713 AI refinement is done.");
   await expect(page.getByRole("note")).toHaveText("Check these, then approve and save");
   if (process.env.PARAKH_SHOTS) await page.screenshot({ path: `${process.env.PARAKH_SHOTS}/refined.png` });
+  // One press takes an answer back to what was in the box before.
+  const back = page.getByRole("button", { name: "Back to what you wrote" });
+  await back.click();
+  await expect(page.getByLabel("Tell us about yourself")).toHaveValue("I build services, mostly payments.");
+  await expect(back).toHaveCount(0);
+  await page.getByLabel("Tell us about yourself").fill("I build services.");
   // When it fails the cover goes away and says why.
   await context.route("http://127.0.0.1:8000/details", (route) => route.abort(), { times: 1 });
   await page.getByRole("button", { name: "Refine with AI" }).click();

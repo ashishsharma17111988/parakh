@@ -256,6 +256,7 @@ test("the page's button fills its own tab, and only this extension may ask", asy
   await send("draft", tab, answers);
   await send("save", tab, answers);
   assert.match((await send("save", tab, [{ id: 1 }])).error, /needs a step/);
+  assert.match((await send("draft", tab, [{ ...answers[0], points: 7 }])).error, /needs a step/);
   assert.equal((await send("fill", { id: "other" })).ok, false);
   await send("status_undo", tab);
   assert.deepEqual(asked, [9, undefined, undefined, "unnotice 9", "dismiss 9", "draft 5", "save 5", "undo 5"]);
@@ -793,4 +794,20 @@ test("asks for one more set of boxes for each saved job the form has no room for
     seen.typed.map(({ value }) => value),
     ["Acme", "Globex"],
   );
+});
+
+test("what the person wrote in a box goes with the request to draft it, cut to size", async () => {
+  const sent = [];
+  const server = {
+    fillForm: async (body) => {
+      sent.push(body.fields.map(({ points }) => points));
+      return { plan: [{ id: "p1", value: "A draft.", by: "draft" }], left: [], asked: ["p1"], note: null };
+    },
+  };
+  const { fillForm } = setup({ server, fields: [WHY] });
+  await fillForm.draft(undefined, [{ id: "p1", label: "Why us?", points: ` led 10 people ${"x".repeat(900)}` }]);
+  await fillForm.draft(undefined, [{ id: "p1", label: "Why us?", points: "  " }]);
+  assert.equal(sent[0][0].length, 800);
+  assert.match(sent[0][0], /^led 10 people x/);
+  assert.deepEqual(sent[1], [undefined]);
 });

@@ -7,7 +7,10 @@ function row({ group, name, label, value, tag, area }) {
   const input = el(area ? "textarea" : "input", "", { id, "data-group": group, "data-name": name });
   if (area) input.rows = 3;
   input.value = value;
-  const field = withChildren(el("div", "", { class: "grow" }), el("label", label, { for: id }), input);
+  if (group === "answers")
+    input.placeholder = "Write a few points of your own, or leave this empty and press Refine with AI.";
+  const box = area ? withChildren(el("div", "", { class: "answer" }), input) : input;
+  const field = withChildren(el("div", "", { class: "grow" }), el("label", label, { for: id, id: `${id}-label` }), box);
   return withChildren(el("li"), field, ...(tag ? [el("span", tag, { class: "tag good" })] : []));
 }
 
@@ -58,6 +61,26 @@ function sectionList([name, section], values, profile) {
   return [el("p", section.title, { class: "group" }), list, add];
 }
 
+// After AI rewrites an answer, a way back to what was in the box before.
+export function offerUndo(host, before) {
+  for (const input of host.querySelectorAll('[data-group="answers"]')) {
+    const was = before[input.dataset.name];
+    if (!was?.trim() || was === input.value) continue;
+    const takeBack = () => {
+      input.value = was;
+      back.remove();
+      input.focus();
+    };
+    const back = button("\u21ba", takeBack, {
+      class: "undo",
+      "aria-label": "Back to what you wrote",
+      "aria-describedby": `${input.id}-label`,
+      title: "Back to what you wrote",
+    });
+    input.after(back);
+  }
+}
+
 export function renderDetails(host, values, profile) {
   const fields = Object.entries(FIELDS).map(([name, label]) => {
     const value = values.details[name] ?? "";
@@ -75,7 +98,7 @@ export function renderDetails(host, values, profile) {
     withChildren(el("p", "Standard answers ", { class: "group" }), el("span", "Drafted by AI", { class: "tag brand" })),
     el(
       "p",
-      "The AI model wrote these from your resume and LinkedIn profile. They can be wrong. Edit them before you approve.",
+      "AI generated from your resume, LinkedIn profile and anything you write in these boxes. Edit them to match your real experience before you approve.",
       { class: "note" },
     ),
     withChildren(el("ul", "", { class: "fields" }), ...answers),
