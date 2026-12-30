@@ -28,7 +28,7 @@ Your resume, LinkedIn text, skills, details, saved answers, job ratings, saved j
 2. Open `chrome://extensions`, turn on Developer mode, choose Load unpacked and pick the `src` folder. It needs Chrome 123 or later.
 3. Open Parakh settings. Create a passphrase and save your resume.
 4. Open a job page, click the Parakh icon and press Review this job. If you turned on Follow me, the icon opens Parakh as a panel on the page, which you can minimize, close or move to its own tab. A free check on your computer shows which of your skills the posting names. Press Review with AI for the full rating. If the page cannot be read, Parakh asks you to paste the job text. Every rated job appears in the tracker as Skipped. Press Apply, Save or Skip in the popup or the tracker. Apply opens the posting and shows the job as Applying. After Skip, Parakh shows only that you skipped the job, also when you come back to it, until you press Unskip.
-5. On an application form, open Parakh and press Fill. Check what it typed, answer what is left, and submit yourself.
+5. On an application form, open Parakh and press Fill. Where the form has an Add button for more jobs or colleges, Parakh presses it for the others in your details. Check what it typed, answer what is left, and submit yourself.
 
 ## Development
 

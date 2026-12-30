@@ -107,11 +107,32 @@ export function assignEntries(blocks, entries, kind = "education") {
   });
 }
 
+// A date may be two boxes, each taking one part of the saved "May 2015" or "05/2015".
+const PART = /\b(month|year)$/i;
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const partOfBox = (field) => PART.exec(field.label)?.[1].toLowerCase();
+function datePart(value, part) {
+  if (part === "year") return /\b(19|20)\d{2}\b/.exec(value)?.[0];
+  const word = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*/i.exec(value)?.[1];
+  const number = /^(\d{1,2})[/.-](?:19|20)\d{2}$|^(?:19|20)\d{2}[/.-](\d{1,2})$/.exec(value);
+  const month = word ? MONTHS.indexOf(word.toLowerCase()) + 1 : Number(number?.[1] ?? number?.[2] ?? 0);
+  return month >= 1 && month <= 12 ? String(month).padStart(2, "0") : undefined;
+}
+// A list of months may write them as words or numbers.
+const monthOption = (options, month) =>
+  options.find((option) => (datePart(option, "month") ?? option.trim().padStart(2, "0")) === month);
+
 const sameOption = (value) => (option) => option.trim().toLowerCase() === value.trim().toLowerCase();
 // What a box can take of a saved value: a dropdown only one of its own options.
 // "Present" is no date: the site has its own tick box for that.
 function fits(field, value, name) {
   if (name === "to" && CURRENT.test(value ?? "")) return undefined;
+  const part = (name === "from" || name === "to") && partOfBox(field);
+  if (part && value) {
+    const piece = datePart(value, part);
+    if (!piece || !field.options?.length) return piece;
+    return part === "month" ? monthOption(field.options, piece) : field.options.find(sameOption(piece));
+  }
   return field.options?.length ? field.options.find(sameOption(value ?? "")) : value;
 }
 // The name box belongs to its block like the rest.
@@ -122,7 +143,7 @@ const inBlock = ({ box, slots, kind }) => [[SECTIONS[kind].key, box], ...slots];
 function assigned(fields, saved) {
   return Object.keys(KINDS).flatMap((kind) => {
     const entries = saved?.[kind] ?? [];
-    const found = findBlocks(fields).filter((block) => block.kind === kind);
+    const found = blocksIn(fields, kind);
     if (kind === "experience" && entries.length === 0 && found.length < 2) return [];
     // What Parakh wrote in a box can be swapped for any entry not already written.
     const blocks = assignEntries(found, entries, kind);
@@ -182,6 +203,38 @@ export function swapBlocks(fields, saved, picks) {
   return { plan, open, blockOf };
 }
 
+const blocksIn = (fields, kind) => findBlocks(fields).filter((block) => block.kind === kind);
+export const countBlocks = (fields, kind) => blocksIn(fields, kind).length;
+
+// How many more blocks the form needs to hold every saved job and college.
+export function missingBlocks(fields, saved) {
+  return Object.keys(KINDS)
+    .map((kind) => {
+      const entries = saved?.[kind] ?? [];
+      const found = blocksIn(fields, kind);
+      // A name nobody saved may be one of ours spelled another way, so nothing is added.
+      const strangers = assignEntries(found, entries, kind).some(({ box, entry }) => box.held && !entry);
+      return { kind, count: strangers ? 0 : Math.max(entries.length - found.length, 0) };
+    })
+    .filter(({ count }) => count > 0);
+}
+
+// The two boxes of a split date are one saved value. A month alone says too little to keep.
+function savedValues(slots, given) {
+  const values = {};
+  const parts = {};
+  for (const [slot, field] of slots) {
+    if (!given.has(field.id)) continue;
+    const part = partOfBox(field);
+    if (part) parts[slot] = { ...parts[slot], [part]: given.get(field.id) };
+    else values[slot] = given.get(field.id);
+  }
+  for (const [slot, { month, year: inYear }] of Object.entries(parts)) {
+    if (inYear) values[slot] = month ? `${month}/${inYear}` : inYear;
+  }
+  return values;
+}
+
 // What the person saved in the blocks, one entry per college or job, to
 // remember: { education: [], experience: [] }.
 export function learnedEntries(fields, answers) {
@@ -189,8 +242,8 @@ export function learnedEntries(fields, answers) {
   const learned = Object.fromEntries(Object.keys(KINDS).map((kind) => [kind, []]));
   for (const { box, slots, kind } of findBlocks(fields)) {
     const name = given.get(box.id) || box.held;
-    const values = slots.filter(([, field]) => given.has(field.id)).map(([slot, field]) => [slot, given.get(field.id)]);
-    if (name && values.length > 0) learned[kind].push({ [SECTIONS[kind].key]: name, ...Object.fromEntries(values) });
+    const values = savedValues(slots, given);
+    if (name && Object.keys(values).length > 0) learned[kind].push({ [SECTIONS[kind].key]: name, ...values });
   }
   return learned;
 }
