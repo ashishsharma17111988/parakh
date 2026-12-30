@@ -136,9 +136,9 @@ test("finds choices a site draws itself, under the question written beside them"
   </form>`);
   const fields = await page.evaluate(readFormFields);
   expect(fields.map((field) => [field.label, field.type, field.options])).toEqual([
+    ["Are you allowed to work here?", "radio", ["Yes", "No"]],
     ["Will you need sponsorship?", "radio", ["Yes, I will", "No, I will not"]],
     ["I consent", "checkbox", []],
-    ["Are you allowed to work here?", "radio", ["Yes", "No"]],
   ]);
 });
 
@@ -255,10 +255,10 @@ test("works a dropdown drawn over a hidden select, and a box that suggests", asy
   await page.setContent(drawn);
   const fields = await page.evaluate(readFormFields);
   expect(fields.map((f) => [f.label, f.filled, f.required])).toEqual([
-    ["How did you hear?", false, false],
     ["Willing to travel?", false, true],
+    ["How did you hear?", false, false],
   ]);
-  const [hear, travel] = fields.map((field) => field.id);
+  const [travel, hear] = fields.map((field) => field.id);
   const { choices } = await page.evaluate(fillFormFields, [{ id: travel, read: true }]);
   expect(choices[travel]).toEqual(["No", "10%"]);
 
@@ -307,7 +307,7 @@ test("reads and picks a dropdown that only its arrow opens", async ({ page }) =>
 
 test("changes a drawn dropdown the site preselected, never one the person opened", async ({ page }) => {
   await page.setContent(drawn.replace(">Choose...</span>", ">No</span>"));
-  const travel = () => page.evaluate(readFormFields).then((fields) => fields[1]);
+  const travel = () => page.evaluate(readFormFields).then((fields) => fields[0]);
   expect((await travel()).preset).toBe(true);
   const { filled } = await page.evaluate(fillFormFields, [{ id: (await travel()).id, value: "10%", replace: true }]);
   expect(filled).toHaveLength(1);
@@ -673,6 +673,42 @@ test("names the two boxes of a date by the words over them", async ({ page }) =>
     <fieldset><legend>To*</legend><input aria-label="Month"><input aria-label="Year"></fieldset>`);
   const fields = await page.evaluate(readFormFields);
   expect(fields.map((field) => field.label)).toEqual(["From month", "From year", "To month", "To year"]);
+});
+
+test("the same tick box in each job block is its own box, not one question", async ({ page }) => {
+  // As Workday draws Work Experience: every block's box has the same name.
+  const job = (n) => `<div><h4>Work Experience ${n}</h4><label>Company <input></label>
+    <label>I currently work here</label><div><input type="checkbox" name="currentlyWorkHere" aria-label="I currently work here"></div>
+    <label>From <input></label></div>`;
+  await page.setContent(`<form>${job(1)}${job(2)}</form>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => [field.label, field.type])).toEqual(
+    [1, 2].flatMap(() => [
+      ["Company", "text"],
+      ["I currently work here", "checkbox"],
+      ["From", "text"],
+    ]),
+  );
+});
+
+test("lists a dropdown drawn as a button where it stands, so it stays in its block", async ({ page }) => {
+  const college = `<div><label>School or University <input></label>
+    <label for="d">Degree</label><button type="button" id="d" aria-haspopup="listbox">Select One</button>
+    <label>Field of Study <input></label></div>`;
+  await page.setContent(college + college.replaceAll('"d"', '"e"'));
+  const fields = await page.evaluate(readFormFields);
+  const one = ["School or University", "Degree", "Field of Study"];
+  expect(fields.map((field) => field.label)).toEqual([...one, ...one]);
+});
+
+test("names Workday's date boxes by their heading, not the value read out", async ({ page }) => {
+  await page.setContent(`
+    <fieldset><legend><label><span>From<abbr aria-hidden="true">*</abbr></span></label></legend>
+      <div aria-hidden="true" id="now">current value is MM/YYYY</div>
+      <div role="group" aria-labelledby="now">
+        <input role="spinbutton" aria-label="Month"><input role="spinbutton" aria-label="Year"></div></fieldset>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => field.label)).toEqual(["From month", "From year"]);
 });
 
 test("presses Add only for the section asked, and never what would send or leave", async ({ page }) => {

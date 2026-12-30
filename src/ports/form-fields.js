@@ -60,11 +60,19 @@ export function readFormFields(nameBoxes) {
   // A date split into boxes names each only "Month" or "Year". The words over the
   // pair say which date it is.
   const DATE_PART = /^(month|year)$/i;
+  // Workday points the pair at a hidden "current value is MM/YYYY" too.
+  const shownByIds = (ids) =>
+    byIds(
+      (ids ?? "")
+        .split(/\s+/)
+        .filter((id) => document.getElementById(id)?.getAttribute("aria-hidden") !== "true")
+        .join(" "),
+    );
   const namesDate = (element, part) => {
     let box = element.parentElement;
     for (let up = 0; box && up < 6; up++, box = box.parentElement) {
       const over = [
-        byIds(box.getAttribute("aria-labelledby")),
+        shownByIds(box.getAttribute("aria-labelledby")),
         ...[...box.querySelectorAll("label, legend")].filter((one) => !one.control).map(labelText),
       ];
       const said = over
@@ -216,12 +224,17 @@ export function readFormFields(nameBoxes) {
   const heldName = (element, label) => named?.test(label) && { held: textOf(element) };
   const fields = [];
   const groups = new Map();
+  const places = new Map(); // where each field is on the page, to list them in that order
+  const add = (field, element) => {
+    fields.push(field);
+    places.set(field, element);
+  };
   const addToGroup = (element, id, key = `${element.form?.id ?? ""} ${element.name}`, type = "radio") => {
     let group = groups.get(key);
     if (!group) {
       group = { id, label: groupLabel(element), type, options: [], required: false, filled: false };
       groups.set(key, group);
-      fields.push(group);
+      add(group, element);
     }
     element.setAttribute("data-parakh-field", group.id);
     group.options.push(ownLabel(element));
@@ -232,9 +245,17 @@ export function readFormFields(nameBoxes) {
   // agree to by itself, not one option of a question.
   const markedMust = (element) => element.required || element.getAttribute("aria-required") === "true";
   const ownMust = (box) => markedMust(box) || (box.type === "checkbox" && ownLabel(box).startsWith("*"));
+  // The same tick box in each block of a form, such as "I currently work here"
+  // for each job, has the same words and other questions between.
+  const repeated = (boxes) => {
+    if (new Set(boxes.map(ownLabel)).size > 1) return false;
+    const all = [...document.querySelectorAll("input:not([type='hidden']), textarea, select")];
+    const at = boxes.map((box) => all.indexOf(box));
+    return Math.max(...at) - Math.min(...at) >= boxes.length;
+  };
   // Tick boxes that share a name or a fieldset ask one question. One on its own is consent.
   const tickGroup = (element) => {
-    const together = (boxes) => boxes.length > 1 && ![...boxes].some(ownMust);
+    const together = (boxes) => boxes.length > 1 && ![...boxes].some(ownMust) && !repeated([...boxes]);
     if (element.name && together(document.getElementsByName(element.name))) return element.name;
     const set = element.closest("fieldset");
     return set && together(set.querySelectorAll("input[type='checkbox']")) ? set : null;
@@ -314,7 +335,7 @@ export function readFormFields(nameBoxes) {
     const file = type === "file";
     const label = file ? fileLabel(element) : ownLabel(element);
     const combo = element.tagName === "INPUT" && element.getAttribute("role") === "combobox";
-    fields.push({
+    const field = {
       id,
       label,
       type,
@@ -325,7 +346,8 @@ export function readFormFields(nameBoxes) {
       ...(combo && { combo }),
       ...heldName(element, label),
       ...(file && asksForResume(element, label) && { resume: true }),
-    });
+    };
+    add(field, element);
   }
   // A dropdown drawn as a button, showing "Select One" until something is picked.
   // Some draw it over a hidden <select>, as jQuery does.
@@ -349,7 +371,7 @@ export function readFormFields(nameBoxes) {
     const filled = !PROMPT.test(clean(button.textContent));
     const required = markedMust(button) || label.endsWith("*");
     const preset = filled && sitePicked(button, "click") && { preset: true };
-    fields.push({ id, label, type: "text", options: [], required, filled, combo: true, ...preset });
+    add({ id, label, type: "text", options: [], required, filled, combo: true, ...preset }, button);
   }
   function addPair({ yes, box }) {
     const label = nearLabel(yes, box);
@@ -364,11 +386,15 @@ export function readFormFields(nameBoxes) {
       box.querySelector(marked) !== null ||
       buttons.some((button) => /selected|active|checked|pressed/i.test(button.className));
     const options = pressable ? ["Yes", "No"] : [];
-    fields.push({ id, label, type: pressable ? "radio" : "buttons", options, required: false, filled });
+    add({ id, label, type: pressable ? "radio" : "buttons", options, required: false, filled }, box);
   }
   groups.forEach(nameChoices);
   form.querySelectorAll(":is(button, [role='button'])[aria-haspopup='listbox']").forEach(addDropdown);
   yesNo.forEach(addPair);
+  // Dropdowns drawn as buttons are read last, and a college or job is told by
+  // what comes between its name and the next one.
+  const later = window.Node.DOCUMENT_POSITION_FOLLOWING;
+  fields.sort((a, b) => (places.get(a).compareDocumentPosition(places.get(b)) & later ? -1 : 1));
   return applying ? fields.map((field) => ({ ...field, applying })) : fields;
 }
 
