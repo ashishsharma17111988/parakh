@@ -153,6 +153,15 @@ export function readFormFields(nameBoxes) {
     }
     return false;
   };
+  // The name of the section holding the box, however far up, while it is the
+  // only field there. Workday says "Resume/CV" only as that name.
+  const resumeSection = (element) => {
+    const set = element.closest("[role='group'][aria-labelledby], fieldset");
+    if (!set || set.querySelectorAll("input:not([type='hidden']), textarea, select").length > 1) return false;
+    return namesResume(
+      clean(byIds(set.getAttribute("aria-labelledby"))) || clean(set.querySelector("legend")?.textContent),
+    );
+  };
   // Sites often hide the file box itself and show their own button round it, or
   // further off, where only the words about a resume say what it is for.
   const shown = (element) =>
@@ -181,7 +190,7 @@ export function readFormFields(nameBoxes) {
   const asksForResume = (element, label) => {
     const said = `${label} ${element.name} ${element.id}`.replace(/_/g, " ");
     if (/cover/i.test(said)) return false;
-    return namesResume(said) || resumeAskedRound(element);
+    return namesResume(said) || resumeAskedRound(element) || resumeSection(element);
   };
 
   // The "Please Select" line is no answer, whatever value the site gives it. It is

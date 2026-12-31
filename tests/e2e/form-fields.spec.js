@@ -711,6 +711,18 @@ test("names Workday's date boxes by their heading, not the value read out", asyn
   expect(fields.map((field) => field.label)).toEqual(["From month", "From year"]);
 });
 
+test("a file box is the resume's when only its section's name says so", async ({ page }) => {
+  const zone = `<div><div><div><div><div><div><p>Upload a file (5MB max)*</p>
+    <div><button>Select files</button><input type="file" style="display: none"></div>
+    </div></div></div></div></div></div></div>`;
+  await page.setContent(`
+    <div role="group" aria-labelledby="r"><h3 id="r">Resume/CV</h3>${zone}</div>
+    <div role="group" aria-labelledby="c"><h3 id="c">Cover letter</h3>${zone}</div>
+    <div role="group" aria-labelledby="p"><h3 id="p">Portfolio</h3>${zone}</div>`);
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map((field) => Boolean(field.resume))).toEqual([true, false, false]);
+});
+
 test("leaves a box after typing, for a site that only then counts the value", async ({ page }) => {
   await page.setContent(`<label>To month <input></label>`);
   await page.evaluate(() => {
