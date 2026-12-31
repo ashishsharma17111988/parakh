@@ -711,6 +711,23 @@ test("names Workday's date boxes by their heading, not the value read out", asyn
   expect(fields.map((field) => field.label)).toEqual(["From month", "From year"]);
 });
 
+test("leaves a box after typing, for a site that only then counts the value", async ({ page }) => {
+  await page.setContent(`<label>To month <input></label>`);
+  await page.evaluate(() => {
+    const box = document.querySelector("input");
+    // As Workday's date: kept on leaving the box, and "06" shown as "6".
+    box.addEventListener("focusout", () => {
+      window.kept = box.value;
+      box.value = String(Number(box.value));
+    });
+  });
+  const [field] = await page.evaluate(readFormFields);
+  expect((await page.evaluate(fillFormFields, [{ id: field.id, value: "06" }])).filled).toEqual([field.id]);
+  expect(await page.evaluate(() => window.kept)).toBe("06");
+  // The same answer again is no failure, though the box now reads otherwise.
+  expect((await page.evaluate(fillFormFields, [{ id: field.id, value: "06" }])).failed).toEqual([]);
+});
+
 test("presses Add only for the section asked, and never what would send or leave", async ({ page }) => {
   await page.setContent(`
     <h3>Work Experience</h3><h4>Work Experience 1</h4><button type="button">Add Another</button>
