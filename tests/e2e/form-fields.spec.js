@@ -712,7 +712,7 @@ test("names Workday's date boxes by their heading, not the value read out", asyn
 });
 
 test("a file box is the resume's when only its section's name says so", async ({ page }) => {
-  const zone = `<div><div><div><div><div><div><p>Upload a file (5MB max)*</p>
+  const zone = `<div><div><div><div><div><div role="group" aria-labelledby="u"><p id="u">Upload a file (5MB max)*</p>
     <div><button>Select files</button><input type="file" style="display: none"></div>
     </div></div></div></div></div></div></div>`;
   await page.setContent(`

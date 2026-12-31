@@ -153,14 +153,17 @@ export function readFormFields(nameBoxes) {
     }
     return false;
   };
-  // The name of the section holding the box, however far up, while it is the
-  // only field there. Workday says "Resume/CV" only as that name.
+  // The name of a section holding the box, however far up, while it is the only
+  // field there. Workday says "Resume/CV" only as that name, with a group of its
+  // own for the upload inside.
   const resumeSection = (element) => {
-    const set = element.closest("[role='group'][aria-labelledby], fieldset");
-    if (!set || set.querySelectorAll("input:not([type='hidden']), textarea, select").length > 1) return false;
-    return namesResume(
-      clean(byIds(set.getAttribute("aria-labelledby"))) || clean(set.querySelector("legend")?.textContent),
-    );
+    let set = element.parentElement?.closest("[role='group'][aria-labelledby], fieldset");
+    while (set && set.querySelectorAll("input:not([type='hidden']), textarea, select").length <= 1) {
+      const name = clean(byIds(set.getAttribute("aria-labelledby"))) || clean(set.querySelector("legend")?.textContent);
+      if (saysResume(name) || /cover/i.test(name)) return namesResume(name);
+      set = set.parentElement?.closest("[role='group'][aria-labelledby], fieldset");
+    }
+    return false;
   };
   // Sites often hide the file box itself and show their own button round it, or
   // further off, where only the words about a resume say what it is for.
