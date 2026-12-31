@@ -151,7 +151,8 @@ test("jobs fill the latest first, never typing Present, and two at one company a
   assert.equal(typed.t1, "Lead");
   assert.equal(typed.t2, "Engineer");
   assert.equal(typed.u2, "2021");
-  assert.ok(open.includes("u1"));
+  // The job still held asks for no end date: the box beside it says so.
+  assert.ok(!open.includes("u1"));
   assert.equal(blockOf.get("w1").title, "Acme, Lead");
   assert.deepEqual(blocks[0].choices, ["Acme, Engineer", "Acme, Lead"]);
 });
@@ -246,4 +247,23 @@ test("a block keeps its entry when the page is read again, though two jobs share
     ["Lead", "Acme", "Engineer"],
   );
   assert.equal(again.keys.get("c1"), first.keys.get("c1"));
+});
+
+test("a job still held does not ask for its end date when a box says so", () => {
+  const boxes = [
+    { id: "c", label: "Company", type: "text", filled: false },
+    { id: "w", label: "I currently work here", type: "checkbox", filled: false },
+    { id: "m", label: "To month", type: "text", filled: false },
+    { id: "y", label: "To year", type: "text", filled: false },
+  ];
+  const held = { experience: [{ company: "Acme", from: "2021", to: "Present" }] };
+  assert.deepEqual(planBlocks(boxes, held).open, []);
+  // With no box to say it, the person is still asked.
+  assert.deepEqual(
+    planBlocks(
+      boxes.filter(({ id }) => id !== "w"),
+      held,
+    ).open,
+    ["m", "y"],
+  );
 });

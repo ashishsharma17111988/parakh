@@ -416,7 +416,14 @@ export function readFormFields(nameBoxes) {
 // replace: a country or state the site picked itself may be changed. One that
 // already reads right is left, and reported as neither filled nor failed.
 export async function fillFormFields(plan) {
-  const same = (a, b) => (a ?? "").replace(/\s+/g, " ").trim().toLowerCase() === String(b).trim().toLowerCase();
+  // A month may be rewritten by the site, "06" as "6".
+  const plain = (text) =>
+    String(text ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase()
+      .replace(/^0(?=\d$)/, "");
+  const same = (a, b) => plain(a) === plain(b);
   const changed = (element) => {
     for (const name of ["input", "change"]) element.dispatchEvent(new Event(name, { bubbles: true }));
   };
@@ -578,11 +585,21 @@ export async function fillFormFields(plan) {
     return true;
   }
 
+  // Entered and left as a person does: some sites, Workday's dates among them,
+  // count a value only once its box is left.
+  function writeAndLeave(element, value) {
+    element.focus({ preventScroll: true });
+    const written = write(element, value);
+    element.blur();
+    return written;
+  }
+
   // A box that suggests as it is typed in keeps only a picked suggestion. With
   // none offered, what was typed stands.
   async function typeAndPick(element, value) {
+    const suggests = value !== "" && /list|both/.test(element.getAttribute("aria-autocomplete"));
+    if (!suggests) return writeAndLeave(element, value);
     if (!write(element, value)) return false;
-    if (value === "" || !/list|both/.test(element.getAttribute("aria-autocomplete"))) return true;
     // The list can still show what was suggested before, so a match is waited for.
     let offered = false;
     for (let look = 0; look < 50; look++) {

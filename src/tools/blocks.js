@@ -185,7 +185,8 @@ export function planBlocks(fields, saved, kept = {}) {
       if (field.filled) continue;
       const offered = fits(field, entry?.[name], name);
       if (offered) plan.push({ id: field.id, value: offered, by: "code" });
-      else open.push(field.id);
+      // A job still held has no end: its tick box says so, and is offered instead.
+      else if (!(name === "to" && ticks.length && CURRENT.test(entry?.to ?? ""))) open.push(field.id);
     }
     const chosen = ours || (!box.filled && plan.some(({ id }) => id === box.id));
     (next[kind] ??= [])[at] = { entry, ours: chosen };
