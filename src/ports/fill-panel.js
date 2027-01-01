@@ -3,7 +3,7 @@
 // so it must stay self contained: no imports and no outside variables. All text
 // goes in as text, and only a real click of the person counts.
 
-// state: { mode: "button" | "busy" | "done" | "error" | "applied" | "follow" | "closed", values, open, blocks, left, note }
+// state: { mode: "button" | "busy" | "done" | "moved" | "error" | "applied" | "follow" | "closed", values, open, blocks, left, note }
 // values: what was typed. open: [{ id, label, type, options, required, draft }]
 // for the person to answer here. left: names of what only they can do.
 // blocks: [{ id, label, title, choices, pick }], one per college or job on the
@@ -23,6 +23,15 @@ export function showFillPanel(given) {
   const HANDLE = ".brand, .pill, .anchor";
   const STEP = 16;
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; // as the screen runs
+  const NEW_STEP = "You moved to a new step.";
+  const LOOK_AGAIN = 800; // ms, so a page that is only redrawing has finished
+  const CONTROLS = "input, select, textarea, button[aria-haspopup='listbox']";
+  const drawn = (element) => element.isConnected && element.getClientRects().length > 0;
+  // A site may redraw a question as a new element, so it is also known by its names.
+  const known = (element) => {
+    const names = [element.id, element.getAttribute("name"), element.labels?.[0]?.textContent];
+    return names.some(Boolean) ? names.join("\n") : element;
+  };
 
   const pageWidth = () => document.documentElement.clientWidth;
   const within = (value, room) => Math.min(Math.max(value, 0), Math.max(room, 0));
@@ -74,6 +83,30 @@ export function showFillPanel(given) {
     }
   };
   const keep = (spot) => local((store) => store.set({ [SPOT]: spot }));
+
+  // Many forms show their next step without loading a page. Once none of the
+  // questions the box was filled from is on show, its list is about a step gone by.
+  function watchForNextStep(host, mode) {
+    host.watch?.disconnect();
+    clearTimeout(host.looking);
+    host.looking = null;
+    if (mode !== "done") return;
+    const asked = [...document.querySelectorAll("[data-parakh-field]")].filter(drawn);
+    if (asked.length === 0) return;
+    const names = new Set(asked.map(known));
+    const look = () => {
+      host.looking = null;
+      if (!host.isConnected) return host.watch.disconnect();
+      const redrawn = [...document.querySelectorAll(CONTROLS)].some((one) => drawn(one) && names.has(known(one)));
+      if (redrawn || asked.some(drawn)) return;
+      // The page moving on is no reason to open a box the person put away.
+      showFillPanel({ mode: "moved", away: host.shadowRoot.querySelector(".box")?.hidden });
+    };
+    // Not put off by each change, or a page that never rests would never be looked at.
+    host.watch = new MutationObserver(() => (host.looking ??= setTimeout(look, LOOK_AGAIN)));
+    const attributeFilter = ["class", "style", "hidden", "open"];
+    host.watch.observe(document.documentElement, { subtree: true, childList: true, attributeFilter });
+  }
 
   // Dragged by its header, the small button or the icon, and by the arrow keys.
   // Box and icon move together.
@@ -337,7 +370,7 @@ export function showFillPanel(given) {
   const close = () => named(press("\u00d7", "dismiss"), "Remove the Parakh button");
 
   // Folded to its icon, the box keeps what was typed in it.
-  function fold(away) {
+  function fold(away, focus = away) {
     const root = host.shadowRoot;
     const parts = [root.querySelector(".box, .pill"), root.querySelector(".tail")];
     const anchor = root.querySelector(".anchor");
@@ -347,7 +380,7 @@ export function showFillPanel(given) {
     }
     anchor.setAttribute("aria-expanded", String(!away));
     layout(host);
-    if (away) anchor.focus();
+    if (focus) anchor.focus();
   }
 
   // The box is on a web page, which may not open one of the extension's own, so
@@ -774,10 +807,19 @@ export function showFillPanel(given) {
     return parts;
   }
 
+  // A new step has none: its one line says it all.
+  function heading(text) {
+    if (!text) return [];
+    const title = make("strong", text);
+    title.setAttribute("role", "status");
+    return [title];
+  }
+
   // What goes under the title, by what the box is for.
   function below() {
     const parts = [];
     if (state.mode === "done") parts.push(...done());
+    else if (state.mode === "moved") parts.push(make("p", NEW_STEP), press("Fill this page", "fill", "primary"));
     else if (state.note) parts.push(make("p", state.note));
     if (state.mode === "follow" && !state.done) parts.push(press("Fill this page", "fill", "primary"));
     if (state.mode === "applied" || state.mode === "closed") parts.push(press("Undo", "applied_undo", "outline"));
@@ -800,9 +842,7 @@ export function showFillPanel(given) {
       status: state.title,
       closed: "This job is closed",
     };
-    const title = make("strong", titles[state.mode]);
-    title.setAttribute("role", "status");
-    box.append(brandBar(), title);
+    box.append(brandBar(), ...heading(titles[state.mode]));
     if (state.saved) {
       const banner = make("p", state.saved, "saved");
       banner.setAttribute("role", "status");
@@ -829,7 +869,9 @@ export function showFillPanel(given) {
   if (!before || before.hidden) for (const part of [box, tail]) part.classList.add("grow");
   host.toggleAttribute("data-status", given.mode === "status");
   host.shadowRoot.replaceChildren(...parts);
+  if (state.away) fold(true, false);
   layout(host);
+  watchForNextStep(host, state.mode);
   boxes.get(state.focus)?.input?.focus();
 }
 
