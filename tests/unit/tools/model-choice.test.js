@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formToChoice, modelField, saveModelChoice } from "../../../src/tools/model-choice.js";
+import {
+  SERVICES,
+  dataNote,
+  formToChoice,
+  modelField,
+  saveModelChoice,
+  offeredModels,
+} from "../../../src/tools/model-choice.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 test("a saved key stays only while it would go to the same place", () => {
@@ -50,4 +57,26 @@ test("a key saved for Grok is not kept for Gemini", () => {
 test("OpenAI takes an optional model name", () => {
   assert.equal(formToChoice({ provider: "openai", model: " gpt-other " }, null).choice.model, "gpt-other");
   assert.equal(formToChoice({ provider: "openai", model: "" }, null).ok, true);
+});
+
+test("every service that gets data is named, with what it gets, before saving", () => {
+  for (const [provider, { sendsTo }] of Object.entries(SERVICES)) {
+    if (!sendsTo) continue;
+    const note = dataNote(provider);
+    for (const part of [sendsTo, "job page", "LinkedIn profile", "details", "questions on a form", "if you agree"])
+      assert.ok(note.includes(part), `${provider}: ${part}`);
+  }
+  assert.match(dataNote("ollama"), /stays on this computer, unless .* cloud models/);
+  assert.equal(dataNote(""), "");
+});
+
+test("nobody is asked to change Ollama's settings files", () => {
+  assert.doesNotMatch(SERVICES.ollama.steps.join(" "), /OLLAMA_ORIGINS|environment variable/);
+});
+
+test("a model in Ollama is picked from a list, and a saved one is never swapped for another", () => {
+  const installed = ["qwen3:8b", "llama3.2:latest"];
+  assert.deepEqual(offeredModels(installed, ""), { names: installed, chosen: "qwen3:8b" });
+  assert.deepEqual(offeredModels(installed, "llama3.2"), { names: installed, chosen: "llama3.2:latest" });
+  assert.deepEqual(offeredModels(installed, "removed"), { names: ["", ...installed], chosen: "" });
 });

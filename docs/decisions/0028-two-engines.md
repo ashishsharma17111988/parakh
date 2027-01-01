@@ -24,6 +24,7 @@ In the browser engine:
 - The key has to be entered in settings, where it is stored encrypted (ADR 0013). There is no `.env`.
 - The extension asks for access to the chosen service's address. It is optional and asked when the service is chosen. The store build does not ask for `http://127.0.0.1/*` at install. This replaces that part of ADR 0010.
 - A second file, the model client, may make network calls.
-- The privacy wording changes, since nothing goes to a server of ours.
+- The privacy wording changes, since nothing goes to a server of ours. The settings page holds both wordings and takes out the one that does not apply. `docs/privacy-policy.md` covers this engine.
+- Ollama refuses requests that name an extension as the sender, so Parakh leaves that out (ADR 0030).
 - Chrome stops a service worker whose request gets no answer for 30 seconds. Replies are therefore streamed. A slow local model has to be tried before release.
 - Stepping through the agent uses Chrome DevTools, or Node's inspector on a script with a scripted model. `python -m parakh.debug --pdb` still does it for the server engine.

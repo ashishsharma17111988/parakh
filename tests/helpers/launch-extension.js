@@ -9,7 +9,7 @@ import { useEngine } from "../../scripts/engine.mjs";
 // that need those pass hostPermissions, which go into a copy of the manifest.
 // The shipped manifest is not touched, and a static test pins its permissions.
 // Granting "http://*/*" and "https://*/*" this way is the following switch on.
-export async function launchExtension({ hostPermissions, engine = "server" } = {}) {
+export async function launchExtension({ hostPermissions, engine = "server", args = [] } = {}) {
   const workDir = mkdtempSync(join(tmpdir(), "parakh-"));
   let extensionPath = resolve("src");
   if (hostPermissions || engine !== "server") {
@@ -29,7 +29,7 @@ export async function launchExtension({ hostPermissions, engine = "server" } = {
     channel: "chromium",
     executablePath: process.env.PARAKH_CHROME || undefined,
     headless: true,
-    args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+    args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`, ...args],
   });
   let [worker] = context.serviceWorkers();
   worker ??= await context.waitForEvent("serviceworker");

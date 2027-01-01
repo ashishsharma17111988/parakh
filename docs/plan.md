@@ -173,7 +173,7 @@ One PR each, in this order:
 
 Testing: Playwright runs against the server build as it does today and against the browser build. In the browser build the tests play the model service, where today they play the server, so those stubs are rewritten and some expected values may change because the real planning code runs. Real services and real job sites are still checked by hand.
 
-Until step 6 the extension works exactly as it does now. `npm run build:browser` builds the other engine, where everything that calls a model works without the server. Its settings text still speaks of the server, and the store wording, the README and making it the default build are left for step 6. It has not yet been tried with a real model service.
+Until step 6 the extension works exactly as it does now. `npm run build:browser` builds the other engine, where everything that calls a model works without the server. Its settings text, the consent wording and the privacy policy (`privacy-policy.md`) now say that data goes straight to the chosen service. The rest of the README and making it the default build are left for step 6. It has not yet been tried with a real model service.
 
 ## Later
 

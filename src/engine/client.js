@@ -6,12 +6,14 @@ import { checkModel } from "./connection.js";
 import { draftDetails } from "./details.js";
 import { findSkills } from "./find-skills.js";
 import { fillForm } from "./forms.js";
+import { installedModels } from "./model/ollama.js";
 import { createModel, serviceOrigin } from "./model/providers.js";
 import { runReview } from "./review.js";
 import { suggestLine } from "./suggest.js";
 
 const GONE = "This review is no longer here. Review the job again.";
 export const STOPPED = "The review stopped unexpectedly. Try again.";
+export const ASK_FIRST = "Press Test connection and allow access, and Parakh lists the models you have.";
 const UNFINISHED = "running";
 
 export function createBrowserAgent({
@@ -80,6 +82,12 @@ export function createBrowserAgent({
     async testConnection({ model } = {}) {
       await checkModel(modelFor(model));
       return { ok: true };
+    },
+
+    async ollamaModels() {
+      const allowed = await permissions.contains({ origins: [serviceOrigin({ provider: "ollama" })] });
+      if (!allowed) throw new Error(ASK_FIRST);
+      return installedModels(http);
     },
 
     suggest: ({ skill, done, model }) => suggestLine({ skill, done, llm: modelFor(model) }),

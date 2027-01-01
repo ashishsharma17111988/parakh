@@ -1,7 +1,7 @@
 // Settings page wiring. The rules live in profile-form.js and the readers;
 // this file only connects them to the page.
 
-import { createAgent } from "../ports/agent.js";
+import { createAgent, ENGINE } from "../ports/agent.js";
 import { readResumeFile } from "../resume/read-resume-file.js";
 import { keepResume, readKeptResume, removeKeptResume } from "../tools/resume-file.js";
 import { renderBrandBar, showMenu } from "../ui/brand.js";
@@ -45,6 +45,7 @@ import { formToProfile, parseLinkedInUrl, profileToForm } from "./profile-form.j
 import { createSkillsView } from "./skills-view.js";
 import { createSkillsSource, DETAILS_SOURCE_KEY } from "../tools/skills-source.js";
 import { createAboutTabs } from "./about-tabs.js";
+import { keepEngineParts } from "./engine-parts.js";
 import { createLocationsView } from "./locations-view.js";
 import { createRefineView } from "./refine-view.js";
 import { askToFollow, createFollowView } from "../ui/follow-view.js";
@@ -53,6 +54,7 @@ import { summaries } from "./summaries.js";
 const $ = (id) => document.getElementById(id);
 const { storage, vault } = createProtectedStorage(chrome);
 const server = createAgent();
+keepEngineParts(document, ENGINE);
 const modeBoxes = () => [...document.querySelectorAll('input[name="mode"]')];
 
 function say(id, text) {
@@ -92,7 +94,14 @@ const locationsView = createLocationsView();
 createAboutTabs($("about-tabs"));
 createFollowView();
 const backToList = () => (location.hash = ""); // the rows there show what was saved
-const { loadModel } = createModelForm({ $, say, storage, server, guard, backToList });
+const { loadModel } = createModelForm({
+  $,
+  say,
+  storage,
+  server,
+  guard,
+  backToList,
+});
 
 function fillForm(profile) {
   const form = profileToForm(profile);

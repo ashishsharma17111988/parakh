@@ -3,7 +3,7 @@ README.md describes it. It is meant for this computer only."""
 
 import logging
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from typing import Annotated, Literal
@@ -21,6 +21,7 @@ from .find_skills import SkillsError, find_skills
 from .forms import fill_form
 from .jobs import Jobs, QueueFull
 from .llm import LlmError
+from .ollama import installed_models
 from .ports import JobStore, LanguageModel, WorkQueue
 from .privacy import where
 from .review import LEAST_CALLS, MOST_CALLS, USUAL_CALLS, run_review
@@ -114,6 +115,7 @@ def create_app(  # noqa: C901 (every route lives inside)
     queue: WorkQueue,
     workers: int = 2,
     clock: Callable[[], float] = time.monotonic,
+    list_ollama: Callable[[], Awaitable[list[str]]] = installed_models,
 ) -> FastAPI:
     """llm_factory(choice) gives the model for one request."""
 
@@ -208,6 +210,10 @@ def create_app(  # noqa: C901 (every route lives inside)
     async def test_connection(body: ConnectionRequest) -> dict:
         await check_model(llm_for(body.model))
         return {"ok": True}
+
+    @app.get("/ollama/models")
+    async def ollama_models() -> dict:
+        return {"models": await list_ollama()}
 
     @app.get("/reviews/{job_id}")
     async def get_review(job_id: str) -> dict:

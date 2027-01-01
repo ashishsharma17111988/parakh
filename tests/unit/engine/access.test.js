@@ -37,6 +37,7 @@ test("the browser build installs without asking for the server's address", () =>
   assert.deepEqual(manifest().host_permissions, ["http://127.0.0.1/*"]);
   useEngine(dir, "browser");
   assert.equal(manifest().host_permissions, undefined);
+  assert.ok(manifest().permissions.includes("declarativeNetRequestWithHostAccess")); // ADR 0030
   assert.equal(manifest().name, "Parakh");
   rmSync(dir, { recursive: true, force: true });
 });
