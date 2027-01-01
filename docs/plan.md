@@ -152,7 +152,7 @@ The model gives its reason before each tool call, and the trace shows it with th
 Goal: ready for the Chrome Web Store.
 Includes: accessibility pass, dark mode, README with screenshots and honest limits, `npm run build` producing a zip, final review of docs for tone.
 Done when: an end to end review on real job sites passes and the zip loads cleanly.
-Status: version 1.0.0. `npm run build` makes the store build and its zip. The browser tests cover every main feature, including one run against the real Python server. What they leave for a check by hand is listed in `docs/testing.md`.
+Status: version 1.0.0. `npm run build` makes the store build and its zip, and `npm run release` raises the version when the owner asks. The browser tests cover every main feature, including one run against the real Python server. What they leave for a check by hand is listed in `docs/testing.md`.
 
 ## Browser engine
 

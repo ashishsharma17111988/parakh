@@ -115,6 +115,10 @@ test("permissions match the allow list (change them only with an ADR)", () => {
   assert.equal(manifest.optional_permissions, undefined);
 });
 
+test("the manifest and package.json say the same version", () => {
+  assert.equal(manifest.version, JSON.parse(read(join(root, "package.json"))).version);
+});
+
 test("extension pages use a strict content security policy", () => {
   const csp = manifest.content_security_policy.extension_pages;
   assert.match(csp, /script-src 'self'/);

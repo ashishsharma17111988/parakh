@@ -51,3 +51,12 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Downloads as a zip with manifest.json at the top, as the Chrome Web Store wants it.
+      - name: Read the version
+        id: app
+        run: echo "version=$(node -p "require('./src/manifest.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parakh-chrome-v${{ steps.app.outputs.version }}
+          path: dist/
+          if-no-files-found: error
