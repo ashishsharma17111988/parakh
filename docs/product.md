@@ -39,7 +39,7 @@ This is the wording for the settings screen. It must stay true, so any change to
 The browser engine, which is the store build:
 
 > - Your resume, LinkedIn profile, skills, preferences, details, saved answers, jobs, ratings, what you write about skills and your AI key are stored in this browser, encrypted with your passphrase. If you forget the passphrase, Parakh cannot recover them and you can only reset it.
-> - AI features run in this browser. They send what they need straight to the AI service you chose, with your key. If you chose a model on this computer, it stays here.
+> - AI features run in this browser. They send what they need straight to the AI service you chose, with your key. If you chose a model that runs on this computer, it stays here.
 > - Review with AI sends the job page, your resume, LinkedIn profile, skills and preferences.
 > - Saving a changed resume or LinkedIn profile sends your profile and preferences to find your skills and, until you have approved your details, to draft them. Refine with AI sends them again, with the answers on screen. Asking for a resume line sends what you typed about the skill.
 > - Fill works in this browser and sends nothing to the AI service. Draft with AI sends the form's questions, what you wrote in their boxes, your profile, preferences, details and saved answers. Salary, visa and notice period answers you saved on a form are left out.

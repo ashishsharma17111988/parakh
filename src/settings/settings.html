@@ -89,6 +89,11 @@
           <input id="model-model" type="text" autocomplete="off" />
           <p id="model-hint" class="note"></p>
         </div>
+        <div id="model-installed-part" hidden>
+          <label for="model-installed">Model</label>
+          <select id="model-installed" aria-describedby="model-installed-note"></select>
+          <p id="model-installed-note" class="note"></p>
+        </div>
         <label for="model-calls">Most AI calls for one job review</label>
         <input id="model-calls" type="number" min="4" max="20" step="1" aria-describedby="model-calls-note" />
         <p id="model-calls-note" class="note">A review usually needs about 6. Choose from 4 to 20. You can review as many jobs as you like.</p>
@@ -130,7 +135,7 @@
         <h2 id="data-h">Where your data goes</h2>
         <ul class="note">
           <li>Your resume, LinkedIn profile, skills, preferences, details, saved answers, jobs, ratings, what you write about skills and your AI key are stored in this browser, encrypted with your passphrase. If you forget the passphrase, Parakh cannot recover them and you can only reset it.</li>
-          <li>AI features run in this browser. They send what they need straight to the AI service you chose, with your key. If you chose a model on this computer, it stays here.</li>
+          <li>AI features run in this browser. They send what they need straight to the AI service you chose, with your key. If you chose a model that runs on this computer, it stays here.</li>
           <li>Review with AI sends the job page, your resume, LinkedIn profile, skills and preferences.</li>
           <li>Saving a changed resume or LinkedIn profile sends your profile and preferences to find your skills and, until you have approved your details, to draft them. Refine with AI sends them again, with the answers on screen. Asking for a resume line sends what you typed about the skill.</li>
           <li>Fill works in this browser and sends nothing to the AI service. Draft with AI sends the form's questions, what you wrote in their boxes, your profile, preferences, details and saved answers. Salary, visa and notice period answers you saved on a form are left out.</li>

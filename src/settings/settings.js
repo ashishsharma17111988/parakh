@@ -101,8 +101,6 @@ const { loadModel } = createModelForm({
   server,
   guard,
   backToList,
-  engine: ENGINE,
-  origin: location.origin,
 });
 
 function fillForm(profile) {

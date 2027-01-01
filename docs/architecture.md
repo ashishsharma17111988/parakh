@@ -55,7 +55,8 @@ Personal data is stored encrypted by the vault (see below). The README says what
 - `activeTab` and `scripting`: read the page the user clicked on, only when they click.
 - `storage`: everything in the table above.
 - `declarativeContent`: light up the icon on job sites (ADR 0011).
-- Host permission for `http://127.0.0.1/*`, to reach the server on this computer.
+- Host permission for `http://127.0.0.1/*`, to reach the server on this computer. Not in the browser build.
+- `declarativeNetRequestWithHostAccess`, in the browser build only: reach Ollama without changing its settings (ADR 0030).
 
 - Optional `http://*/*` and `https://*/*`, asked for when the passphrase is created and on the Follow me switch (ADR 0017). `background/follow.js` then acts only on a tab opened from a reviewed job, and `background/floating.js` puts the floating icon (`content/floating.js`) on pages, which frames the popup. The toolbar icon opens the same panel, and the panel can move to a tab of its own (ADR 0019).
 

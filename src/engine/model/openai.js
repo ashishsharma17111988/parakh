@@ -154,7 +154,7 @@ export function createHostedClient({ apiKey, service, baseUrl, model, extraBody 
 
 /** Any other service with the same API. It needs an address and a model, and a
  * key only if the service asks for one. */
-export function createCompatibleClient({ apiKey, baseUrl, model, statusMessages }, io) {
+export function createCompatibleClient({ apiKey, baseUrl, model }, io) {
   return createChatClient(
     {
       service: "The model service",
@@ -168,7 +168,6 @@ export function createCompatibleClient({ apiKey, baseUrl, model, statusMessages 
         403: "The model service did not allow this request. Check the key in Parakh settings.",
         404: `The model service has no model called ${model}, or the address is wrong. With Ollama, run: ollama pull ${model}`,
         429: "The model service says requests are too fast or the key is out of quota. Try again in a minute.",
-        ...statusMessages,
       },
       apiKey,
       needsKey: "",

@@ -29,7 +29,7 @@ Encryption does not protect against software that already controls your browser 
 - ask for a resume line
 - ask for a drafted answer on a form
 
-Depending on the task, this can include your resume, LinkedIn text, skills, preferences, details, notes about a skill, the job page, the form's questions and your saved answers. Your job preferences include your notice period. Salary, visa and notice period answers you saved from a form are not sent, but anything written in your resume or LinkedIn text can be. The service handles the data under its own terms and privacy policy. If you choose a model on your own computer, Parakh sends the data only to that model.
+Depending on the task, this can include your resume, LinkedIn text, skills, preferences, details, notes about a skill, the job page, the form's questions and your saved answers. Your job preferences include your notice period. Salary, visa and notice period answers you saved from a form are not sent, but anything written in your resume or LinkedIn text can be. The service handles the data under its own terms and privacy policy. If you choose a model on your own computer, Parakh sends the data only to that model. Ollama also offers cloud models. If you choose one of those, Ollama sends the data on to its own service.
 
 **To the website you are applying on.** When you press Fill, Parakh types your details into the form and attaches your resume file. The website may receive them before you press Submit. Parakh never presses Submit.
 

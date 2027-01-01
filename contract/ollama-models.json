@@ -1,0 +1,13 @@
+{
+  "about": "What Ollama lists, and the names both engines offer. An older Ollama does not say what a model can do, so that one is kept.",
+  "answer": {
+    "models": [
+      { "name": "llama3.2:latest", "capabilities": ["completion", "tools"] },
+      { "name": "nomic-embed-text:latest", "capabilities": ["embedding"] },
+      { "name": "older:7b" },
+      { "name": "gpt-oss:120b-cloud", "remote_host": "https://ollama.com:443", "capabilities": ["completion", "tools"] }
+    ]
+  },
+  "names": ["llama3.2:latest", "older:7b", "gpt-oss:120b-cloud"],
+  "notFound": "Ollama was not found on this computer. Open it, then press Test connection."
+}

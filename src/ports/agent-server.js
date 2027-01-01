@@ -43,6 +43,7 @@ export function createAgentServer({ baseUrl = SERVER_URL, fetchFn = globalThis.f
     findSkills: (body) => call("/skills", { method: "POST", body, timeoutMs: CHECK_TIMEOUT_MS }),
     fillForm: (body) => call("/forms", { method: "POST", body, timeoutMs: CHECK_TIMEOUT_MS }),
     testConnection: (body) => call("/connection", { method: "POST", body, timeoutMs: CHECK_TIMEOUT_MS }),
+    ollamaModels: async () => (await call("/ollama/models")).models,
     add: (review) => call("/reviews", { method: "POST", body: review }),
     get: (id) => call(`/reviews/${encodeURIComponent(id)}`),
     cancel: (id) => call(`/reviews/${encodeURIComponent(id)}`, { method: "DELETE" }),

@@ -20,6 +20,11 @@ test("adds, reads and cancels reviews on this computer", async () => {
   ]);
 });
 
+test("asks the server for the models in Ollama", async () => {
+  const fetchFn = async (url) => ({ ok: true, json: async () => ({ models: [url] }) });
+  assert.deepEqual(await createAgentServer({ fetchFn }).ollamaModels(), ["http://127.0.0.1:8000/ollama/models"]);
+});
+
 test("says plainly when the server is off or refuses", async () => {
   const off = createAgentServer({
     fetchFn: async () => {

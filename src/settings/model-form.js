@@ -3,13 +3,13 @@ import {
   SERVICES,
   dataNote,
   formToChoice,
+  offeredModels,
   readModelChoice,
   saveModelChoice,
-  setupSteps,
 } from "../tools/model-choice.js";
 import { dots, el } from "../ui/dom.js";
 
-export function createModelForm({ $, say, storage, server, guard, backToList, engine, origin }) {
+export function createModelForm({ $, say, storage, server, guard, backToList }) {
   // The connection line is grey while testing, then green or red with a mark, so
   // the outcome does not rest on colour alone.
   function sayConnection(text, tone = "note") {
@@ -40,9 +40,37 @@ export function createModelForm({ $, say, storage, server, guard, backToList, en
     say("model-hint", MODEL_HINTS[provider] ?? "");
     $("model-model").placeholder = MODEL_PLACEHOLDERS[provider] ?? "";
     say("model-goes-to", dataNote(provider));
-    const steps = setupSteps(provider, { engine, origin });
+    const { steps } = SERVICES[provider];
     $("model-steps").replaceChildren(...steps.map((step) => el("li", step)));
     $("model-steps").hidden = steps.length === 0;
+    $("model-installed-part").hidden = true;
+  }
+
+  // The name box stays when the models cannot be listed, and holds the choice either way.
+  async function listInstalled() {
+    if ($("model-provider").value !== "ollama") return;
+    let found = [];
+    let note =
+      "No model that supports tools was found in Ollama. Download one as step 2 says, then press Test connection.";
+    try {
+      found = await server.ollamaModels();
+    } catch (error) {
+      note = error.message;
+    }
+    if ($("model-provider").value !== "ollama") return; // changed while Ollama answered
+    const listed = found.length > 0;
+    document.querySelector('[data-field="model"]').hidden = listed;
+    $("model-installed-part").hidden = !listed;
+    if (!listed) return say("model-hint", note);
+    const { names, chosen } = offeredModels(found, $("model-model").value.trim());
+    $("model-installed").replaceChildren(
+      ...names.map((name) => el("option", name || "Choose a model", { value: name })),
+    );
+    $("model-installed").value = $("model-model").value = chosen;
+    say(
+      "model-installed-note",
+      `${found.length === 1 ? "1 model" : `${found.length} models`} found in Ollama on this computer.`,
+    );
   }
 
   // The saved key is never put back into the page.
@@ -55,6 +83,7 @@ export function createModelForm({ $, say, storage, server, guard, backToList, en
     $("model-apiKey").placeholder = choice?.apiKey ? "A key is saved. Type to replace it." : "";
     $("model-calls").value = await readCallLimit(storage);
     showModelFields();
+    void listInstalled(); // the page does not wait for it
   }
 
   // Only the browser engine calls the service from here, so only it has to ask.
@@ -79,6 +108,11 @@ export function createModelForm({ $, say, storage, server, guard, backToList, en
     $("model-apiKey").placeholder = "";
     sayConnection("");
     showModelFields();
+    void listInstalled();
+  });
+  $("model-installed").addEventListener("change", () => {
+    $("model-model").value = $("model-installed").value;
+    sayConnection("");
   });
 
   $("model-form").addEventListener(
@@ -99,6 +133,7 @@ export function createModelForm({ $, say, storage, server, guard, backToList, en
     "click",
     guard(async () => {
       await askAccess();
+      await listInstalled();
       const result = await readModelForm();
       if (!result.ok) return;
       const button = $("model-test");

@@ -6,7 +6,7 @@ import {
   formToChoice,
   modelField,
   saveModelChoice,
-  setupSteps,
+  offeredModels,
 } from "../../../src/tools/model-choice.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
@@ -66,15 +66,17 @@ test("every service that gets data is named, with what it gets, before saving", 
     for (const part of [sendsTo, "job page", "LinkedIn profile", "details", "questions on a form", "if you agree"])
       assert.ok(note.includes(part), `${provider}: ${part}`);
   }
-  assert.match(dataNote("ollama"), /stays on this computer/);
+  assert.match(dataNote("ollama"), /stays on this computer, unless .* cloud models/);
   assert.equal(dataNote(""), "");
 });
 
-test("only the engine that is an extension is told to let itself into Ollama", () => {
-  const origin = "chrome-extension://abc";
-  const steps = setupSteps("ollama", { engine: "browser", origin });
-  assert.ok(steps.some((step) => step.includes(`OLLAMA_ORIGINS to ${origin},`)));
-  assert.match(steps.at(-1), /Save model/);
-  assert.deepEqual(setupSteps("ollama", { engine: "server", origin }), SERVICES.ollama.steps);
-  assert.deepEqual(setupSteps("openai", { engine: "browser", origin }), SERVICES.openai.steps);
+test("nobody is asked to change Ollama's settings files", () => {
+  assert.doesNotMatch(SERVICES.ollama.steps.join(" "), /OLLAMA_ORIGINS|environment variable/);
+});
+
+test("a model in Ollama is picked from a list, and a saved one is never swapped for another", () => {
+  const installed = ["qwen3:8b", "llama3.2:latest"];
+  assert.deepEqual(offeredModels(installed, ""), { names: installed, chosen: "qwen3:8b" });
+  assert.deepEqual(offeredModels(installed, "llama3.2"), { names: installed, chosen: "llama3.2:latest" });
+  assert.deepEqual(offeredModels(installed, "removed"), { names: ["", ...installed], chosen: "" });
 });

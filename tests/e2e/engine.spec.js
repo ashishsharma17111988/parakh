@@ -1,5 +1,6 @@
 // What a person does that calls the model, on the engine that needs no server
 // (ADR 0028). The AI service is played by a stub, and nothing listens for a server.
+import { createServer } from "node:http";
 import { test, expect } from "@playwright/test";
 import { launchExtension } from "../helpers/launch-extension.js";
 import { MODEL_URL } from "../helpers/model-stub.js";
@@ -33,15 +34,31 @@ const replies = {
   },
 };
 
+// Refuses whoever names an extension as the sender, as the real Ollama does.
+const ollamaCalls = [];
+const ollama = createServer(async (request, response) => {
+  if (request.headers.origin?.startsWith("chrome-extension://")) return response.writeHead(403).end();
+  response.setHeader("content-type", "application/json");
+  if (request.url === "/api/tags")
+    return response.end(JSON.stringify({ models: [{ name: "llama3.2:latest" }, { name: "qwen3:8b" }] }));
+  let body = "";
+  for await (const part of request) body += part;
+  ollamaCalls.push(JSON.parse(body).model);
+  response.end(JSON.stringify({ choices: [{ message: replies.ping() }] }));
+});
+
 let extension;
 let context;
 let settings;
 const asked = [];
 
 test.beforeAll(async () => {
+  await new Promise((ready) => ollama.listen(0, "127.0.0.1", ready));
   extension = await launchExtension({
     engine: "browser",
-    hostPermissions: ["https://api.openai.com/*", "http://careers.test/*"],
+    hostPermissions: ["https://api.openai.com/*", "http://careers.test/*", "http://localhost/*"],
+    // The person running the tests may have the real Ollama on its usual port.
+    args: [`--host-resolver-rules=MAP localhost:11434 127.0.0.1:${ollama.address().port}`],
   });
   context = extension.context;
   await context.route(MODEL_URL, async (route) => {
@@ -62,7 +79,10 @@ test.beforeAll(async () => {
   await settings.getByRole("button", { name: "Create passphrase" }).click();
 });
 
-test.afterAll(() => extension?.close());
+test.afterAll(async () => {
+  await extension?.close();
+  ollama.close();
+});
 
 test("settings says data goes straight to the chosen service, and never speaks of a server", async () => {
   await settings.goto(`${extension.settingsUrl}#security`);
@@ -73,10 +93,22 @@ test("settings says data goes straight to the chosen service, and never speaks o
   const service = settings.getByLabel("Service", { exact: true });
   await service.selectOption("claude");
   await expect(settings.getByText(/to Anthropic\. That can be the job page, .* if you agree/)).toBeVisible();
-  await service.selectOption("ollama");
-  const origin = await settings.evaluate("location.origin");
-  await expect(settings.getByText(`OLLAMA_ORIGINS to ${origin},`)).toBeVisible();
   expect(await settings.locator("body").textContent()).not.toContain("Parakh server");
+});
+
+test("Ollama works as installed, with its models in a list", async () => {
+  await settings.goto(`${extension.settingsUrl}#model`);
+  await settings.getByLabel("Service", { exact: true }).selectOption("ollama");
+  await expect(settings.getByText("2 models found in Ollama on this computer.")).toBeVisible();
+  await expect(settings.getByLabel("Model name")).toBeHidden();
+  await settings.getByLabel("Model", { exact: true }).selectOption("qwen3:8b");
+  await settings.getByRole("button", { name: "Test connection" }).click();
+  await expect(settings.getByRole("status").filter({ hasText: "Connected" })).toBeVisible();
+  expect(ollamaCalls).toEqual(["qwen3:8b"]);
+
+  await settings.getByLabel("Service", { exact: true }).selectOption("openai");
+  await expect(settings.getByLabel("Model name")).toBeVisible();
+  await expect(settings.getByLabel("Model", { exact: true })).toBeHidden();
 });
 
 test("Test connection reaches the chosen service", async () => {

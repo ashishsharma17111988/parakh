@@ -61,9 +61,10 @@ export const SERVICES = Object.freeze({
     fields: ["model"],
     sendsTo: "",
     steps: [
-      "Install Ollama from ollama.com and keep it running.",
-      "Download a model that supports tools, for example: ollama pull llama3.2",
-      "Enter the model's name below, press Test connection, then Save model.",
+      "Install Ollama from ollama.com and open it.",
+      "Download a model that supports tools. In the Ollama app, pick one and send it a message, or run: ollama pull llama3.2",
+      "In the Ollama app's settings, set Context length to 32k or more, so a resume and a job page both fit.",
+      "Choose the model below, press Test connection, then Save model.",
     ],
   },
   compatible: {
@@ -81,7 +82,8 @@ export const SERVICES = Object.freeze({
 /** What leaves the browser, shown above Save so that saving is agreeing to it. */
 export function dataNote(provider) {
   const { sendsTo } = SERVICES[provider];
-  if (provider === "ollama") return "No key needed. What Parakh sends to Ollama stays on this computer.";
+  if (provider === "ollama")
+    return "No key needed. What Parakh sends to Ollama stays on this computer, unless you choose one of Ollama's cloud models.";
   if (!sendsTo) return "";
   return (
     `When you use AI, or save a changed resume or LinkedIn profile, Parakh sends what the task needs to ${sendsTo}. ` +
@@ -90,13 +92,12 @@ export function dataNote(provider) {
   );
 }
 
-/** Ollama refuses requests from extensions it was not told about. The server
- * engine is not an extension, so only the browser engine needs the extra step. */
-export function setupSteps(provider, { engine, origin }) {
-  const { steps } = SERVICES[provider];
-  if (provider !== "ollama" || engine !== "browser") return steps;
-  const allow = `Let Parakh use it: set the environment variable OLLAMA_ORIGINS to ${origin}, then quit Ollama and start it again.`;
-  return [...steps.slice(0, -1), allow, steps.at(-1)];
+/** The names to offer and the one to start on. A name that is not in Ollama
+ * starts on none, so that saving never swaps the model without a word. */
+export function offeredModels(installed, current) {
+  const chosen = installed.find((name) => name === current || name === `${current}:latest`);
+  if (chosen || !current) return { names: installed, chosen: chosen ?? installed[0] };
+  return { names: ["", ...installed], chosen: "" };
 }
 
 const THIS_COMPUTER = new Set(["localhost", "127.0.0.1", "[::1]"]);
