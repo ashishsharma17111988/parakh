@@ -4,8 +4,7 @@
 
 import { createStorage } from "../ports/storage.js";
 import { createVaultStorage } from "../ports/vault-storage.js";
-import { RUN_KEY, TRACE_KEY } from "../agent/run-view.js";
-import { FILL_CACHE_KEY } from "../tools/fill-cache.js";
+import { FLOATING_KEY, JOB_SITES_KEY } from "../tools/floating-keys.js";
 import { CALL_LIMIT_KEY } from "../tools/call-limit.js";
 import { MODEL_KEY } from "../tools/model-choice.js";
 import { APPLICATIONS_KEY } from "../tools/applications.js";
@@ -18,7 +17,7 @@ import { createVaultService } from "./vault.js";
 import { SAVED_ANSWERS_KEY } from "../tools/answer-bank.js";
 
 // Everything the user typed or saved, including a model service's key.
-// Earlier builds saved an OpenAI key here. Reset still erases it.
+// Earlier builds saved an OpenAI key here.
 const OLD_KEY = "apiKey";
 export const PROTECTED_KEYS = [
   PROFILE_KEY,
@@ -35,6 +34,9 @@ export const PROTECTED_KEYS = [
   OLD_KEY,
 ];
 
+// The worker's own, which icons already on pages watch. Nothing personal.
+const KEPT_ON_RESET = [FLOATING_KEY, JOB_SITES_KEY];
+
 export function createProtectedStorage(chromeApi) {
   const local = createStorage(chromeApi.storage.local);
   const session = createStorage(chromeApi.storage.session);
@@ -42,11 +44,10 @@ export function createProtectedStorage(chromeApi) {
     local,
     session,
     clock: { now: () => new Date() },
+    // All of it, so that a key added later is not forgotten here.
     onReset: async () => {
-      for (const key of PROTECTED_KEYS) await local.remove(key);
-      await session.remove(RUN_KEY);
-      await session.remove(TRACE_KEY);
-      await session.remove(FILL_CACHE_KEY);
+      await local.removeAllBut(KEPT_ON_RESET);
+      await session.removeAllBut();
     },
   });
   const storage = createVaultStorage({ storage: local, vault, protectedKeys: PROTECTED_KEYS });

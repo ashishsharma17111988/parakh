@@ -34,6 +34,17 @@ test("ordinary words and letters inside words are not skills", () => {
   assert.equal(result.verdict, "Not enough to judge");
 });
 
+test("ordinary words do not count as skills, in the posting or the resume", () => {
+  assert.deepEqual(check("An opportunity to excel. Swift action, and react quickly.").missing, []);
+  assert.deepEqual(check("We need React.", { ...profile, resumeText: "I react quickly." }).missing, ["react"]);
+  assert.deepEqual(check("We need React.", { ...profile, resumeText: "Built with React." }).found, ["react"]);
+});
+
+test("the age of the company is not the experience asked for", () => {
+  const result = check("We have been around for 25 years. You have 5+ years of experience.");
+  assert.equal(result.requirements[0].text, "5+ years: you say 6");
+});
+
 test("a skill the user lists that nobody else knows is still found", () => {
   assert.deepEqual(check("Experience with COBOL is needed.", { ...profile, skills: ["COBOL"] }).found, ["cobol"]);
 });

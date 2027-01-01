@@ -7,9 +7,10 @@ import { join } from "node:path";
 
 const from = join("node_modules", "pdfjs-dist");
 const to = join("src", "vendor", "pdfjs");
+// The legacy build, because the other one needs a newer Chrome than the manifest asks for.
 const files = [
-  ["build/pdf.min.mjs", "pdf.min.mjs"],
-  ["build/pdf.worker.min.mjs", "pdf.worker.min.mjs"],
+  ["legacy/build/pdf.min.mjs", "pdf.min.mjs"],
+  ["legacy/build/pdf.worker.min.mjs", "pdf.worker.min.mjs"],
   ["LICENSE", "LICENSE"],
 ];
 

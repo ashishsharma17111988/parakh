@@ -2,6 +2,9 @@
 // no model. It can spot skills it knows and a few stated requirements. It cannot
 // tell a must have from a nice to have, so it gives no score.
 
+import { ALSO_WORDS, createMeantAsSkill, escape } from "./skill-words.js";
+import { statedYears } from "./stated-years.js";
+
 // Names that mean the same thing, the first one shown. The browser engine uses
 // these too, and a test holds them to the server's (server/parakh/tools/skills.py).
 export const ALIAS_GROUPS = [
@@ -95,12 +98,19 @@ export const squash = (name) =>
 const GROUP_BY_KEY = new Map(SKILL_GROUPS.flatMap((group) => group.map((name) => [squash(name), group])));
 const groupOf = (skill) => GROUP_BY_KEY.get(squash(skill)) ?? [skill.toLowerCase()];
 
-const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 const wordsFor = (form) => new RegExp(`(?<![a-z0-9+#])${escape(form)}(?![a-z0-9+#])`, "gi");
 // Very short forms such as "js" are skipped: they appear inside other words.
 const searchable = (group) => group.filter((form) => (form.length >= 3 || /[+#]/.test(form)) && !TOO_COMMON.has(form));
-const mentions = (text, group) => searchable(group).some((form) => wordsFor(form).test(text));
+
+const plainNames = SKILL_GROUPS.flat().filter((name) => !ALSO_WORDS.has(name) && !TOO_COMMON.has(name));
+const meantAsSkill = createMeantAsSkill(plainNames);
+
+const mentions = (text, group) =>
+  searchable(group).some((form) =>
+    ALSO_WORDS.has(form)
+      ? [...text.matchAll(wordsFor(form))].some((match) => meantAsSkill(text, match))
+      : wordsFor(form).test(text),
+  );
 
 // The names a posting uses for one skill, as it writes them, when that is worth
 // saying: another name than ours, or two of them. Otherwise nothing.
@@ -117,9 +127,6 @@ export function showsSkill(text, skill) {
   const lower = text.toLowerCase();
   return groupOf(skill).some((form) => wordsFor(form).test(lower));
 }
-
-const YEARS = /(\d{1,2})\s*(?:\+|(?:-|to)\s*\d{1,2})?\s*(?:years|yrs)(?:[^.\n]{0,40}?experience)?/;
-const statedYears = (text) => Number(YEARS.exec(text)?.[1] ?? NaN);
 
 function requirements(posting, profileText, preferences) {
   const found = [];
@@ -146,11 +153,10 @@ function verdict(found, missing) {
 }
 
 export function quickCheck(page, profile) {
-  const posting = page.text.toLowerCase();
-  const profileText = `${profile.resumeText}\n${profile.linkedinText}`.toLowerCase();
+  const profileText = `${profile.resumeText}\n${profile.linkedinText}`;
   const own = profile.skills.map(groupOf);
   const groups = [...new Set([...own, ...SKILL_GROUPS])];
-  const asked = groups.filter((group) => mentions(posting, group));
+  const asked = groups.filter((group) => mentions(page.text, group));
   const has = (group) => own.includes(group) || mentions(profileText, group);
   const found = asked.filter(has).map((group) => group[0]);
   const missing = asked.filter((group) => !has(group)).map((group) => group[0]);
@@ -163,6 +169,6 @@ export function quickCheck(page, profile) {
     verdict: verdict(found.length, missing.length),
     found,
     missing,
-    requirements: requirements(posting, profileText, profile.preferences),
+    requirements: requirements(page.text.toLowerCase(), profileText.toLowerCase(), profile.preferences),
   };
 }

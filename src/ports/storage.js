@@ -22,6 +22,11 @@ export function createStorage(area) {
       await area.remove(key);
     },
 
+    async removeAllBut(kept = []) {
+      const keys = Object.keys(await area.get(null));
+      await area.remove(keys.filter((key) => !kept.includes(key)));
+    },
+
     update(key, updater) {
       const run = queue.then(async () => {
         const current = (await area.get(key))[key];

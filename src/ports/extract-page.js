@@ -2,8 +2,6 @@
 // stay self contained: no imports and no outside variables. It prefers the
 // main content area and falls back to the whole body.
 
-// jobOnly: leave out what is on a job page besides the job, such as sidebars and
-// other openings, so their skills are not counted against this one.
 // jobOnly, for a check: press "See more" and the like so the whole job is read,
 // and leave out what is on the page besides the job, such as sidebars and other
 // openings, so their skills are not counted against this one. Then it returns a

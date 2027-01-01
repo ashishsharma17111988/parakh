@@ -19,6 +19,8 @@ Both answer the same calls as `ports/agent-server.js`, so the popup, settings, F
 
 A change to the agent is made twice. Shared cases that both engines must answer the same way keep them in step, and CI runs both.
 
+`npm run build` makes the browser engine and the zip for the store, so that the wrong build is not uploaded by mistake. `npm run build:server` makes the other one. Loading `src` as it is gives the server engine.
+
 In the browser engine:
 
 - The key has to be entered in settings, where it is stored encrypted (ADR 0013). There is no `.env`.

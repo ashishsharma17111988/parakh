@@ -5,23 +5,32 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { useEngine } from "../../scripts/engine.mjs";
 
+function openFillBox(extensionPath) {
+  const file = join(extensionPath, "ports", "fill-panel.js");
+  const source = readFileSync(file, "utf8");
+  const open = source.replace('attachShadow({ mode: "closed" })', 'attachShadow({ mode: "open" })');
+  if (open === source) throw new Error("The Fill box is no longer closed to the page");
+  writeFileSync(file, open);
+}
+
 // A test cannot click the toolbar icon or Chrome's permission prompt. Tests
 // that need those pass hostPermissions, which go into a copy of the manifest.
 // The shipped manifest is not touched, and a static test pins its permissions.
-// Granting "http://*/*" and "https://*/*" this way is the following switch on.
-export async function launchExtension({ hostPermissions, engine = "server", args = [] } = {}) {
+// The Fill box is closed to the page, and so to Playwright, so the copy opens it
+// unless sealed. Granting "http://*/*" and "https://*/*" this way is the following switch on.
+export async function launchExtension({ hostPermissions, engine = "server", sealed = false, args = [] } = {}) {
   const workDir = mkdtempSync(join(tmpdir(), "parakh-"));
-  let extensionPath = resolve("src");
-  if (hostPermissions || engine !== "server") {
-    extensionPath = join(workDir, "extension");
-    cpSync(resolve("src"), extensionPath, { recursive: true });
-    useEngine(extensionPath, engine);
+  const extensionPath = join(workDir, "extension");
+  cpSync(resolve("src"), extensionPath, { recursive: true });
+  useEngine(extensionPath, engine);
+  if (!sealed) openFillBox(extensionPath);
+  if (hostPermissions) {
     const file = join(extensionPath, "manifest.json");
     writeFileSync(
       file,
       JSON.stringify({
         ...JSON.parse(readFileSync(file, "utf8")),
-        ...(hostPermissions && { host_permissions: hostPermissions }),
+        host_permissions: hostPermissions,
       }),
     );
   }

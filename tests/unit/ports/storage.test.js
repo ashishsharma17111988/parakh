@@ -7,11 +7,15 @@ function fakeArea() {
   return {
     data,
     async get(key) {
+      if (key === null) return { ...data };
       return key in data ? { [key]: data[key] } : {};
     },
     async set(obj) {
       await new Promise((r) => setTimeout(r, 1));
       Object.assign(data, obj);
+    },
+    async remove(keys) {
+      for (const key of keys) delete data[key];
     },
   };
 }
@@ -37,4 +41,14 @@ test("a failing update does not block later ones", async () => {
     }),
   );
   assert.equal(await storage.update("k", () => 5), 5);
+});
+
+test("everything is removed but what is named", async () => {
+  const area = fakeArea();
+  const storage = createStorage(area);
+  for (const key of ["a", "b", "c"]) await storage.set(key, 1);
+  await storage.removeAllBut(["b"]);
+  assert.deepEqual(area.data, { b: 1 });
+  await storage.removeAllBut();
+  assert.deepEqual(area.data, {});
 });

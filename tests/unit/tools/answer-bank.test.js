@@ -48,6 +48,16 @@ test("secrets, identity numbers and empty answers are never kept", async () => {
   assert.equal(neverSave("Expected salary"), false);
 });
 
+test("words that only look like a secret are still kept", () => {
+  const fine = ["PIN code", "Postal pincode", "Can you relocate PAN India?", "Years in the banking domain"];
+  assert.deepEqual(fine.filter(neverSave), []);
+  const secret = ["PIN", "ATM PIN code", "PAN", "PAN card number", "Bank name", "Banking details"];
+  assert.deepEqual(
+    secret.filter((label) => !neverSave(label)),
+    [],
+  );
+});
+
 test("the list has a limit, and bad stored data reads as empty", async () => {
   const storage = memoryStorage();
   const many = Array.from({ length: MAX_SAVED + 5 }, (_, i) => ({ question: `Question ${i}`, value: "x" }));

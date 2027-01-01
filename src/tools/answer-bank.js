@@ -10,8 +10,9 @@ export const MAX_SAVED_ANSWER = 2000;
 const MAX_ALSO = 10;
 
 // Secrets and identity numbers are never kept, whoever typed them.
+// A postal PIN code, "PAN India" and the banking industry are not among them.
 const NEVER =
-  /password|passcode|one.?time|\botp\b|verification code|\bpin\b|\bcvv\b|card number|bank|account number|\bifsc\b|aadhaar|\bpan\b|passport|social security|\bssn\b|national id/i;
+  /password|passcode|one.?time|\botp\b|verification code|\bpin\b(?![\s-]*code)|\b(?:atm|card|login|security)\b.*\bpin\b|\bcvv\b|card number|\bbank\b|\bbanking (?:details|information)|account number|\bifsc\b|aadhaar|\bpan\b(?![\s-]*india\b)|passport|social security|\bssn\b|national id/i;
 // A long answer about this employer must not turn up on another one's form.
 const ABOUT_THEM = /company|\bwhy\b|\bus\b|\brole\b|position|team|\bjoin|\bthis\b/i;
 

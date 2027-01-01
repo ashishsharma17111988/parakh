@@ -1,6 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { showFillPanel } from "../../src/ports/fill-panel.js";
+import { openFillBoxes } from "../helpers/open-fill-boxes.js";
 import { readFormFields } from "../../src/ports/form-fields.js";
+
+test.beforeEach(({ page }) => openFillBoxes(page));
 
 // Two steps of one form, as a site that never loads a new page shows them.
 async function filled(page) {

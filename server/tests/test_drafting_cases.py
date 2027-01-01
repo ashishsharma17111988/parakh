@@ -196,6 +196,26 @@ FORMS = {
         "fields": [_field(19, "Years of experience with Kafka")],
         "useAi": True,
     },
+    "only real bank and PAN questions are the person's own": {
+        "replies": [
+            _asks(
+                _fill(
+                    ("f21", "I have built 3 banking services in Node.js."),
+                    ("f22", "I am happy to travel anywhere."),
+                    ("f23", "Some bank"),
+                    ("f24", "ABCDE"),
+                )
+            )
+        ],
+        "fields": [
+            _field(21, "Describe your banking domain experience", "textarea"),
+            _field(22, "Can you travel PAN India?", "textarea"),
+            _field(23, "Bank name", "textarea"),
+            _field(24, "PAN", "textarea"),
+        ],
+        "useAi": True,
+        **FORM,
+    },
     "the model fails": {"replies": [], "fields": [_field(1, "Email"), _field(18, "Why us?")], "useAi": True, **FORM},
     "no profile": {"replies": [], "fields": [_field(8, "Notice period in days")], "profile": {}},
 }

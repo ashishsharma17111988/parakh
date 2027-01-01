@@ -24,8 +24,8 @@ Who it is for, what other tools get wrong and the two phase plan are in `docs/pr
 | 4 | OpenAI client, page reader, settings | done |
 | 5 | Popup with live reasoning chain, end to end | done |
 | 6 | Tracker and enhancements | done |
-| 7 | Apply assist (fills forms, never submits) | in progress |
-| 8 | Polish, docs, release zip | planned |
+| 7 | Apply assist (fills forms, never submits) | done |
+| 8 | Polish, docs, release zip | in review |
 
 ## 0. Plan and context files
 
@@ -100,7 +100,7 @@ Applied check: a page that says the application was received, or that you alread
 
 Parakh on the page: while access to all websites is allowed, a floating icon in the bottom right corner and the toolbar icon both open Parakh as a panel on the page. The panel can be minimized, closed, or moved to its own tab (ADR 0019).
 
-Company sites: with a Follow me switch that is off at first, at the top of the popup and on the Settings home page, Parakh follows a reviewed job to the company's website and offers to fill the form (ADR 0017). The popup says when you already applied to the job on screen, and a rated job can be marked as already applied. A watched or followed page that says the job takes no more applications marks it Closed, with Undo, by matching common wordings, with no model call. The page is read again for a few seconds, since many career sites fill it in after loading. A rated job can also be marked closed by hand. Opening the popup on a closed job's page shows only that it is closed, with Undo, and no rating or buttons; a LinkedIn posting is matched by its number, whatever tracking is on the link.
+Company sites: with a Follow me switch, asked for when the passphrase is created, at the top of the popup and on the Settings home page, Parakh follows a reviewed job to the company's website and offers to fill the form (ADR 0017). The popup says when you already applied to the job on screen, and a rated job can be marked as already applied. A watched or followed page that says the job takes no more applications marks it Closed, with Undo, by matching common wordings, with no model call. The page is read again for a few seconds, since many career sites fill it in after loading. A rated job can also be marked closed by hand. Opening the popup on a closed job's page shows only that it is closed, with Undo, and no rating or buttons; a LinkedIn posting is matched by its number, whatever tracking is on the link.
 
 ## Python server
 
@@ -132,14 +132,14 @@ Decided on 2026-12-24, and it replaces anything below that says otherwise:
 - The separate answer helper and the cover note are dropped.
 Includes: a `fill_application_form` tool that fills known fields on the current page and then stops. It never clicks submit, next or send. It returns what it filled and what it could not. Pressing Fill is the approval (see ADR 0005 and 0015). Sensitive fields (salary, visa and sponsorship, notice period, relocation, demographic questions) stay empty unless the user saved an answer for that exact question, and the fill report lists them as needing the user's answer.
 Scope: tested on a fixture form only. Real sites come next, one at a time, after reading each site's terms. LinkedIn is the riskiest and comes last, if at all.
-Marking applied (chosen by the owner): a job becomes Applied only when an application really goes out, never by hand. Until then Apply only opens the posting and shows the job as Applying. After filling, Parakh watches that tab for the user's submit and then marks the job. It will not always see it: a site may submit in steps or without a normal form, or move to another address, where `activeTab` access ends. When it cannot tell, the popup asks "Did you submit this application?" the next time it opens. Jobs applied to without Parakh stay as they were.
+Marking applied (chosen by the owner): a job becomes Applied only when an application really goes out: Parakh sees it sent, or the person says so with "I already applied". Until then Apply only opens the posting and shows the job as Applying. After filling, Parakh watches that tab for the user's submit and then marks the job. It will not always see it: a site may submit in steps or without a normal form, or move to another address, where `activeTab` access ends. When it cannot tell, the popup asks "Did you submit this application?" the next time it opens. Jobs applied to without Parakh stay as they were.
 Mockup first: approval prompt and fill report.
 Tests: tool never triggers a submit control (static and e2e), approval denied means nothing is filled, unknown fields are reported not guessed.
 Done when: on the fixture form the agent reviews, asks approval, fills, and the form is still unsubmitted.
 
 Added: remembered answers. On an application form the user presses "Remember my answers". Parakh reads the fields they filled (label, type, value) and shows a checklist. Only ticked items are saved, locally, and the list is editable in settings. Never saved: passwords, card or bank numbers, government ID numbers, one time codes, anything the user does not tick. Later forms are matched by the normalised question text and field type (dropdowns by option text). Sensitive questions (salary, visa, notice period, relocation, demographics) fill only from an answer saved for that exact question. The extension needs one visible place for this: a "Remember my answers" button in the popup on application pages, and a saved answers section in settings, so people can find it without being told. Mockup first: that section and the remember checklist.
 
-Status: "Your details" is built. The model drafts them (`POST /details`), the person checks and saves them. Form filling is built and tested on the fixture form, with a button that stays on the website (ADR 0015). Answers typed on the panel are saved and reused, with a Saved answers settings page. Pressing Save is the consent, so there is no tick list. Still to do: "Did you submit this application?".
+Status: "Your details" is built. The model drafts them (`POST /details`), the person checks and saves them. Form filling is built, with a button that stays on the website (ADR 0015), and has been tried on a few real hiring systems. Answers typed on the panel are saved and reused, with a Saved answers settings page. Pressing Save is the consent, so there is no tick list. When Parakh cannot tell, it asks whether you finished the application.
 
 Keys and personal details are now kept out of the trace and the server window (ADR 0018).
 
@@ -152,11 +152,11 @@ The model gives its reason before each tool call, and the trace shows it with th
 Goal: ready for the Chrome Web Store.
 Includes: accessibility pass, dark mode, README with screenshots and honest limits, `npm run build` producing a zip, final review of docs for tone.
 Done when: an end to end review on real job sites passes and the zip loads cleanly.
-Status: the browser tests now cover every main feature, including one run against the real Python server. What they leave for a check by hand is listed in `docs/testing.md`.
+Status: version 1.0.0. `npm run build` makes the store build and its zip. The browser tests cover every main feature, including one run against the real Python server. What they leave for a check by hand is listed in `docs/testing.md`.
 
 ## Browser engine
 
-Status: in progress (ADR 0028), steps 1 to 5 done, and the permission part of step 6. It lets the store build work with no server. Iteration 8 is finished on top of it.
+Status: done (ADR 0028). The store build works with no server.
 
 The browser engine does everything the server does when the work starts, including fixes made meanwhile. Fixes already in the extension, such as how forms are read and filled, serve both engines and need no porting.
 
@@ -173,7 +173,7 @@ One PR each, in this order:
 
 Testing: Playwright runs against the server build as it does today and against the browser build. In the browser build the tests play the model service, where today they play the server, so those stubs are rewritten and some expected values may change because the real planning code runs. Real services and real job sites are still checked by hand.
 
-Until step 6 the extension works exactly as it does now. `npm run build:browser` builds the other engine, where everything that calls a model works without the server. Its settings text, the consent wording and the privacy policy (`privacy-policy.md`) now say that data goes straight to the chosen service. The rest of the README and making it the default build are left for step 6. It has not yet been tried with a real model service.
+`npm run build` makes the browser build, and `npm run build:server` the other one. In the browser build the settings text, the consent wording and the privacy policy (`privacy-policy.md`) say that data goes straight to the chosen service. The owner has run it with an OpenAI key. The other services have not been tried in it.
 
 ## Later
 
