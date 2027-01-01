@@ -27,7 +27,7 @@ if (engine === "browser") {
     .map((entry) => join(entry.parentPath, entry.name))
     .sort()
     .map((file) => ({ name: relative(dist, file).split(sep).join("/"), data: readFileSync(file) }));
-  const target = `parakh-${version}.zip`;
+  const target = `parakh-chrome-v${version}.zip`;
   writeFileSync(join(root, target), zip(files));
   console.log(`Packed ${files.length} files into ${target}, ready to upload to the Chrome Web Store`);
 }

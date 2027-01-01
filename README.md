@@ -51,8 +51,11 @@ Commands:
 npm test
 npm run lint
 npm run test:e2e
-npm run build          the store version, in dist/ and as a zip
+npm run build          the store version, in dist/ and as parakh-chrome-v<version>.zip
 npm run build:server   the version that uses the Python server
+npm run release -- minor   raise the version (or patch, major, or a number such as 1.2.0)
 ```
+
+A build never changes the version. The Chrome Web Store takes each version once, so raise it in the pull request that prepares the next upload. GitHub also keeps the store zip of every build that passed: open the run under Actions and download `parakh-chrome-v<version>`.
 
 Read `AGENTS.md` before contributing.

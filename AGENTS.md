@@ -44,6 +44,7 @@ npm run lint        eslint for mistakes, prettier for style
 npm run format      let prettier fix the style
 npm run build       the store build: src copied to dist with the browser engine, and its zip (ADR 0028)
 npm run build:server   the same with the engine that needs server/, and no zip
+npm run release -- minor   raises the version in package.json and the manifest. Only when the owner asks for a release
 ```
 
 In `server/`, after `pip install -r requirements-dev.txt`:
