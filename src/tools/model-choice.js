@@ -4,11 +4,11 @@
 export const MODEL_KEY = "modelChoice";
 
 export const SERVICES = Object.freeze({
-  "": { label: "Choose a service", fields: [], goesTo: "", steps: [] },
+  "": { label: "Choose a service", fields: [], sendsTo: "", steps: [] },
   openai: {
     label: "OpenAI",
     fields: ["apiKey", "model"],
-    goesTo: "Your resume and the job text go to OpenAI.",
+    sendsTo: "OpenAI",
     steps: [
       "Sign in at platform.openai.com and add billing. A ChatGPT subscription does not include this.",
       "Create a key under API keys.",
@@ -18,7 +18,7 @@ export const SERVICES = Object.freeze({
   claude: {
     label: "Claude",
     fields: ["apiKey", "model"],
-    goesTo: "Your resume and the job text go to Anthropic.",
+    sendsTo: "Anthropic",
     steps: [
       "Sign in at platform.claude.com and add credit. A Claude.ai subscription does not include this.",
       "Create a key under API keys.",
@@ -28,7 +28,7 @@ export const SERVICES = Object.freeze({
   grok: {
     label: "Grok",
     fields: ["apiKey", "model"],
-    goesTo: "Your resume and the job text go to Grok (api.grok.com).",
+    sendsTo: "Grok (api.grok.com)",
     steps: [
       "Sign in at console.x.ai and add credit.",
       "Create a key under API keys.",
@@ -38,7 +38,7 @@ export const SERVICES = Object.freeze({
   gemini: {
     label: "Gemini",
     fields: ["apiKey", "model"],
-    goesTo: "Your resume and the job text go to Google.",
+    sendsTo: "Google",
     steps: [
       "Sign in at aistudio.google.com.",
       "Create a key under API keys.",
@@ -48,7 +48,7 @@ export const SERVICES = Object.freeze({
   openrouter: {
     label: "OpenRouter (many models, one key)",
     fields: ["apiKey", "model"],
-    goesTo: "Your resume and the job text go to OpenRouter, which passes them to the company that runs the model.",
+    sendsTo: "OpenRouter, and through it to the company that runs the model",
     steps: [
       "Sign in at openrouter.ai and add credit.",
       "Create a key under Keys.",
@@ -59,17 +59,17 @@ export const SERVICES = Object.freeze({
   ollama: {
     label: "Ollama (on this computer)",
     fields: ["model"],
-    goesTo: "No key needed. Your resume stays on this computer.",
+    sendsTo: "",
     steps: [
       "Install Ollama from ollama.com and keep it running.",
       "Download a model that supports tools, for example: ollama pull llama3.2",
-      "Enter its name below, press Test connection, then Save model. The Parakh server on this computer talks to Ollama at localhost:11434.",
+      "Enter the model's name below, press Test connection, then Save model.",
     ],
   },
   compatible: {
     label: "Any other service",
     fields: ["baseUrl", "model", "apiKey"],
-    goesTo: "Your resume and the job text go to this address.",
+    sendsTo: "this address",
     steps: [
       "Works with any service that offers an OpenAI-compatible API, such as DeepSeek, Mistral, Groq or LM Studio. Its API guide gives the address.",
       "Enter the address, the model name and the key if it needs one. The model must support tools.",
@@ -77,6 +77,27 @@ export const SERVICES = Object.freeze({
     ],
   },
 });
+
+/** What leaves the browser, shown above Save so that saving is agreeing to it. */
+export function dataNote(provider) {
+  const { sendsTo } = SERVICES[provider];
+  if (provider === "ollama") return "No key needed. What Parakh sends to Ollama stays on this computer.";
+  if (!sendsTo) return "";
+  return (
+    `When you use AI, or save a changed resume or LinkedIn profile, Parakh sends what the task needs to ${sendsTo}. ` +
+    "That can be the job page, your resume, LinkedIn profile, skills, preferences, details, saved answers, " +
+    "what you write about a skill and the questions on a form. Press Save model if you agree."
+  );
+}
+
+/** Ollama refuses requests from extensions it was not told about. The server
+ * engine is not an extension, so only the browser engine needs the extra step. */
+export function setupSteps(provider, { engine, origin }) {
+  const { steps } = SERVICES[provider];
+  if (provider !== "ollama" || engine !== "browser") return steps;
+  const allow = `Let Parakh use it: set the environment variable OLLAMA_ORIGINS to ${origin}, then quit Ollama and start it again.`;
+  return [...steps.slice(0, -1), allow, steps.at(-1)];
+}
 
 const THIS_COMPUTER = new Set(["localhost", "127.0.0.1", "[::1]"]);
 

@@ -58,10 +58,26 @@ test.beforeAll(async () => {
   await settings.goto(extension.settingsUrl);
   await settings.getByLabel("Passphrase (at least 10 characters)", { exact: true }).fill("correct horse battery");
   await settings.getByLabel("Type it again", { exact: true }).fill("correct horse battery");
+  await expect(settings.getByRole("heading", { name: "Next, your browser asks about all websites" })).toBeVisible();
   await settings.getByRole("button", { name: "Create passphrase" }).click();
 });
 
 test.afterAll(() => extension?.close());
+
+test("settings says data goes straight to the chosen service, and never speaks of a server", async () => {
+  await settings.goto(`${extension.settingsUrl}#security`);
+  await expect(settings.getByRole("heading", { name: "Where your data goes" })).toBeVisible();
+  await expect(settings.getByRole("heading", { name: "Review server" })).toHaveCount(0);
+
+  await settings.goto(`${extension.settingsUrl}#model`);
+  const service = settings.getByLabel("Service", { exact: true });
+  await service.selectOption("claude");
+  await expect(settings.getByText(/to Anthropic\. That can be the job page, .* if you agree/)).toBeVisible();
+  await service.selectOption("ollama");
+  const origin = await settings.evaluate("location.origin");
+  await expect(settings.getByText(`OLLAMA_ORIGINS to ${origin},`)).toBeVisible();
+  expect(await settings.locator("body").textContent()).not.toContain("Parakh server");
+});
 
 test("Test connection reaches the chosen service", async () => {
   await settings.goto(`${extension.settingsUrl}#model`);

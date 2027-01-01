@@ -102,6 +102,7 @@ test("each service says what is wrong in its own words, never with the key", asy
     [{ apiKey: "k", model: "my-model" }, 404, /no model called my-model/],
     [{ provider: "grok", apiKey: "k" }, 402, /Grok account is out of credit/],
     [{ provider: "compatible", model: "m", baseUrl: "https://llm.example/v1/" }, 404, /ollama pull m/],
+    [{ provider: "ollama", model: "m" }, 403, /Set OLLAMA_ORIGINS/],
     [{ apiKey: "k" }, 500, /problem on its side/],
     [{ apiKey: "k" }, 418, /status 418/],
   ])

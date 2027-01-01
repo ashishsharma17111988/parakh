@@ -149,11 +149,19 @@ test("only the PDF reader loads the vendored library", () => {
   assert.deepEqual(hits, ["src/resume/pdf-text.js"]);
 });
 
-test("the privacy wording in settings.html matches docs/product.md", () => {
-  const wording = read("docs/product.md").match(/> (Reviews run on the Parakh server[^\n]*)/)?.[1];
-  assert.ok(wording, "docs/product.md must hold the privacy wording");
+test("the privacy wording in settings.html matches docs/product.md, for both engines", () => {
+  const product = read("docs/product.md");
+  const server = product.match(/> (Reviews run on the Parakh server[^\n]*)/)?.[1];
+  const browser = [...product.matchAll(/^> - (.+)$/gm)].map(([, item]) => item);
+  assert.ok(server && browser.length, "docs/product.md must hold the privacy wording of both engines");
   const html = read("src/settings/settings.html").replace(/\s+/g, " ");
-  assert.ok(html.includes(wording), "settings.html must show the same wording as docs/product.md");
+  const missing = [server, ...browser].filter((wording) => !html.includes(wording));
+  assert.deepEqual(missing, [], "settings.html must show the same wording as docs/product.md");
+});
+
+test("the privacy policy that settings links to is in the repository", () => {
+  const path = read("src/settings/settings.html").match(/parakh\/blob\/main\/(docs\/[\w-]+\.md)/)?.[1];
+  assert.match(read(path), /^# Parakh privacy policy/);
 });
 
 test("the docs no longer claim stored data is unencrypted, and ADR 0008 exists", () => {

@@ -1,8 +1,15 @@
 import { parseCallLimit, readCallLimit, saveCallLimit } from "../tools/call-limit.js";
-import { SERVICES, formToChoice, readModelChoice, saveModelChoice } from "../tools/model-choice.js";
+import {
+  SERVICES,
+  dataNote,
+  formToChoice,
+  readModelChoice,
+  saveModelChoice,
+  setupSteps,
+} from "../tools/model-choice.js";
 import { dots, el } from "../ui/dom.js";
 
-export function createModelForm({ $, say, storage, server, guard, backToList }) {
+export function createModelForm({ $, say, storage, server, guard, backToList, engine, origin }) {
   // The connection line is grey while testing, then green or red with a mark, so
   // the outcome does not rest on colour alone.
   function sayConnection(text, tone = "note") {
@@ -32,8 +39,8 @@ export function createModelForm({ $, say, storage, server, guard, backToList }) 
       part.hidden = !SERVICES[provider].fields.includes(part.dataset.field);
     say("model-hint", MODEL_HINTS[provider] ?? "");
     $("model-model").placeholder = MODEL_PLACEHOLDERS[provider] ?? "";
-    say("model-goes-to", SERVICES[provider].goesTo);
-    const { steps } = SERVICES[provider];
+    say("model-goes-to", dataNote(provider));
+    const steps = setupSteps(provider, { engine, origin });
     $("model-steps").replaceChildren(...steps.map((step) => el("li", step)));
     $("model-steps").hidden = steps.length === 0;
   }

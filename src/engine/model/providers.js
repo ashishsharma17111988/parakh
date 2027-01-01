@@ -18,6 +18,8 @@ export const HOSTED = {
   openrouter: { service: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "", extraBody: {} },
 };
 export const OLLAMA_URL = "http://localhost:11434/v1";
+const OLLAMA_REFUSED =
+  "Ollama does not let Parakh in yet. Set OLLAMA_ORIGINS as the steps under AI model in Parakh settings say, then restart Ollama.";
 const THIS_COMPUTER = ["localhost", "127.0.0.1", "[::1]"];
 
 // Where a choice's requests go, as the permission the browser asks for, or null
@@ -36,7 +38,8 @@ function compatible({ provider, baseUrl, model, apiKey }, io) {
   const { protocol, hostname } = new URL(address);
   if (protocol !== "https:" && !(protocol === "http:" && THIS_COMPUTER.includes(hostname)))
     throw new Error("The address must start with https:// unless the service is on this computer.");
-  return createCompatibleClient({ apiKey, baseUrl: address, model }, io);
+  const statusMessages = provider === "ollama" ? { 403: OLLAMA_REFUSED } : {};
+  return createCompatibleClient({ apiKey, baseUrl: address, model, statusMessages }, io);
 }
 
 /** `choice` is what settings holds: {provider, model, apiKey, baseUrl}.

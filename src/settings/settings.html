@@ -30,6 +30,9 @@
           <input id="setup-hint" type="text" maxlength="100" autocomplete="off" />
           <p class="note">The hint is stored unencrypted so Parakh can show it while locked. Make it jog your memory without giving the passphrase away.</p>
           <p class="warning">If you forget it, Parakh cannot recover your data. You can only reset Parakh, which erases it.</p>
+          <h3>Next, your browser asks about all websites</h3>
+          <p class="note">This is for Follow me, which is optional. Parakh shows its button on web pages, comes along when a job opens the company's site, and tells you if you already applied to a job, skipped it or found it closed.</p>
+          <p class="note">For that it checks page addresses and titles in this browser, and reads a page's text only when it may be one of your jobs or an application you opened from one. Nothing is sent until you use an AI feature. You can say no, or turn it off later in settings.</p>
           <p><button type="submit">Create passphrase</button></p>
           <p id="setup-status" class="note" role="alert"></p>
         </form>
@@ -78,7 +81,8 @@
         <div data-field="apiKey">
           <label for="model-apiKey">API key</label>
           <input id="model-apiKey" type="password" autocomplete="off" />
-          <p class="note">Stored in this browser, encrypted with your passphrase, and passed to the Parakh server on this computer.</p>
+          <p class="note" data-engine="server">Stored in this browser, encrypted with your passphrase, and passed to the Parakh server on this computer.</p>
+          <p class="note" data-engine="browser">Stored in this browser, encrypted with your passphrase, and sent only to the service you choose.</p>
         </div>
         <div data-field="model">
           <label for="model-model">Model name</label>
@@ -122,7 +126,22 @@
         </form>
       </details>
 
-      <section class="card" data-page="security" aria-labelledby="server-h">
+      <section class="card" data-page="security" data-engine="browser" aria-labelledby="data-h">
+        <h2 id="data-h">Where your data goes</h2>
+        <ul class="note">
+          <li>Your resume, LinkedIn profile, skills, preferences, details, saved answers, jobs, ratings, what you write about skills and your AI key are stored in this browser, encrypted with your passphrase. If you forget the passphrase, Parakh cannot recover them and you can only reset it.</li>
+          <li>AI features run in this browser. They send what they need straight to the AI service you chose, with your key. If you chose a model on this computer, it stays here.</li>
+          <li>Review with AI sends the job page, your resume, LinkedIn profile, skills and preferences.</li>
+          <li>Saving a changed resume or LinkedIn profile sends your profile and preferences to find your skills and, until you have approved your details, to draft them. Refine with AI sends them again, with the answers on screen. Asking for a resume line sends what you typed about the skill.</li>
+          <li>Fill works in this browser and sends nothing to the AI service. Draft with AI sends the form's questions, what you wrote in their boxes, your profile, preferences, details and saved answers. Salary, visa and notice period answers you saved on a form are left out.</li>
+          <li>What is already typed in a form is not sent. To match your colleges and jobs to it, Parakh reads the college or company name typed there, and that stays in this browser.</li>
+          <li>Fill attaches the resume file you uploaded, so that website gets it, sometimes before you press Submit. The file is not sent to the AI service.</li>
+          <li>If you turn on Follow me, your browser lets Parakh read all websites. It puts a Parakh button on web pages and checks their addresses and titles here. It reads a page's text only when it may be one of your jobs or an application you opened from one. Nothing is sent until you use an AI feature.</li>
+        </ul>
+        <p><a href="https://github.com/ashishsharma17111988/parakh/blob/main/docs/privacy-policy.md" target="_blank" rel="noopener noreferrer">Read the privacy policy</a></p>
+      </section>
+
+      <section class="card" data-page="security" data-engine="server" aria-labelledby="server-h">
         <h2 id="server-h">Review server</h2>
         <p class="note">
           Reviews run on the Parakh server, which you start on this computer. Your resume, saved jobs, the ratings of job pages you reviewed and what you write about skills are stored in this browser, encrypted with your passphrase. When you review a job, the page text and your profile go to that server, which sends what the model asks for to the model you chose here or in its .env file, such as OpenAI, Claude, Grok, Gemini, OpenRouter, Ollama or another compatible service. A key you enter here is stored encrypted in this browser and passed to that server with each request. When you save a changed resume or LinkedIn profile, it is sent the same way to pick out your skills. Until you have approved your details, a changed resume or LinkedIn profile is also sent to draft them, and when you press Refine with AI, your profile and the standard answers on screen are sent. If you ask for a resume line, what you typed about the skill goes there too. When you press Fill on an application form, the form's questions, your profile and your saved details go to that server to work out what to type, and on to the model, with anything you wrote in a question's box in Parakh, only if you then press a Draft with AI button. Answers you save on a form stay here, encrypted, and go with them; salary, visa and notice period answers never reach the model. What is already typed in the form is not sent. To give each college and job on a form its own details, Parakh reads the college or company name typed there, and that stays in this browser. A resume file you upload is kept here too, encrypted. Pressing Fill attaches it to the form, so that website gets it, sometimes before you press Submit. The file is not sent to the Parakh server or the model. If you turn on Follow me, your browser lets Parakh read all websites; it puts a Parakh button on web pages, tells you on a job's page if you applied to it, skipped it or found it closed (reading the page only when its address or title points at such a job), otherwise acts only when you use it there or on a tab opened from a job you reviewed, and sends nothing until you ask it to. If you forget the passphrase, Parakh cannot recover your data and you can only reset it.
@@ -229,7 +248,7 @@
         <div id="about-tabs" class="tabs" role="tablist" aria-label="About Parakh">
           <button type="button" role="tab" id="about-tab-overview" aria-controls="about-overview">Overview</button>
           <button type="button" role="tab" id="about-tab-features" aria-controls="about-features">Features</button>
-          <button type="button" role="tab" id="about-tab-shots" aria-controls="about-shots">Screenshots and video</button>
+          <button type="button" role="tab" id="about-tab-shots" aria-controls="about-shots">Screenshots</button>
           <button type="button" role="tab" id="about-tab-icon" aria-controls="about-icon">Toolbar icon</button>
         </div>
 
@@ -260,8 +279,6 @@
         </section>
 
         <section id="about-shots" class="card about" role="tabpanel" aria-labelledby="about-tab-shots">
-          <h2>Video</h2>
-          <p class="video-soon">A video is coming soon.</p>
           <h2>Screenshots</h2>
           <div class="shots">
             <figure><img src="about/review.png" alt="The popup with a job's score and skills" /><figcaption class="note">A job review</figcaption></figure>

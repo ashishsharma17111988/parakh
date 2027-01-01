@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formToChoice, modelField, saveModelChoice } from "../../../src/tools/model-choice.js";
+import {
+  SERVICES,
+  dataNote,
+  formToChoice,
+  modelField,
+  saveModelChoice,
+  setupSteps,
+} from "../../../src/tools/model-choice.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 test("a saved key stays only while it would go to the same place", () => {
@@ -50,4 +57,24 @@ test("a key saved for Grok is not kept for Gemini", () => {
 test("OpenAI takes an optional model name", () => {
   assert.equal(formToChoice({ provider: "openai", model: " gpt-other " }, null).choice.model, "gpt-other");
   assert.equal(formToChoice({ provider: "openai", model: "" }, null).ok, true);
+});
+
+test("every service that gets data is named, with what it gets, before saving", () => {
+  for (const [provider, { sendsTo }] of Object.entries(SERVICES)) {
+    if (!sendsTo) continue;
+    const note = dataNote(provider);
+    for (const part of [sendsTo, "job page", "LinkedIn profile", "details", "questions on a form", "if you agree"])
+      assert.ok(note.includes(part), `${provider}: ${part}`);
+  }
+  assert.match(dataNote("ollama"), /stays on this computer/);
+  assert.equal(dataNote(""), "");
+});
+
+test("only the engine that is an extension is told to let itself into Ollama", () => {
+  const origin = "chrome-extension://abc";
+  const steps = setupSteps("ollama", { engine: "browser", origin });
+  assert.ok(steps.some((step) => step.includes(`OLLAMA_ORIGINS to ${origin},`)));
+  assert.match(steps.at(-1), /Save model/);
+  assert.deepEqual(setupSteps("ollama", { engine: "server", origin }), SERVICES.ollama.steps);
+  assert.deepEqual(setupSteps("openai", { engine: "browser", origin }), SERVICES.openai.steps);
 });
