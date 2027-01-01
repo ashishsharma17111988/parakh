@@ -2,6 +2,7 @@
 // panel. Both exist only while the person has allowed access to all websites,
 // the same access as following (ADR 0019).
 
+import { REVIEW_ASKED_KEY } from "../tools/actions.js";
 import { TAB_VIEW } from "../ports/job-tab.js";
 import { OVER_POPUPS } from "../ports/inject.js";
 import { FOLLOW_ORIGINS } from "./follow.js";
@@ -12,7 +13,7 @@ export const JOB_SITES_KEY = "floatingJobSites"; // local: the icon's script can
 const SCRIPT = { id: "floating-icon", js: [OVER_POPUPS, "content/floating.js"] };
 const POPUP = "popup/popup.html";
 
-export function createFloating({ chromeApi, store }) {
+export function createFloating({ chromeApi, store, session }) {
   const allowed = () => chromeApi.permissions.contains({ origins: FOLLOW_ORIGINS });
   const inject = (tabId) => chromeApi.scripting.executeScript({ target: { tabId }, files: SCRIPT.js });
 
@@ -43,6 +44,32 @@ export function createFloating({ chromeApi, store }) {
     return { ok: true };
   }
 
+  // The browser's own popup, which a page may ask for, or else a tab.
+  async function popUp(tab) {
+    await setPopup(tab, POPUP);
+    try {
+      await chromeApi.action.openPopup();
+    } catch {
+      await openTab(tab.id);
+    }
+  }
+
+  // The panel on the page, or the popup where the browser keeps the page closed.
+  async function open(tab) {
+    const send = () => chromeApi.tabs.sendMessage(tab.id, { parakh: "open" });
+    try {
+      return await send();
+    } catch {
+      try {
+        await inject(tab.id);
+        return await send();
+      } catch {
+        // A page the browser keeps closed, such as its web store.
+        await popUp(tab);
+      }
+    }
+  }
+
   // One change at a time, so the script is never registered twice.
   let last = Promise.resolve();
 
@@ -55,24 +82,15 @@ export function createFloating({ chromeApi, store }) {
       if (change.status && (await allowed())) await pointAt(tab, true);
     },
 
-    async open(tab) {
-      const send = () => chromeApi.tabs.sendMessage(tab.id, { parakh: "open" });
-      try {
-        return await send();
-      } catch {
-        try {
-          await inject(tab.id);
-          return await send();
-        } catch {
-          // A page the browser keeps closed, such as its web store.
-          await setPopup(tab, POPUP);
-          try {
-            await chromeApi.action.openPopup();
-          } catch {
-            await openTab(tab.id);
-          }
-        }
-      }
+    open,
+
+    // Review this job, pressed on the page. The icon and panel stay off pages the
+    // person has not opened to Parakh, so those get the popup (ADR 0019).
+    async review(tabId) {
+      await session.set({ [REVIEW_ASKED_KEY]: tabId });
+      const tab = await chromeApi.tabs.get(tabId);
+      await ((await allowed()) ? open(tab) : popUp(tab));
+      return { ok: true };
     },
   };
 }

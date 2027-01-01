@@ -120,7 +120,11 @@ const statusNotice = createStatusNotice({
   appliedCheck,
 });
 
-const floating = createFloating({ chromeApi: chrome, store: chrome.storage.local });
+const floating = createFloating({
+  chromeApi: chrome,
+  store: chrome.storage.local,
+  session: chrome.storage.session,
+});
 for (const event of [chrome.runtime.onInstalled, chrome.runtime.onStartup, chrome.permissions.onAdded]) {
   event.addListener(() => void floating.sync());
 }
@@ -151,6 +155,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     appliedCheck,
     statusNotice,
     openTab: floating.openTab,
+    review: floating.review,
   };
   handleMessage(message, sender, chrome.runtime.id, actions)
     .then(sendResponse)

@@ -3,7 +3,7 @@
 // and reopening it loses nothing.
 
 import { resumeGaps } from "../tools/rescore.js";
-import { ACTIONS, STEPS } from "../tools/actions.js";
+import { ACTIONS, REVIEW_ASKED_KEY, STEPS } from "../tools/actions.js";
 import { RUN_KEY } from "../agent/run-view.js";
 import { parseLinkedInUrl } from "../settings/profile-form.js";
 import { cleanUrl } from "../tools/applications.js";
@@ -354,8 +354,30 @@ $("linkedin-save").addEventListener("click", async () => {
   say(reply.ok ? `Saved ${reply.data.characters} characters of your profile. You can close this.` : reply.error);
 });
 
+// The tab this copy of Parakh is about. A panel on a page belongs to that page,
+// even while another tab is in front, so it must not act for the one in front.
+async function ownTab() {
+  const named = new URLSearchParams(location.search).get("tab");
+  if (named) return Number(named);
+  const holding = await chrome.tabs.getCurrent();
+  if (holding) return holding.id;
+  const [front] = await chrome.tabs.query({ active: true, currentWindow: true });
+  return front?.id;
+}
+
+// Review this job, pressed in the box on the page: pressed here for them, unless
+// the rating on screen is already for that page.
+async function reviewIfAsked() {
+  const { [REVIEW_ASKED_KEY]: asked } = await chrome.storage.session.get(REVIEW_ASKED_KEY);
+  if (asked === undefined || asked !== (await ownTab()) || $("review").hidden) return;
+  await chrome.storage.session.remove(REVIEW_ASKED_KEY);
+  if (!$("start").hidden) $("start-form").requestSubmit();
+}
+
 let updated = false; // a change that arrives before the get_run reply is newer than the reply
 chrome.storage.session.onChanged.addListener((changes) => {
+  // A panel kept open, or minimized, is not loaded again to find it.
+  if (changes[REVIEW_ASKED_KEY]?.newValue !== undefined) void reviewIfAsked();
   if (!changes[RUN_KEY]) return;
   updated = true;
   draw(changes[RUN_KEY].newValue);
@@ -380,13 +402,15 @@ async function start() {
     const saved = await send({ action: ACTIONS.OPEN_SAVED, url: tabUrl });
     if (saved.data?.found) {
       draw((await send({ action: ACTIONS.GET_RUN })).data.run);
-      return checkApplied();
+      await checkApplied();
+      return reviewIfAsked();
     }
   }
   // A finished rating of another page says nothing about this one.
   const elsewhere = run?.status !== "running" && run?.card.job?.url && !forThisPage(run);
   if (!updated) draw(elsewhere ? null : run);
   await checkApplied();
+  await reviewIfAsked();
 }
 
 function addFollowSwitch() {

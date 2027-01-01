@@ -23,7 +23,6 @@ export function showFillPanel(given) {
   const HANDLE = ".brand, .pill, .anchor";
   const STEP = 16;
   const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; // as the screen runs
-  const NEW_STEP = "You moved to a new step.";
   const LOOK_AGAIN = 800; // ms, so a page that is only redrawing has finished
   const CONTROLS = "input, select, textarea, button[aria-haspopup='listbox']";
   const drawn = (element) => element.isConnected && element.getClientRects().length > 0;
@@ -819,8 +818,10 @@ export function showFillPanel(given) {
   function below() {
     const parts = [];
     if (state.mode === "done") parts.push(...done());
-    else if (state.mode === "moved") parts.push(make("p", NEW_STEP), press("Fill this page", "fill", "primary"));
     else if (state.note) parts.push(make("p", state.note));
+    // A new step: the two things to do there, as the popup offers them.
+    if (state.mode === "moved")
+      parts.push(press("Fill this page", "fill", "primary"), press("Review this job", "review", "outline"));
     if (state.mode === "follow" && !state.done) parts.push(press("Fill this page", "fill", "primary"));
     if (state.mode === "applied" || state.mode === "closed") parts.push(press("Undo", "applied_undo", "outline"));
     if (state.undo) parts.push(press(state.undo, "status_undo", "outline"));

@@ -42,7 +42,9 @@ function setup() {
     },
   };
   const store = { ...memoryStorage(), set: async (items) => Object.assign(saved, items) };
-  return { floating: createFloating({ chromeApi, store }), state, saved };
+  chromeApi.tabs.get = async (id) => ({ id, url: "https://a.test/" });
+  const session = { set: async (items) => Object.assign(saved, items) };
+  return { floating: createFloating({ chromeApi, store, session }), state, saved };
 }
 
 test("the icon is registered only while access to all websites is allowed", async () => {
@@ -96,4 +98,21 @@ test("a tab that closes while being set up is not an error", async () => {
   state.allowed = true;
   state.gone = 9;
   await floating.onUpdated(9, { status: "loading" }, { id: 9, url: "https://gone.test/" });
+});
+
+test("a review asked on the page opens the panel there, and is remembered for it", async () => {
+  const { floating, state, saved } = setup();
+  state.allowed = true;
+  assert.deepEqual(await floating.review(1), { ok: true });
+  assert.equal(saved.reviewAsked, 1);
+  assert.equal(state.opened, 1);
+  assert.deepEqual(state.views, []);
+});
+
+test("without access to all websites a review gets Parakh's own view, not the panel", async () => {
+  const { floating, state } = setup();
+  await floating.review(1);
+  assert.equal(state.opened, 0);
+  assert.deepEqual(state.added, []); // nothing is put on the page
+  assert.deepEqual(state.views, ["chrome-extension://me/popup/tab.html?tab=1"]);
 });
