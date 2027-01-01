@@ -532,6 +532,13 @@ summary {
 .about li {
   margin-bottom: 0.45rem;
 }
+.video-soon {
+  padding: 2rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.6rem;
+  color: var(--muted);
+  text-align: center;
+}
 .shots {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
