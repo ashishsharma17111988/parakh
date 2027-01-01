@@ -97,3 +97,12 @@ test("the panel on a page is told the cities that match what was typed", async (
   assert.deepEqual((await ask("Guru")).cities, [{ name: "Gurugram", detail: "Haryana, India" }]);
   for (const bad of [undefined, 5, "x".repeat(101)]) assert.equal((await ask(bad)).ok, false);
 });
+
+test("only the box on a page can ask for a review", async () => {
+  const asked = [];
+  const review = async (id) => (asked.push(id), { ok: true });
+  const ask = (sender) => handleMessage({ action: ACTIONS.FORM, step: "review" }, sender, self, { ...deps(), review });
+  assert.equal((await ask({ id: self, tab: { id: 7 } })).ok, true);
+  assert.equal((await ask({ id: self })).ok, false);
+  assert.deepEqual(asked, [7]);
+});

@@ -21,8 +21,9 @@ test("drops the list once the form shows its next step", async ({ page }) => {
   const box = await filled(page);
   await expect(box.getByText("Home phone")).toBeVisible();
   await next(page);
-  await expect(box.getByText("You moved to a new step.")).toBeVisible();
   await expect(box.getByRole("button", { name: "Fill this page" })).toBeVisible();
+  await expect(box.getByRole("button", { name: "Review this job" })).toBeVisible();
+  await expect(box.getByText(/new step/)).toHaveCount(0);
   await expect(box.getByText("Home phone")).toHaveCount(0);
 });
 
@@ -40,6 +41,7 @@ test("a box put away stays away when the step changes", async ({ page }) => {
   const box = await filled(page);
   await box.getByRole("button", { name: "Minimize" }).click();
   await next(page);
-  await expect(box.getByText("You moved to a new step.")).toBeAttached();
-  await expect(box.getByText("You moved to a new step.")).toBeHidden();
+  const review = box.locator("button", { hasText: "Review this job" });
+  await expect(review).toBeAttached();
+  await expect(review).toBeHidden();
 });

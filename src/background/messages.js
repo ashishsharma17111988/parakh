@@ -42,12 +42,13 @@ function citiesFor(text) {
   return { ok: true, cities: suggestCities(text).map((city) => ({ name: city.name, detail: placeRegion(city) })) };
 }
 
-async function formStep({ fillForm, appliedCheck, statusNotice, saveJob }, message, tabId) {
+async function formStep({ fillForm, appliedCheck, statusNotice, saveJob, review }, message, tabId) {
   const { step, answers } = message;
   if (step === STEPS.APPLIED_RATED) return saveJob("applied", message.quickId); // "I already applied", on the rating
   if (step === STEPS.CLOSED_RATED) return saveJob("closed", message.quickId); // "Job closed", on the rating
   if (Object.hasOwn(appliedSteps, step)) return appliedSteps[step](appliedCheck, message, tabId);
   if (step === STEPS.DETECT) return fillForm.detect();
+  if (step === STEPS.REVIEW) return tabId ? review(tabId) : fail("Only the box on a page asks for a review.");
   if (step === "cities") return citiesFor(message.text);
   if (step === STEPS.STATUS_UNDO) return statusNotice.undo(tabId);
   if (step === "dismiss") {
@@ -85,6 +86,7 @@ async function route(message, sender, selfId, deps) {
     appliedCheck,
     statusNotice,
     openTab,
+    review,
   } = deps;
   if (!sender || sender.id !== selfId) return fail("Message rejected: it did not come from this extension.");
   if (message === null || typeof message !== "object") {
@@ -115,7 +117,7 @@ async function route(message, sender, selfId, deps) {
     case ACTIONS.FORM:
       // From the button on a page it is that tab. Parakh's own pages mean the one in front.
       return formStep(
-        { fillForm, appliedCheck, statusNotice, saveJob },
+        { fillForm, appliedCheck, statusNotice, saveJob, review },
         message,
         sender.url?.startsWith("chrome-extension://") ? undefined : sender.tab?.id,
       );

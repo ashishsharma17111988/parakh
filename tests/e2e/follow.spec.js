@@ -395,3 +395,40 @@ test("a skipped job says so on its own page, with no click, and can be undone th
   await expect(panel).toHaveCount(0);
   await page.close();
 });
+
+test("Review this job, pressed in the box on the page, runs the free check in Parakh's panel", async () => {
+  const site = await extension.context.newPage();
+  await site.goto("http://jobs.test/review-from-box");
+  await expect(site.locator("parakh-float")).toHaveCount(1);
+  // Enough of a posting for the free check to read.
+  await site.evaluate(() => {
+    const posting = "We are hiring a backend engineer to build Python services on Kubernetes. ".repeat(12);
+    document.body.appendChild(document.createElement("p")).textContent = posting;
+  });
+  // A panel left on another page must not take the request for itself.
+  const other = await extension.context.newPage();
+  await other.goto("http://jobs.test/another");
+  await expect(other.locator("parakh-float")).toHaveCount(1);
+  await other.evaluate(() => document.body.style.setProperty("height", "600px"));
+  const asker = await extension.context.newPage();
+  await asker.goto(extension.settingsUrl);
+  await asker.evaluate(async () => {
+    const [kept] = await chrome.tabs.query({ url: "http://jobs.test/another" });
+    await chrome.tabs.sendMessage(kept.id, { parakh: "open" });
+    const { createProtectedStorage } = await import("../vault/compose.js");
+    const profile = { resumeText: "Backend engineer. Python and Kubernetes.", skills: ["Python"] };
+    await createProtectedStorage(chrome).storage.set("profile", profile);
+    const [tab] = await chrome.tabs.query({ url: "http://jobs.test/review-from-box" });
+    const { showFillPanel } = await import("../ports/fill-panel.js");
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: showFillPanel, args: [{ mode: "moved" }] });
+  });
+  await asker.close();
+  await expect.poll(() => other.frames().some((frame) => frame.url().endsWith("/popup/popup.html"))).toBe(true);
+  await site.bringToFront();
+  await site.locator("parakh-fill").getByRole("button", { name: "Review this job" }).click();
+  const panel = () => site.frames().find((frame) => frame.url().endsWith("/popup/popup.html"));
+  await expect.poll(panel).toBeTruthy();
+  await expect(panel().getByRole("button", { name: "Review with AI" })).toBeVisible();
+  await site.close();
+  await other.close();
+});

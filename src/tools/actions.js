@@ -16,6 +16,9 @@ export const ACTIONS = Object.freeze({
   OPEN_TAB: "tab",
 });
 
+// session: the tab whose page asked for a review. Parakh reads it as it opens.
+export const REVIEW_ASKED_KEY = "reviewAsked";
+
 export const STEPS = Object.freeze({
   APPLIED_ANSWER: "applied_answer",
   APPLIED_HERE: "applied_here",
@@ -25,6 +28,7 @@ export const STEPS = Object.freeze({
   CLOSED_UNDO: "closed_undo",
   DETECT: "detect",
   FILL: "fill",
+  REVIEW: "review",
   UNSKIP: "unskip",
   STATUS_UNDO: "status_undo",
 });
