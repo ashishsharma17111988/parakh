@@ -121,6 +121,11 @@ test("extension pages use a strict content security policy", () => {
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
 });
 
+test("the name and summary fit the Chrome Web Store", () => {
+  assert.ok(manifest.name.length <= 75);
+  assert.ok(manifest.description.length <= 132);
+});
+
 test("docs and source have no em or en dashes", () => {
   const files = [
     ...walk(join(root, "docs"), (f) => f.endsWith(".md")),

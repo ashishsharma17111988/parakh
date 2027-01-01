@@ -81,6 +81,7 @@ test("About explains Parakh in tabs, worked by click or arrow keys", async () =>
   await tab("Overview").press("ArrowLeft"); // round to the last
   await expect(tab("Toolbar icon")).toBeFocused();
   await tab("Screenshots and video").click();
+  await expect(page.getByRole("link", { name: "See how Parakh works" })).toHaveAttribute("href", /youtu\.be/);
   const shots = page.getByRole("tabpanel").getByRole("img");
   await expect(shots).toHaveCount(3);
   for (const shot of await shots.all()) await expect(shot).toHaveJSProperty("complete", true);

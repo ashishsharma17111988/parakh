@@ -2,6 +2,8 @@
 
 A Chrome extension that checks how well a job posting matches your resume. Open a job page, click the extension, and an agent reads the page, reads your saved profile, compares skills, works out your years of experience and gives a rating with the reasons.
 
+[Watch Parakh in 3 minutes](https://youtu.be/3Q3izAwvdh0) on YouTube.
+
 Status: version 1.0.0, getting ready for the Chrome Web Store. The review, the job tracker, resume suggestions, form filling and saved answers work. Form filling has been tried on a few real hiring systems, such as Workday and Greenhouse. Every form is different, so some fields may be left for you. See `docs/plan.md`.
 
 ## How it works
