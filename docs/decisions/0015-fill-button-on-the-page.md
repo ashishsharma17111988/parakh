@@ -24,3 +24,5 @@ Application forms often run over several pages. Opening the popup on each one is
 
 - Forms inside a frame from another website are not read yet.
 - Custom dropdowns that are not real form fields are not filled yet.
+
+Added 2027-01-01: a page left open while Parakh was updated can no longer reach it. The box then says to reload the page, and keeps what was typed so it can be copied.

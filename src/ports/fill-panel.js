@@ -12,6 +12,7 @@
 export function showFillPanel(given) {
   const HOST = "parakh-fill";
   const NO_ANSWER = "Parakh did not answer.";
+  const UPDATED = "Parakh was updated. Reload this page to keep using it. Copy anything you typed in this box first.";
   const TYPED = ["number", "email", "tel", "url", "date", "month"];
   const ASKS_FOR_A_CITY = /\b(city|town|location)\b/i;
   // local: where the person dragged the icon to. The box comes out of the icon,
@@ -290,7 +291,16 @@ export function showFillPanel(given) {
     :focus-visible{outline:2px solid #14b8a6;outline-offset:2px}`,
   );
 
-  const send = (step, answers) => chrome.runtime.sendMessage({ action: "form", step, answers });
+  // A page opened before Parakh was updated can no longer reach it, and only
+  // loading the page again helps.
+  const ask = async (message) => {
+    try {
+      return await chrome.runtime.sendMessage(message);
+    } catch {
+      return { ok: false, error: UPDATED };
+    }
+  };
+  const send = (step, answers) => ask({ action: "form", step, answers });
   const button = (text, className, onPress) => {
     const node = make("button", text, className);
     node.type = "button";
@@ -363,11 +373,21 @@ export function showFillPanel(given) {
     bar.append(grip, logo(), words, controls);
     return bar;
   };
+  // What was typed stays in the box when all it needs is the page loaded again.
+  function tell(error) {
+    if (error !== UPDATED || state.mode === "button") return showFillPanel({ mode: "error", note: error });
+    sayUnder(error);
+  }
+  function sayUnder(text) {
+    status.textContent = text;
+    if (!status.isConnected) host.root.querySelector(".box").append(status);
+    status.scrollIntoView({ block: "nearest" });
+  }
   const press = (text, step, className) =>
     button(text, className, async () => {
       if (step === "dismiss" || step.endsWith("_undo")) host.remove();
       const reply = await send(step);
-      if (reply && !reply.ok) showFillPanel({ mode: "error", note: reply.error });
+      if (reply && !reply.ok) tell(reply.error);
     });
   const named = (node, label) => {
     node.setAttribute("aria-label", label);
@@ -394,11 +414,9 @@ export function showFillPanel(given) {
   // The box is on a web page, which may not open one of the extension's own, so
   // the worker does.
   async function openInTab() {
-    // An old page cannot ask a reloaded extension.
-    const reply = await chrome.runtime.sendMessage({ action: "tab" }).catch(() => null);
+    const reply = await ask({ action: "tab" });
     if (reply?.ok) return fold(true);
-    status.textContent = reply?.error ?? NO_ANSWER;
-    if (!status.isConnected) host.root.querySelector(".box").append(status);
+    sayUnder(reply?.error ?? NO_ANSWER);
   }
 
   const boxes = new Map(); // question id to its input and the line under it
@@ -507,7 +525,7 @@ export function showFillPanel(given) {
 
   async function fillAgain() {
     const reply = await send("fill");
-    if (reply && !reply.ok) showFillPanel({ mode: "error", note: reply.error });
+    if (reply && !reply.ok) tell(reply.error);
   }
 
   // Both buttons: what was typed here goes into the page and is kept, then the
@@ -650,8 +668,7 @@ export function showFillPanel(given) {
     input.addEventListener("input", async (event) => {
       if (!event.isTrusted) return;
       const text = input.value;
-      // An old page cannot ask a reloaded extension.
-      const reply = await chrome.runtime.sendMessage({ action: "form", step: "cities", text }).catch(() => null);
+      const reply = await ask({ action: "form", step: "cities", text });
       // A slow answer to earlier text, or to a box already left, is dropped.
       if (input.value === text && host.root.activeElement === input) show(reply?.cities ?? []);
     });
