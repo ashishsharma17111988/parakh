@@ -39,7 +39,7 @@ const LABELS = {
 };
 const MAX_MODEL_ANSWERS = 20; // what the model reads costs money too
 const SENSITIVE =
-  /salary|\bctc\b|compensation|\bpay\b|visa|sponsor|authori[sz]|notice|relocat|gender|\bsex\b|\brace\b|ethnic|disab|veteran|religio|marital|birth|\bage\b|nationality|citizen|passport|aadhaar|\bpan\b|bank|criminal|convict/;
+  /salary|\bctc\b|compensation|\bpay\b|visa|sponsor|authori[sz]|notice|relocat|gender|\bsex\b|\brace\b|ethnic|disab|veteran|religio|marital|birth|\bage\b|nationality|citizen|passport|aadhaar|\bpan\b(?! india\b)|\bbank\b|\bbanking (?:details|information)|criminal|convict/;
 // Ticking a box is consent, and attaching a file is the person's to do.
 const THEIRS = ["checkbox", "file"];
 const WRITTEN = ["text", "textarea"]; // never a choice, and never a number or a date

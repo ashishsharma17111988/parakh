@@ -46,7 +46,7 @@ export function showFillPanel(given) {
 
   // Puts the box, its tail and the icon where the icon's place says.
   function layout(host) {
-    const root = host.shadowRoot;
+    const root = host.root;
     const box = root.querySelector(".box, .pill");
     if (!box) return;
     const spot = inside(host.spot ?? CORNER);
@@ -99,7 +99,7 @@ export function showFillPanel(given) {
       const redrawn = [...document.querySelectorAll(CONTROLS)].some((one) => drawn(one) && names.has(known(one)));
       if (redrawn || asked.some(drawn)) return;
       // The page moving on is no reason to open a box the person put away.
-      showFillPanel({ mode: "moved", away: host.shadowRoot.querySelector(".box")?.hidden });
+      showFillPanel({ mode: "moved", away: host.root.querySelector(".box")?.hidden });
     };
     // Not put off by each change, or a page that never rests would never be looked at.
     host.watch = new MutationObserver(() => (host.looking ??= setTimeout(look, LOOK_AGAIN)));
@@ -112,7 +112,7 @@ export function showFillPanel(given) {
   function makeMovable(host) {
     let start = null;
     let dragged = false;
-    const root = host.shadowRoot;
+    const root = host.root;
     const move = (from, x, y) => {
       host.spot = inside({ right: from.right - x, bottom: from.bottom - y });
       layout(host);
@@ -163,7 +163,15 @@ export function showFillPanel(given) {
     });
   }
 
-  let host = document.querySelector(HOST);
+  // One whose inside is out of reach was left by an earlier run of the extension.
+  function boxOnPage() {
+    const found = document.querySelector(HOST);
+    if (!found || found.root) return found;
+    found.remove();
+    return null;
+  }
+
+  let host = boxOnPage();
   // A notice nobody asked for never takes the place of a box already in use.
   const taken = () => given.mode === "status" && host && !host.dataset.status;
   if (taken()) return false;
@@ -174,7 +182,8 @@ export function showFillPanel(given) {
   }
   if (!host) {
     host = document.createElement(HOST);
-    host.attachShadow({ mode: "open" });
+    // Closed, so the page cannot read answers from it. Only this script's world sees host.root.
+    host.root = host.attachShadow({ mode: "closed" });
     makeMovable(host);
     document.documentElement.append(host);
     const made = host;
@@ -370,7 +379,7 @@ export function showFillPanel(given) {
 
   // Folded to its icon, the box keeps what was typed in it.
   function fold(away, focus = away) {
-    const root = host.shadowRoot;
+    const root = host.root;
     const parts = [root.querySelector(".box, .pill"), root.querySelector(".tail")];
     const anchor = root.querySelector(".anchor");
     for (const part of parts) {
@@ -389,7 +398,7 @@ export function showFillPanel(given) {
     const reply = await chrome.runtime.sendMessage({ action: "tab" }).catch(() => null);
     if (reply?.ok) return fold(true);
     status.textContent = reply?.error ?? NO_ANSWER;
-    if (!status.isConnected) host.shadowRoot.querySelector(".box").append(status);
+    if (!status.isConnected) host.root.querySelector(".box").append(status);
   }
 
   const boxes = new Map(); // question id to its input and the line under it
@@ -644,7 +653,7 @@ export function showFillPanel(given) {
       // An old page cannot ask a reloaded extension.
       const reply = await chrome.runtime.sendMessage({ action: "form", step: "cities", text }).catch(() => null);
       // A slow answer to earlier text, or to a box already left, is dropped.
-      if (input.value === text && host.shadowRoot.activeElement === input) show(reply?.cities ?? []);
+      if (input.value === text && host.root.activeElement === input) show(reply?.cities ?? []);
     });
     input.addEventListener("blur", () => show([]));
     const keys = {
@@ -856,7 +865,7 @@ export function showFillPanel(given) {
   // still opens Parakh. A box covers it with this one.
   function anchorParts() {
     if (state.mode === "button" && document.querySelector("parakh-float")) return [];
-    const anchor = button("", "anchor", () => fold(!host.shadowRoot.querySelector(".box, .pill").hidden));
+    const anchor = button("", "anchor", () => fold(!host.root.querySelector(".box, .pill").hidden));
     anchor.append(logo());
     anchor.setAttribute("aria-label", "Show or hide the Parakh box");
     anchor.setAttribute("aria-expanded", "true");
@@ -866,10 +875,10 @@ export function showFillPanel(given) {
   const tail = make("div", "", "tail");
   const parts = [style, box, tail, ...anchorParts()];
   // The box and its tail fade in as one when they appear, not on each redraw.
-  const before = host.shadowRoot.querySelector(".box");
+  const before = host.root.querySelector(".box");
   if (!before || before.hidden) for (const part of [box, tail]) part.classList.add("grow");
   host.toggleAttribute("data-status", given.mode === "status");
-  host.shadowRoot.replaceChildren(...parts);
+  host.root.replaceChildren(...parts);
   if (state.away) fold(true, false);
   layout(host);
   watchForNextStep(host, state.mode);

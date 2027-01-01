@@ -41,7 +41,6 @@ const END_TO_END_ONLY = [
   "src/ui/brand.js",
   "src/ui/dates.js",
   "src/ui/score-ring.js",
-  "src/vault/compose.js",
   "src/vault/vault-ui.js",
 ];
 

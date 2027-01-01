@@ -13,16 +13,13 @@ async function loadVendored() {
 }
 
 export async function readPdfText(buffer, { load = loadVendored } = {}) {
+  let task;
   let doc;
   try {
     const { pdfjs, workerUrl } = await load();
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-    doc = await pdfjs.getDocument({
-      data: new Uint8Array(buffer),
-      isEvalSupported: false,
-      useSystemFonts: false,
-      verbosity: 0,
-    }).promise;
+    task = pdfjs.getDocument({ data: new Uint8Array(buffer), useSystemFonts: false, verbosity: 0 });
+    doc = await task.promise;
   } catch (error) {
     if (error?.name === "PasswordException") {
       return { ok: false, error: "This PDF is password protected. Save an unprotected copy, or paste the text." };
@@ -51,6 +48,6 @@ export async function readPdfText(buffer, { load = loadVendored } = {}) {
   } catch {
     return { ok: false, error: "Parakh could not read this PDF. Export it again from your editor, or paste the text." };
   } finally {
-    doc.destroy();
+    task.destroy();
   }
 }

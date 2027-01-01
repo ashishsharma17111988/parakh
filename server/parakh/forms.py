@@ -86,7 +86,8 @@ SAME_QUESTION = [
 MAX_MODEL_ANSWERS = 20  # what the model reads costs money too
 SENSITIVE = re.compile(
     r"salary|\bctc\b|compensation|\bpay\b|visa|sponsor|authori[sz]|notice|relocat|gender|\bsex\b|\brace\b|ethnic|"
-    r"disab|veteran|religio|marital|birth|\bage\b|nationality|citizen|passport|aadhaar|\bpan\b|bank|criminal|convict"
+    r"disab|veteran|religio|marital|birth|\bage\b|nationality|citizen|passport|aadhaar|\bpan\b(?! india\b)|"
+    r"\bbank\b|\bbanking (?:details|information)|criminal|convict"
 )
 # Ticking a box is consent, and attaching a file is the person's to do.
 THEIRS = ("checkbox", "file")

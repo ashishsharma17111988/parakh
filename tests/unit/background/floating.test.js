@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createFloating, FLOATING_KEY } from "../../../src/background/floating.js";
+import { createFloating } from "../../../src/background/floating.js";
+import { FLOATING_KEY } from "../../../src/tools/floating-keys.js";
 import { memoryStorage } from "../../helpers/memory-storage.js";
 
 function setup() {

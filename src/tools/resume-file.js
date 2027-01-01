@@ -1,4 +1,4 @@
-// The resume file itself, kept to attach to application forms (ADR 0021). It is
+// The resume file itself, kept to attach to application forms (ADR 0022). It is
 // stored encrypted, never sent to the server, and leaves only for a form the
 // person pressed Fill on.
 

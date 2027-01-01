@@ -61,6 +61,39 @@ test.beforeAll(async () => {
 
 test.afterAll(() => extension?.close());
 
+test("the website cannot look inside the box", async () => {
+  const sealed = await launchExtension({ hostPermissions: ["http://careers.test/*"], sealed: true });
+  try {
+    await sealed.context.route("http://careers.test/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: form }),
+    );
+    const site = await sealed.context.newPage();
+    await site.goto(FORM_URL);
+    const extensionPage = await sealed.context.newPage();
+    await extensionPage.goto(sealed.popupUrl);
+    await extensionPage.evaluate(async () => {
+      const { showFillPanel } = await import("../ports/fill-panel.js");
+      const [{ id: tabId }] = await chrome.tabs.query({ url: "http://careers.test/*" });
+      const values = [{ label: "Full name", value: "Asha Rao" }];
+      // Twice, because the second draw has to find the inside of the first.
+      for (let draw = 0; draw < 2; draw += 1)
+        await chrome.scripting.executeScript({
+          target: { tabId },
+          func: showFillPanel,
+          args: [{ mode: "done", values, open: [] }],
+        });
+    });
+    await expect(site.locator("parakh-fill")).toHaveCount(1);
+    const seen = await site.evaluate(() => {
+      const box = document.querySelector("parakh-fill");
+      return { inside: box.shadowRoot, kept: Object.keys(box), height: box.getBoundingClientRect().height > 50 };
+    });
+    expect(seen).toEqual({ inside: null, kept: [], height: true });
+  } finally {
+    await sealed.close();
+  }
+});
+
 test("fills from the popup, leaves a button for the next page and never submits", async () => {
   const site = await context.newPage();
   await site.goto(FORM_URL);

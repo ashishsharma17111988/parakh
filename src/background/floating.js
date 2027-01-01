@@ -3,13 +3,12 @@
 // the same access as following (ADR 0019).
 
 import { REVIEW_ASKED_KEY } from "../tools/actions.js";
+import { FLOATING_KEY, JOB_SITES_KEY } from "../tools/floating-keys.js";
 import { TAB_VIEW } from "../ports/job-tab.js";
 import { OVER_POPUPS } from "../ports/inject.js";
 import { FOLLOW_ORIGINS } from "./follow.js";
 import { JOB_SITES } from "./job-sites.js";
 
-export const FLOATING_KEY = "floatingIcon"; // local: icons already on pages watch this
-export const JOB_SITES_KEY = "floatingJobSites"; // local: the icon's script cannot import the list
 const SCRIPT = { id: "floating-icon", js: [OVER_POPUPS, "content/floating.js"] };
 const POPUP = "popup/popup.html";
 

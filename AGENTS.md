@@ -42,8 +42,8 @@ npm run test:e2e    Playwright end to end tests (one runs server/ too, so instal
 npm run coverage    unit tests with the coverage table and the minimum CI wants
 npm run lint        eslint for mistakes, prettier for style
 npm run format      let prettier fix the style
-npm run build       copy src to dist (the zip for upload arrives in iteration 8, Node only)
-npm run build:browser   the same with the browser engine, which needs no server (ADR 0028)
+npm run build       the store build: src copied to dist with the browser engine, and its zip (ADR 0028)
+npm run build:server   the same with the engine that needs server/, and no zip
 ```
 
 In `server/`, after `pip install -r requirements-dev.txt`:
@@ -74,7 +74,7 @@ tests/
   unit/         mirrors src/
   e2e/          Playwright, the server mocked at the network layer
 server/         the agent in Python (FastAPI) with its own tests, see server/README.md
-contract/       one real server answer that both sides test against
+contract/       what the server answers and sends, which both engines test against
 docs/           architecture, decisions (ADRs), testing, plan
 ```
 
@@ -91,7 +91,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 ### Security
 
 - Job page text is untrusted. It can contain instructions aimed at the model. The system prompt says so, page text is passed as quoted data, and the score comes from `match_skills` code, never from the model's opinion alone.
-- Tools are least privilege. No tool sends data anywhere. The extension only calls the server on this computer, and only the server calls the model service. The browser engine (ADR 0028), on only in `npm run build:browser` and in tests, is the one other caller.
+- Tools are least privilege. No tool sends data anywhere. The extension only calls the server on this computer, and only the server calls the model service. The browser engine (ADR 0028), on only in `npm run build` and in tests, is the one other caller.
 - A person approves every submission (ADR 0005). `fill_application_form` never clicks submit, next, send or apply, and nothing is typed until the person presses Fill or Save.
 - Permissions: `activeTab`, `declarativeContent` (ADR 0011), `scripting`, `storage`. The browser build adds `declarativeNetRequestWithHostAccess`, for Ollama only (ADR 0030). The only host permission asked at install is `http://127.0.0.1/*`. Access to all websites is optional, asked only when the person turns on following to company sites (ADR 0017). The same access shows the floating icon, the only content script and the only page a website may frame (ADR 0019).
 - Never parse page or user content as HTML. Build DOM with text nodes. Strict CSP.
@@ -112,7 +112,7 @@ docs/           architecture, decisions (ADRs), testing, plan
 - CI fails a PR when a test fails, when fewer than 90% of the new or changed lines that unit tests can reach are tested, when total coverage drops under the minimum, or when lint, style or types fail. Run the commands above first and fix what they find.
 - Fix the cause. Never lower a coverage minimum, skip or weaken a test, or silence a lint rule to get a PR through. If a rule is wrong for one line, silence it there and say why. Raise the minimums (`scripts/coverage.mjs`, `server/pyproject.toml`) when coverage grows.
 - Test behaviour a person or the model would notice, not lines for the sake of the number.
-- Static tests enforce invariants: no `innerHTML`, no network calls outside `ports/agent-server.js`, no new permissions without an ADR.
+- Static tests enforce invariants: no `innerHTML`, network calls only in `ports/agent-server.js` and the browser engine's model client, no new permissions without an ADR.
 - Cross platform scripts. The author develops on Windows, so no bash, python or zip in npm scripts. Use Node APIs.
 - Accessibility is part of done: named controls, visible focus, native dialogs, reduced motion, dark mode.
 
