@@ -115,15 +115,15 @@ test("permissions match the allow list (change them only with an ADR)", () => {
   assert.equal(manifest.optional_permissions, undefined);
 });
 
-test("the name and summary fit the Chrome Web Store", () => {
-  assert.ok(manifest.name.length <= 75);
-  assert.ok(manifest.description.length <= 132);
-});
-
 test("extension pages use a strict content security policy", () => {
   const csp = manifest.content_security_policy.extension_pages;
   assert.match(csp, /script-src 'self'/);
   assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
+});
+
+test("the name and summary fit the Chrome Web Store", () => {
+  assert.ok(manifest.name.length <= 75);
+  assert.ok(manifest.description.length <= 132);
 });
 
 test("docs and source have no em or en dashes", () => {
