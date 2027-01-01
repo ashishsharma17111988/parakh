@@ -740,6 +740,19 @@ test("leaves a box after typing, for a site that only then counts the value", as
   expect((await page.evaluate(fillFormFields, [{ id: field.id, value: "06" }])).failed).toEqual([]);
 });
 
+test("names a dropdown by its legend, though a hidden box stands beside its button", async ({ page }) => {
+  // As Workday's questionnaire draws them.
+  const question = (words) => `<fieldset><legend>${words}*</legend><div><div>
+    <button type="button" aria-haspopup="listbox" aria-label=" Select One Required">Select One</button>
+    <input type="text" style="display: none"></div></div></fieldset>`;
+  await page.setContent(question("What is your notice period?") + question("Do you have a relative here?"));
+  const fields = await page.evaluate(readFormFields);
+  expect(fields.map(({ label, combo, required }) => [label, combo, required])).toEqual([
+    ["What is your notice period?*", true, true],
+    ["Do you have a relative here?*", true, true],
+  ]);
+});
+
 test("presses Add only for the section asked, and never what would send or leave", async ({ page }) => {
   await page.setContent(`
     <h3>Work Experience</h3><h4>Work Experience 1</h4><button type="button">Add Another</button>

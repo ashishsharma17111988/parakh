@@ -37,6 +37,8 @@ export function readFormFields(nameBoxes) {
     const another = (one) =>
       !own.contains(one) &&
       one !== element &&
+      // A drawn dropdown keeps a hidden text box beside its button (Workday).
+      !(one.type === "text" && !visible(one)) &&
       !(["radio", "checkbox"].includes(element.type) && one.name === element.name);
     let box = element.parentElement;
     for (let up = 0; box && up < 5; up++, box = box.parentElement) {
