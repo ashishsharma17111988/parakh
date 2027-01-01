@@ -12,6 +12,10 @@ On an application form, Parakh fills what it already knows without a model call,
 
 Details are in `docs/architecture.md`.
 
+## Two engines
+
+The agent is written twice. The Python server in `server/` is the default, and the steps under Try it use it. The same loop and tools are also written in JavaScript (`npm run build:browser`) so people can use Parakh without running a server. Hosting for the Python server isn't set up yet, so it runs on your own computer. See [ADR 0028](docs/decisions/0028-two-engines.md).
+
 ## What it will not do
 
 - It does not submit applications for you. It fills a form when you press Fill or Save, and you check it and press Submit. Sites such as LinkedIn restrict automation, so this keeps you in control and lowers, but does not remove, the risk to your accounts.
