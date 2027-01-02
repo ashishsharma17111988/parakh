@@ -62,7 +62,7 @@ async def run_agent(
                     "error": f"Too many tool calls at once. Ask for at most {MAX_TOOL_CALLS_PER_STEP} per step.",
                 }
             else:
-                result = registry.run(name, arguments)
+                result = await registry.run(name, arguments)
 
             messages.append({"role": "tool", "tool_call_id": call_id, "content": json.dumps(result)})
             on_step(
