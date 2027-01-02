@@ -76,7 +76,7 @@ class Broken:
 
 
 def test_a_crash_is_logged_without_its_message(caplog):
-    assert Registry([Broken()]).run("broken", "{}")["ok"] is False
+    assert asyncio.run(Registry([Broken()]).run("broken", "{}"))["ok"] is False
     assert "KeyError" in caplog.text
     clean(caplog.text)
 

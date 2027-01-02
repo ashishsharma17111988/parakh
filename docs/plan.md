@@ -26,6 +26,7 @@ Who it is for, what other tools get wrong and the two phase plan are in `docs/pr
 | 6 | Tracker and enhancements | done |
 | 7 | Apply assist (fills forms, never submits) | done |
 | 8 | Polish, docs, release zip | in review |
+| 9 | Parakh Prep MCP server (course assignment) | in review |
 
 ## 0. Plan and context files
 
@@ -153,6 +154,13 @@ Goal: ready for the Chrome Web Store.
 Includes: accessibility pass, dark mode, README with screenshots and honest limits, `npm run build` producing a zip, final review of docs for tone.
 Done when: an end to end review on real job sites passes and the zip loads cleanly.
 Status: version 1.0.0. `npm run build` makes the store build and its zip, and `npm run release` raises the version when the owner asks. The store images are in `docs/store-listing/`. The browser tests cover every main feature, including one run against the real Python server. What they leave for a check by hand is listed in `docs/testing.md`.
+
+## 9. Parakh Prep MCP server
+
+Goal: the agentic AI course's MCP assignment, as a real next step for Parakh users (ADR 0031).
+Includes: `server/parakh_mcp` with a web search tool, five tools for prep packs kept as local files, and a Prefab dashboard tool. Editor and reader tokens, approval before a delete, one error envelope. `parakh/mcp_client.py` and `python -m parakh.prep` join it to the agent loop.
+Done when: the contract tests pass with no model, one prompt uses all three kinds of tool over HTTP, and the owner has run it with real OpenAI and Tavily keys.
+Status: built and tested with a scripted model and made-up search results. The run with real keys and the demo video are next. Later, not in this iteration: an Ask Parakh chat, Gmail alerts and a tracker, Greenhouse boards, Calendar, skill gaps, and the key plan (the user's own key in the free extension, ours in the web app).
 
 ## Browser engine
 

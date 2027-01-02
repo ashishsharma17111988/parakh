@@ -57,6 +57,10 @@ To stop somewhere else, write `breakpoint()` on any line, for example in `parakh
 
 `main.py` picks the real parts and passes them in: the model client, the job store and the queue (`ports.py` says what each must do). Tests pass fakes. `agent.py` is the loop, `tools/` holds the review tools (`details.py`, `find_skills.py` and `forms.py` add their own) and `llm.py` speaks the OpenAI chat API, with `claude.py` translating for Claude.
 
+## The Parakh Prep MCP server
+
+`parakh_mcp/` is an MCP server for interview prep, and `python -m parakh.prep` joins its tools to Parakh's agent loop. `../docs/mcp/README.md` says how to run both, and ADR 0031 why they are built this way. It needs `TAVILY_API_KEY` and the two `PARAKH_MCP_` tokens in `.env`.
+
 ## Privacy and limits
 
 A review sends your resume and the job text to this server, which sends what the model asks for to the model service you chose in `.env`. Jobs stay in memory and are dropped ten minutes after they finish. The server refuses requests from web pages and from other host names. Any program on your computer, or another extension you installed with access to this address, can still call it. It has no sign-in, so do not put it on the internet as it is.

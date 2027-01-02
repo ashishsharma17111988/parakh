@@ -9,3 +9,7 @@ playwright-report/
 coverage/
 coverage.txt
 changed-lines.md
+
+# Parakh Prep: packs the MCP server saves, and the prep agent logs
+server/prep-packs/
+server/logs/*.jsonl

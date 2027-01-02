@@ -21,6 +21,10 @@ The agent is written twice, with the same loop and tools. See [ADR 0028](docs/de
 - **In the browser**, in JavaScript. `npm run build` makes this version, which is the one for the Chrome Web Store. It needs no server.
 - **On a Python server**, in `server/`. `npm run build:server` makes this version, and so does loading `src` as it is. Hosting for the server isn't set up yet, so it runs on your own computer.
 
+## Parakh Prep (MCP)
+
+Parakh Prep by UVAS Solutions is an MCP server in `server/parakh_mcp` that gets you ready for an interview: it searches what candidates report, saves a prep pack on your computer and shows it as a dashboard made with Prefab. It runs with the Python server only. See `docs/mcp/README.md` and [ADR 0031](docs/decisions/0031-parakh-prep-mcp-server.md).
+
 ## What it will not do
 
 - It does not submit applications for you. It fills a form when you press Fill or Save, and you check it and press Submit. Sites such as LinkedIn restrict automation, so this keeps you in control and lowers, but does not remove, the risk to your accounts.
